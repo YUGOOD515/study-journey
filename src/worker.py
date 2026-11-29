@@ -1,21 +1,21 @@
-"""Cloudflare Workers entry: demo mode only, no database, no login.
+"""Cloudflare 演示版入口。在进入同步 Flask 应用前处理问卷和开课数据。"""
+from __future__ import annotations
 
-Offerings data lives in static assets (public/static/data/offerings). Flask runs
-synchronously, so the files it needs are fetched from the ASSETS binding first
-and kept in memory for the lifetime of the isolate.
-"""
+import json
+from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlparse
 
-from workers import WorkerEntrypoint, wsgi
+from workers import Response, WorkerEntrypoint, wsgi
 
 from study_journey import create_app
+from study_journey.models import feedback
 from study_journey.models.demo_repository import demo_calendar
 from study_journey.models.offerings import OfferingStore, memory_loader
 
 OFFERINGS_PATH = "/static/data/offerings/"
 files: dict[str, str] = {}
 store = OfferingStore([memory_loader(files)])
-app = create_app({"MODE": "demo", "SESSION_COOKIE_SECURE": True})
+app = create_app({"MODE": "demo", "SESSION_COOKIE_SECURE": True, "FEEDBACK_DB": None})
 app.extensions["offerings"] = store
 
 
@@ -45,8 +45,45 @@ async def preload(env, url: str) -> None:
             files[name] = await read_asset(env, origin, name) or ""
 
 
+def json_response(body: dict, status: int) -> Response:
+    return Response(json.dumps(body, ensure_ascii=False), status=status,
+                    headers={"Content-Type": "application/json; charset=utf-8"})
+
+
+async def handle_feedback(request, env) -> Response:
+    db = getattr(env, "FEEDBACK_DB", None)
+    if db is None:
+        return json_response(feedback.error_body(feedback.STORAGE_ERROR), 503)
+    try:
+        payload = await request.json()
+        if hasattr(payload, "to_py"):
+            payload = payload.to_py()
+    except Exception:
+        payload = None
+    now = datetime.now(UTC)
+    status, body, record = feedback.handle(
+        payload, page_fallback="", user_agent=request.headers.get("User-Agent") or "",
+        ip=request.headers.get("CF-Connecting-IP") or "",
+        secret=getattr(env, "SECRET_KEY", None) or app.secret_key, mode="cloudflare", now=now,
+    )
+    if record is not None:
+        try:
+            count = await feedback.d1_count_recent(db, record["ip_hash"], feedback.since_for(now))
+            if count >= feedback.RATE_LIMIT:
+                return json_response(feedback.error_body(feedback.LIMIT_ERROR), 429)
+            await feedback.d1_save(db, record)
+        except feedback.RateLimitedError:
+            return json_response(feedback.error_body(feedback.LIMIT_ERROR), 429)
+        except Exception as exc:
+            print(f"问卷写入 D1 失败（{type(exc).__name__}）")
+            return json_response(feedback.error_body(feedback.STORAGE_ERROR), 500)
+    return json_response(body, status)
+
+
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
+        if request.method == "POST" and urlparse(request.url).path == "/feedback":
+            return await handle_feedback(request, self.env)
         secret = getattr(self.env, "SECRET_KEY", None)
         if secret:
             app.secret_key = secret
