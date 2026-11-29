@@ -25,9 +25,9 @@
   {% if is_demo %}
   <div class="bg-fill">
     <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-1.5 text-xs text-ink-2 lg:px-12">
-      <p>这是演示数据。你可以随意调整课程安排，改动只保存在当前浏览器里。试用之后，欢迎<button type="button" data-feedback-open class="font-medium text-blue underline underline-offset-4">填 1 分钟问卷</button>。</p>
+      <p>{% if demo_imported %}这是你从教务系统导入的数据，只保存在当前浏览器里，学旅的服务器不保存。{% else %}这是演示数据。你可以随意调整课程安排，改动只保存在当前浏览器里。{% endif %}试用之后，欢迎<button type="button" data-feedback-open class="font-medium text-blue underline underline-offset-4">填 1 分钟问卷</button>。</p>
       <form method="post" action="{{ url_for('timeline.reset') }}">
-        <button class="font-medium text-blue underline-offset-4 hover:underline">恢复初始安排</button>
+        <button class="font-medium text-blue underline-offset-4 hover:underline">{{ '清除我的数据，换回演示数据' if demo_imported else '恢复初始安排' }}</button>
       </form>
     </div>
   </div>
@@ -44,14 +44,22 @@
         {% endfor %}
       </nav>
       <div class="ml-auto flex items-center gap-4">
-        <p class="hidden text-xs text-ink-2 lg:block">{{ catalog.program }} · 现在是{{ calendar.current_term|stage }}</p>
+        <p class="hidden text-xs text-ink-2 xl:block">{{ catalog.program }} · 现在是{{ calendar.current_term|stage }}</p>
+        <a href="{{ url_for('jwxt_import.page') }}" class="text-xs font-medium {{ 'text-ink' if here.startswith('jwxt_import.') else 'text-blue hover:underline underline-offset-4' }}">导入<span class="max-sm:hidden">教务数据</span></a>
         <button type="button" data-feedback-open class="fb-entry">{{ icon('message-square-heart', 16) }}<span>反馈</span><span class="fb-entry-hint">1 分钟</span></button>
       </div>
     </div>
   </header>
   <main class="mx-auto max-w-[1440px] px-6 pb-24 lg:px-12">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-    <p role="status" class="mt-6 rounded-md border {{ 'border-danger/30 text-danger' if category == 'error' else 'border-line text-ink' }} bg-surface px-4 py-3 text-sm">{{ message }}</p>
+    <div role="status" class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border {{ 'border-danger/30 text-danger' if category == 'error' else 'border-line text-ink' }} bg-surface px-4 py-3 text-sm">
+      <p class="min-w-0 flex-1">{{ message }}</p>
+      {% if category == 'import' and can_undo_import %}
+      <form method="post" action="{{ url_for('jwxt_import.undo') }}">
+        <button class="text-xs font-medium text-blue underline-offset-4 hover:underline">撤销导入</button>
+      </form>
+      {% endif %}
+    </div>
     {% endfor %}
     {% block content %}{% endblock %}
   </main>

@@ -1,11 +1,12 @@
 """本地版：计划存在本机的 SQLite 文件里。"""
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
 from .catalog import Catalog, Course
-from .plan import Calendar, MoveError, PlanItem, check_add, check_move, check_record
+from .plan import Calendar, MoveError, PlanItem, check_add, check_move, check_record, default_term
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS plan_items (
@@ -36,7 +37,14 @@ CREATE TABLE IF NOT EXISTS custom_courses (
 CREATE TABLE IF NOT EXISTS section_terms (
     term INTEGER PRIMARY KEY  -- 设置过课表的学期（区分「没选」和「选完又清空」）
 );
+-- 最近一次导入教务数据之前的整份规划（用来「撤销导入」）
+CREATE TABLE IF NOT EXISTS import_backup (
+    id         INTEGER PRIMARY KEY CHECK (id = 1),
+    data       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
+TABLES = ("plan_items", "section_choices", "custom_courses", "section_terms")
 
 
 class SqliteRepository:
@@ -95,10 +103,7 @@ class SqliteRepository:
         with self.db:
             self.db.execute("DELETE FROM plan_items")
             for code, course in self.catalog.courses.items():
-                allowed = course.allowed_terms
-                term = allowed[0] if course.is_required and len(allowed) < 8 else None
-                if term is not None and term < self.calendar.current_term:
-                    term = None  # 过去学期的修读记录要从教务系统导入，这里不猜
+                term = default_term(course, self.calendar)  # 过去学期的修读记录要从教务系统导入，这里不猜
                 self.db.execute(
                     "INSERT INTO plan_items(code, term, status) VALUES (?, ?, ?)",
                     (code, term, "计划修读" if term else "未修读"),
@@ -157,3 +162,63 @@ class SqliteRepository:
             self.db.execute("DELETE FROM custom_courses WHERE code = ?", (code,))
             self.db.execute("DELETE FROM plan_items WHERE code = ?", (code,))
             self.db.execute("DELETE FROM section_choices WHERE code = ?", (code,))
+
+    # ---------- 导入教务数据 ----------
+    def _dump(self) -> str:
+        return json.dumps({t: [dict(r) for r in self.db.execute(f"SELECT * FROM {t}")] for t in TABLES}, ensure_ascii=False)
+
+    def _load(self, data: str) -> None:
+        for table, rows in json.loads(data).items():
+            if table not in TABLES:
+                continue
+            self.db.execute(f"DELETE FROM {table}")
+            for r in rows:
+                cols = ", ".join(r)
+                self.db.execute(f"INSERT INTO {table}({cols}) VALUES ({', '.join('?' * len(r))})", tuple(r.values()))
+
+    def import_records(self, records: list, sections: dict[str, str]) -> None:
+        current = self.calendar.current_term
+        imported = {r.course.code for r in records}
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO import_backup(id, data) VALUES (1, ?)", (self._dump(),))
+            for r in self.db.execute("SELECT code FROM plan_items WHERE term <= ?", (current,)).fetchall():
+                if r["code"] in imported:
+                    continue
+                if r["code"] in self.catalog.courses:
+                    self.db.execute("UPDATE plan_items SET term = NULL, status = '未修读', score = NULL WHERE code = ?", (r["code"],))
+                else:
+                    for table in ("custom_courses", "plan_items", "section_choices"):
+                        self.db.execute(f"DELETE FROM {table} WHERE code = ?", (r["code"],))
+            for rec in records:
+                c = rec.course
+                if not c.in_program:
+                    self.db.execute(
+                        """INSERT OR REPLACE INTO custom_courses(code, name, category, nature, credits, subcategory)
+                           VALUES (?, ?, ?, ?, ?, ?)""",
+                        (c.code, c.name, c.category, c.nature, c.credits, c.subcategory),
+                    )
+                self.db.execute(
+                    """INSERT INTO plan_items(code, term, status, score) VALUES (?, ?, ?, ?)
+                       ON CONFLICT(code) DO UPDATE SET term = excluded.term, status = excluded.status,
+                       score = excluded.score, updated_at = datetime('now')""",
+                    (c.code, rec.term, rec.status, rec.score),
+                )
+            if sections:
+                self.db.execute("INSERT OR IGNORE INTO section_terms(term) VALUES (?)", (current,))
+                self.db.execute("DELETE FROM section_choices WHERE term = ?", (current,))
+                self.db.executemany(
+                    "INSERT INTO section_choices(term, code, seq) VALUES (?, ?, ?)",
+                    [(current, code, seq) for code, seq in sections.items()],
+                )
+
+    def undo_import(self) -> bool:
+        row = self.db.execute("SELECT data FROM import_backup WHERE id = 1").fetchone()
+        if row is None:
+            return False
+        with self.db:
+            self._load(row["data"])
+            self.db.execute("DELETE FROM import_backup")
+        return True
+
+    def can_undo_import(self) -> bool:
+        return self.db.execute("SELECT 1 FROM import_backup").fetchone() is not None
