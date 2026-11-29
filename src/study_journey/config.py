@@ -11,6 +11,7 @@ class Config:
     MODE = os.environ.get("STUDY_JOURNEY_MODE", "local")
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-secret")
     DATABASE = Path(os.environ.get("STUDY_JOURNEY_DB", ROOT / "instance" / "study_journey.sqlite3"))
+    FEEDBACK_DB = Path(os.environ.get("STUDY_JOURNEY_FEEDBACK_DB", ROOT / "instance" / "feedback.sqlite3"))
     ENROLLMENT_YEAR = int(os.environ.get("ENROLLMENT_YEAR", "2024"))
     # 自己的行政班，如「数金2401班」。学期课表会优先选本班的教学班
     CLASS_NAME = os.environ.get("CLASS_NAME") or None
