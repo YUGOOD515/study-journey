@@ -35,15 +35,15 @@
   {# 顶栏：品牌 + 两个页面标签（下划线表示当前页）+ 专业信息。整站只有这一处导航。 #}
   {% set here = request.endpoint or '' %}
   <header class="border-b border-line bg-surface">
-    <div class="mx-auto flex h-14 max-w-[1440px] items-stretch gap-6 px-6 lg:px-12">
+    <div class="mx-auto flex h-14 max-w-[1440px] items-stretch gap-3 whitespace-nowrap px-4 sm:gap-6 sm:px-6 lg:px-12">
       <a href="/" class="flex items-center font-serif text-lg font-semibold tracking-wide">学旅</a>
-      <nav class="flex items-stretch gap-1" aria-label="主要页面">
+      <nav class="flex items-stretch gap-0.5 sm:gap-1" aria-label="主要页面">
         {% for endpoint, prefix, label in [('timeline.index', 'timeline.', '四年规划'), ('timetable.show', 'timetable.', '学期课表')] %}
         {% set on = here.startswith(prefix) %}
-        <a href="{{ url_for(endpoint) }}" class="nav-tab flex items-center px-3 text-sm {{ 'is-current font-medium text-ink' if on else 'text-ink-2 hover:text-ink' }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ url_for(endpoint) }}" class="nav-tab flex items-center px-2 text-sm sm:px-3 {{ 'is-current font-medium text-ink' if on else 'text-ink-2 hover:text-ink' }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      <div class="ml-auto flex items-center gap-4">
+      <div class="ml-auto flex items-center gap-3 sm:gap-4">
         <p class="hidden text-xs text-ink-2 xl:block">{{ catalog.program }} · 现在是{{ calendar.current_term|stage }}</p>
         <a href="{{ url_for('jwxt_import.page') }}" class="text-xs font-medium {{ 'text-ink' if here.startswith('jwxt_import.') else 'text-blue hover:underline underline-offset-4' }}">导入<span class="max-sm:hidden">教务数据</span></a>
         <button type="button" data-feedback-open class="fb-entry">{{ icon('message-square-heart', 16) }}<span>反馈</span><span class="fb-entry-hint">1 分钟</span></button>
