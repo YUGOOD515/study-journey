@@ -7,8 +7,7 @@ from urllib.parse import quote
 
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
-from ..config import ROOT
-from ..models.catalog import load_catalog
+from ..models.catalog import DATA_DIR, load_catalog
 from ..models.demo_repository import BACKUP_KEY
 from ..services.importers.jwxt import JwxtImportError, build_plan
 from . import module_version, repository
@@ -18,7 +17,8 @@ bp = Blueprint("jwxt_import", __name__)
 JWXT_ORIGIN = "https://jwxt.zuel.edu.cn"
 JWXT_LOGIN = "https://jwxt.zuel.edu.cn/jsxsd/sso.jsp"  # 跳到学校统一身份认证
 MAX_PAYLOAD = 512 * 1024
-BOOKMARKLET_SOURCE = ROOT / "public" / "static" / "js" / "jwxt-bookmarklet.js"
+# 放在包里（.txt 会作为文本模块打包进 Cloudflare Worker；public/ 只是静态资源，Python 读不到）
+BOOKMARKLET_SOURCE = DATA_DIR / "jwxt-bookmarklet.js.txt"
 
 
 @lru_cache(maxsize=4)

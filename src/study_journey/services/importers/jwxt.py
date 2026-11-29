@@ -1,6 +1,6 @@
 """教务系统（jwxt.zuel.edu.cn，强智 jsxsd）数据 → 学旅的修读记录。
 
-数据由书签脚本（public/static/js/jwxt-bookmarklet.js）在同学自己已登录的教务页面里读出来，
+数据由书签脚本（src/study_journey/data/jwxt-bookmarklet.js.txt）在同学自己已登录的教务页面里读出来，
 只做「把表格变成行」；这里负责校验和全部业务规则，所以本地版、演示版共用。学旅从头到尾拿不到登录凭据。
 
 用到的教务页面（都只读）：

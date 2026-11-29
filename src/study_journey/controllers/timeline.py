@@ -45,6 +45,19 @@ def index():
     return render_template("timeline.html", **context())
 
 
+# 旧版（React）的地址，别人收藏过的链接还能打开
+@bp.get("/timeline")
+@bp.get("/demo")
+@bp.get("/journey")
+def old_index():
+    return redirect(url_for("timeline.index"), 301)
+
+
+@bp.get("/schedule")
+def old_schedule():
+    return redirect(url_for("timetable.show"), 301)
+
+
 def term_value(raw) -> int | None:
     return int(raw) if raw not in (None, "", "pending") and str(raw).isdigit() else None
 

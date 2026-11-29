@@ -69,7 +69,7 @@ uv run pytest                                                # 测试
 - 培养方案以外的课先按开课表归类（和「加课」同一套规则），找不到再按教务的课程属性归类
 - 只支持和学旅内置培养方案一致的年级、专业（目前 2024 级金融学（数字金融）），对不上会直接提示
 
-代码：书签脚本 `public/static/js/jwxt-bookmarklet.js`（只做提取），规则 `services/importers/jwxt.py`，
+代码：书签脚本 `src/study_journey/data/jwxt-bookmarklet.js.txt`（只做提取），规则 `services/importers/jwxt.py`，
 页面 `controllers/jwxt_import.py`、`templates/import.html`、`public/static/js/import.js`。书签脚本绝不能调用教务系统里会写数据的地址。
 
 ## 修改样式

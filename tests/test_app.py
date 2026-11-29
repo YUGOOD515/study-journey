@@ -24,3 +24,10 @@ def test_local_page(tmp_path):
     c = client(tmp_path, "local")
     r = c.get("/")
     assert r.status_code == 200 and "这是演示数据" not in r.text
+
+
+def test_old_react_urls_redirect(tmp_path):
+    c = client(tmp_path, "demo")
+    for old, new in [("/timeline", "/"), ("/demo", "/"), ("/journey", "/"), ("/schedule", "/timetable")]:
+        r = c.get(old)
+        assert r.status_code == 301 and r.headers["Location"].endswith(new)
