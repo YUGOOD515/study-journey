@@ -99,6 +99,25 @@ class PlanRepository(Protocol):
         """移除自选课程；培养方案里的课程只能移回待安排。"""
         ...
 
+    def import_records(self, records: list, sections: dict[str, str]) -> None:
+        """导入教务数据（records 是 ImportedRecord 列表）。过去和本学期以教务为准：
+        教务里没有的课从这些学期里拿掉（方案课回待安排，自选课删除）；以后学期的计划不动。
+        导入前的状态先存一份，可以「撤销导入」。"""
+        ...
+
+    def undo_import(self) -> bool:
+        """恢复到最近一次导入之前；没有可撤销的返回 False。"""
+        ...
+
+    def can_undo_import(self) -> bool: ...
+
+
+def default_term(course: Course, calendar: Calendar) -> int | None:
+    """培养方案的默认安排：必修课放建议学期（过去的学期不猜，留待安排），选修课待安排。"""
+    allowed = course.allowed_terms
+    term = allowed[0] if course.is_required and len(allowed) < 8 else None
+    return None if term is not None and term < calendar.current_term else term
+
 
 def stage(term: int) -> str:
     return ("大一", "大二", "大三", "大四")[(term - 1) // 2] + ("上" if term % 2 else "下")

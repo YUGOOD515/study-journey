@@ -24,9 +24,13 @@
   {% if is_demo %}
   <div class="bg-fill">
     <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-1.5 text-xs text-ink-2 lg:px-12">
+      {% if demo_imported %}
+      <p>这是你从教务系统导入的数据，只保存在当前浏览器里，学旅的服务器不保存。</p>
+      {% else %}
       <p>这是演示数据。你可以随意调整课程安排，改动只保存在当前浏览器里。</p>
+      {% endif %}
       <form method="post" action="{{ url_for('timeline.reset') }}">
-        <button class="font-medium text-blue underline-offset-4 hover:underline">恢复初始安排</button>
+        <button class="font-medium text-blue underline-offset-4 hover:underline">{{ '清除我的数据，换回演示数据' if demo_imported else '恢复初始安排' }}</button>
       </form>
     </div>
   </div>
@@ -43,11 +47,19 @@
         {% endfor %}
       </nav>
       <p class="ml-auto hidden items-center text-xs text-ink-2 sm:flex">{{ catalog.program }} · 现在是{{ calendar.current_term|stage }}</p>
+      <a href="{{ url_for('jwxt_import.page') }}" class="flex items-center text-xs font-medium {{ 'text-ink' if here.startswith('jwxt_import.') else 'text-blue hover:underline underline-offset-4' }} max-sm:ml-auto">导入教务数据</a>
     </div>
   </header>
   <main class="mx-auto max-w-[1440px] px-6 pb-24 lg:px-12">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-    <p role="status" class="mt-6 rounded-md border {{ 'border-danger/30 text-danger' if category == 'error' else 'border-line text-ink' }} bg-surface px-4 py-3 text-sm">{{ message }}</p>
+    <div role="status" class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border {{ 'border-danger/30 text-danger' if category == 'error' else 'border-line text-ink' }} bg-surface px-4 py-3 text-sm">
+      <p class="min-w-0 flex-1">{{ message }}</p>
+      {% if category == 'import' and can_undo_import %}
+      <form method="post" action="{{ url_for('jwxt_import.undo') }}">
+        <button class="text-xs font-medium text-blue underline-offset-4 hover:underline">撤销导入</button>
+      </form>
+      {% endif %}
+    </div>
     {% endfor %}
     {% block content %}{% endblock %}
   </main>

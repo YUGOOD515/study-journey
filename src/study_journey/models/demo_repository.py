@@ -7,11 +7,14 @@ from dataclasses import replace
 from datetime import date
 
 from .catalog import DATA_DIR, Catalog, Course
-from .plan import Calendar, MoveError, PlanItem, check_add, check_move, check_record
+from .plan import Calendar, MoveError, PlanItem, check_add, check_move, check_record, default_term
 
 SESSION_KEY = "demo_moves"
 SECTIONS_KEY = "demo_sections"
 CUSTOM_KEY = "demo_custom"  # 访客自己加的课程 {课程号: 课程字段}
+IMPORTED_KEY = "demo_imported"  # 导入过自己的教务数据：底稿不再用演示同学，而用培养方案的默认安排
+BACKUP_KEY = "demo_import_backup"  # 导入前的会话数据（撤销导入用）
+STATE_KEYS = (SESSION_KEY, SECTIONS_KEY, CUSTOM_KEY, IMPORTED_KEY)
 
 
 def demo_calendar(today: date | None = None) -> Calendar:
@@ -35,6 +38,14 @@ class DemoRepository:
         self.calendar = demo_calendar()
 
     def _base(self) -> dict[str, PlanItem]:
+        if self.session.get(IMPORTED_KEY):
+            # 自己的修读记录全部来自导入；以后的学期先按培养方案默认安排
+            base = {}
+            for code, course in self.catalog.courses.items():
+                term = default_term(course, self.calendar)
+                term = term if term and term > self.calendar.current_term else None
+                base[code] = PlanItem(course, term, "计划修读" if term else "未修读")
+            return base
         raw = json.loads((DATA_DIR / "demo.json").read_text(encoding="utf-8"))
         base: dict[str, PlanItem] = {}
         for entry in raw["courses"]:
@@ -82,9 +93,8 @@ class DemoRepository:
         self.session[SESSION_KEY] = moves
 
     def reset(self) -> None:
-        self.session.pop(SESSION_KEY, None)
-        self.session.pop(SECTIONS_KEY, None)
-        self.session.pop(CUSTOM_KEY, None)
+        for key in (*STATE_KEYS, BACKUP_KEY):
+            self.session.pop(key, None)
 
     def add(self, course: Course, term: int) -> None:
         current = {i.course.code: i for i in self.items()}
@@ -135,3 +145,42 @@ class DemoRepository:
     def my_class(self) -> str:
         """演示同学是数字金融专业 1 班。"""
         return f"数金{self.calendar.enrollment_year % 100:02d}01班"
+
+    # ---------- 导入教务数据（只存在访客自己的浏览器会话里） ----------
+    def import_records(self, records: list, sections: dict[str, str]) -> None:
+        current = self.calendar.current_term
+        self.session[BACKUP_KEY] = {k: self.session[k] for k in STATE_KEYS if k in self.session}
+        # 访客自己排在以后学期的课保留，其余（演示同学的记录、过去和本学期的改动）都换成导入的
+        moves = {code: m for code, m in self.session.get(SESSION_KEY, {}).items()
+                 if isinstance(m, dict) and m.get("term") and m["term"] > current}
+        custom = {code: f for code, f in self.session.get(CUSTOM_KEY, {}).items() if code in moves}
+        for r in records:
+            c = r.course
+            if not c.in_program:
+                custom[c.code] = {"name": c.name, "category": c.category, "nature": c.nature,
+                                  "credits": c.credits, "subcategory": c.subcategory}
+            moves[c.code] = {"term": r.term, "status": r.status, "score": r.score}
+        all_sections = dict(self.session.get(SECTIONS_KEY, {}))
+        if sections:
+            all_sections[str(current)] = dict(sections)
+        self.session[IMPORTED_KEY] = True
+        self.session[SESSION_KEY] = moves
+        self.session[CUSTOM_KEY] = custom
+        self.session[SECTIONS_KEY] = all_sections
+
+    def undo_import(self) -> bool:
+        backup = self.session.get(BACKUP_KEY)
+        if backup is None:
+            return False
+        for key in STATE_KEYS:
+            self.session.pop(key, None)
+        self.session.update(backup)
+        self.session.pop(BACKUP_KEY, None)
+        return True
+
+    @property
+    def imported(self) -> bool:
+        return bool(self.session.get(IMPORTED_KEY))
+
+    def can_undo_import(self) -> bool:
+        return self.session.get(BACKUP_KEY) is not None
