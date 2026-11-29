@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,3 +19,4 @@ class Config:
     OFFERINGS_DIRS = [ROOT / "instance" / "offerings", ROOT / "public" / "static" / "data" / "offerings"]
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = MODE == "demo"
+    PERMANENT_SESSION_LIFETIME = timedelta(days=180)

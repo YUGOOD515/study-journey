@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "flask", "--app", "study_journey", "--debug", "run", "--port", "5050"],
+      "env": { "STUDY_JOURNEY_MODE": "demo" },
+      "port": 5050
+    }
+  ]
+}
