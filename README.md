@@ -106,6 +106,24 @@ uv run --group worker pywrangler versions upload --preview-alias flask-rewrite  
 uv run --group worker pywrangler deploy                                          # 合并到主干后正式发布
 ```
 
+Flask 的 `SECRET_KEY` 是 Worker 的 secret（`wrangler versions secret put SECRET_KEY`），新上传的版本会沿用。
+
+## 问卷反馈
+
+顶栏「反馈」按钮打开站内问卷，提交到 `POST /feedback`（校验和存储在 `models/feedback.py`）。同一 IP 每小时最多 10 条。
+
+- 本地：存在 `instance/feedback.sqlite3`
+- Cloudflare：`worker.py` 直接写 D1 `study-journey-feedback`（绑定名 `FEEDBACK_DB`，建表 SQL 是 `scripts/feedback.sql`）
+
+导出成 Excel 能直接打开的 CSV：
+
+```bash
+uv run flask --app study_journey feedback export                                  # 本地的反馈 → instance/feedback.csv
+npx wrangler d1 execute study-journey-feedback --remote --json \
+  --command "SELECT * FROM feedback ORDER BY id" > instance/feedback-d1.json      # 线上的反馈
+uv run flask --app study_journey feedback export --d1-json instance/feedback-d1.json
+```
+
 ## 目录
 
 ```text
