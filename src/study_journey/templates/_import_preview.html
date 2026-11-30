@@ -1,0 +1,54 @@
+{# 导入预览：先给同学看会写进哪些课，确认后才写入。plan: services.importers.jwxt.ImportPlan #}
+{% from "components/ui.html" import icon, button_class %}
+{% set done = plan.records|selectattr('status', 'equalto', '已修读')|list %}
+{% set failed = plan.records|selectattr('status', 'equalto', '未通过')|list %}
+{% set doing = plan.records|selectattr('status', 'equalto', '正在修读')|list %}
+<section class="mt-8 rounded-lg border border-line bg-surface p-6" data-import-preview>
+  <p class="text-xs text-ink-2">{{ plan.student.major or catalog.program }}{% if plan.student.class %} · {{ plan.student.class }}{% endif %} · {{ plan.student.enrollment_year }} 级</p>
+  <h2 class="mt-1 font-serif text-lg font-semibold">确认导入这些修读记录</h2>
+
+  <dl class="mt-5 grid grid-cols-3 gap-3">
+    {% for label, rows, tone in [('已修读', done, 'text-ink'), ('正在修读', doing, 'text-ink'), ('未通过', failed, 'text-danger')] %}
+    <div class="min-w-0 rounded-md bg-fill px-3 py-3 sm:px-4">
+      <dt class="text-xs text-ink-2">{{ label }}</dt>
+      <dd class="num mt-0.5 text-xl font-semibold {{ tone }}">{{ rows|length }}<span class="ml-0.5 text-xs font-normal text-ink-2">门</span></dd>
+      <dd class="num whitespace-nowrap text-xs text-ink-2">{{ rows|map(attribute='course.credits')|sum|credits }} 学分</dd>
+    </div>
+    {% endfor %}
+  </dl>
+
+  <div class="mt-5 flex flex-col gap-1">
+    {% for term, rows in plan.by_term() %}
+    <details class="group rounded-md border border-line" {% if term == plan.term %}open{% endif %}>
+      <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm">
+        {{ icon('chevron-right', 14, 'text-ink-2 transition-transform group-open:rotate-90') }}
+        <span class="font-medium">{{ term|stage }}</span>
+        <span class="num text-xs text-ink-2">{{ rows|length }} 门 · {{ rows|map(attribute='course.credits')|sum|credits }} 学分</span>
+      </summary>
+      <ul class="border-t border-line px-3 py-1">
+        {% for r in rows %}
+        <li class="flex items-baseline gap-3 py-1.5 text-sm">
+          <span class="min-w-0 flex-1 break-words">{{ r.course.name }}{% if not r.course.in_program %}<span class="ml-1.5 text-xs text-ink-2">自选 · {{ r.course.nature }}</span>{% endif %}{% if r.note %}<span class="ml-1.5 text-xs text-gold">{{ r.note }}</span>{% endif %}</span>
+          <span class="num shrink-0 text-xs text-ink-2">{{ r.course.credits|credits }} 学分</span>
+          <span class="num w-12 shrink-0 text-right text-xs {{ 'font-medium text-danger' if r.status == '未通过' else 'text-ink-2' }}">
+            {% if r.status == '正在修读' %}在修{% elif r.score is not none %}{{ r.score|round(1)|credits }}{% else %}{{ r.status }}{% endif %}{% if r.status == '未通过' %} 未通过{% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+  </div>
+
+  {% if plan.warnings %}
+  <ul class="mt-4 grid gap-1 rounded-md bg-gold/10 px-3 py-2 text-xs text-gold">
+    {% for w in plan.warnings %}<li class="flex gap-2">{{ icon('triangle-alert', 14, 'mt-0.5 shrink-0') }}<span>{{ w }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <p class="mt-5 text-xs text-ink-2">过去和本学期以教务系统为准：你在这些学期里排的、教务里没有的课会回到课程库；{% if plan.sections %}本学期的教学班按教务课表选好；{% endif %}以后学期的计划不动。导入后可以撤销。</p>
+  <div class="mt-4 flex items-center justify-end gap-2">
+    <a href="{{ url_for('timeline.index') }}" class="{{ button_class('ghost') }}">取消</a>
+    <button type="button" data-import-apply class="{{ button_class('primary') }}">{{ icon('check', 16) }}确认导入</button>
+  </div>
+</section>

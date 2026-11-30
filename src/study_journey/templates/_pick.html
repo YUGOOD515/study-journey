@@ -1,0 +1,26 @@
+{% from "components/timetable.html" import hidden_fields %}
+{% from "components/ui.html" import button_class %}
+{# 选中一门课后，侧栏条目下面只留一行概要；挑班在课表的虚线框上进行（见 _pick_cards.html）。
+   pick: models.timetable.Pick #}
+{% set r = pick.row %}{% set c = r.item.course %}
+{% set untimed = pick.groups|rejectattr('meetings')|list %}
+{% set clash = pick.groups|selectattr('conflicts')|list %}
+<div data-pick-panel class="mx-2.5 border-t border-line py-2 text-xs text-ink-2" aria-label="「{{ c.name }}」的教学班">
+  {% if not r.sections %}
+  <p>{{ table.semester.label if table.semester else '' }}的开课表里没有这门课{% if c.category == 'practice_education' %}（实践类课程不在选课系统里）{% endif %}。</p>
+  {% else %}
+  <p class="num">{{ pick.groups|length }} 种上课时间 · {{ pick.count }} 个班{% if clash %} · <span class="text-gold">{{ clash|length }} 种会冲突</span>{% endif %}</p>
+  {% if pick.groups|length > untimed|length %}<p class="mt-0.5 text-ink">点课表上的虚线框，看这个时间有哪些班。</p>{% endif %}
+  {% if untimed %}
+  <button type="button" data-pop-open="pop-untimed" aria-haspopup="dialog" aria-expanded="false"
+          class="mt-1 text-blue underline-offset-4 hover:underline">{{ untimed|map(attribute='options')|map('length')|sum }} 个不排时间的班（线上 / 时间待定）</button>
+  {% endif %}
+  {% endif %}
+  {% if can_edit and not r.item.locked %}
+  <form method="post" action="{{ url_for('timetable.remove') }}" data-fragment class="mt-2 flex items-center gap-2">
+    {{ hidden_fields(table) }}<input type="hidden" name="code" value="{{ c.code }}">
+    <button class="{{ button_class('danger', 'sm') }} -ml-2">移出本学期</button>
+    <span>{{ '自选课程会从规划里删掉' if not c.in_program else '回到四年规划的待安排' }}</span>
+  </form>
+  {% endif %}
+</div>

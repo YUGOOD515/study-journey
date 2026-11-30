@@ -1,0 +1,187 @@
+{
+ "term": 5,
+ "student": {
+  "enrollment_year": 2024,
+  "major": "金融学（数字金融实验班）",
+  "class": "数金2401"
+ },
+ "warnings": [],
+ "sections": {
+  "B0300510": "3",
+  "B0390100": "1",
+  "B0200133": "8"
+ },
+ "records": [
+  {
+   "code": "B0200133",
+   "term": 5,
+   "status": "正在修读",
+   "score": null,
+   "note": null,
+   "course": {
+    "code": "B0200133",
+    "name": "宏观经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B0200193",
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B0200193",
+   "term": 1,
+   "status": "已修读",
+   "score": 84.0,
+   "note": null,
+   "course": {
+    "code": "B0200193",
+    "name": "微观经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B0300510",
+   "term": 5,
+   "status": "正在修读",
+   "score": null,
+   "note": null,
+   "course": {
+    "code": "B0300510",
+    "name": "金融计量学(双语)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0301940",
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B0390100",
+   "term": 5,
+   "status": "正在修读",
+   "score": null,
+   "note": "成绩已出（92），学期结束后会算进已修",
+   "course": {
+    "code": "B0390100",
+    "name": "商业银行综合业务处理(实验)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0300633",
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B0901323",
+   "term": 4,
+   "status": "已修读",
+   "score": 75.0,
+   "note": null,
+   "course": {
+    "code": "B0901323",
+    "name": "线性代数",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0900434",
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B1580390",
+   "term": 2,
+   "status": "已修读",
+   "score": null,
+   "note": null,
+   "course": {
+    "code": "B1580390",
+    "name": "B1580390",
+    "category": "general_education",
+    "nature": "选修",
+    "credits": 0.5,
+    "offeredTerm": null,
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": false
+   }
+  },
+  {
+   "code": "B2090030",
+   "term": 1,
+   "status": "已修读",
+   "score": 95.0,
+   "note": "成绩单和每学期课表里都没有这门课（可能是免修或学分认定），学期按培养方案估的",
+   "course": {
+    "code": "B2090030",
+    "name": "军训",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  },
+  {
+   "code": "B9999990",
+   "term": 3,
+   "status": "已修读",
+   "score": 93.0,
+   "note": null,
+   "course": {
+    "code": "B9999990",
+    "name": "B9999990",
+    "category": "major_platform",
+    "nature": "经法管融通",
+    "credits": 2.0,
+    "offeredTerm": null,
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": false
+   }
+  },
+  {
+   "code": "B9999991",
+   "term": 4,
+   "status": "未通过",
+   "score": 0.0,
+   "note": null,
+   "course": {
+    "code": "B9999991",
+    "name": "B9999991",
+    "category": "general_education",
+    "nature": "跨专业",
+    "credits": 4.0,
+    "offeredTerm": null,
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": false
+   }
+  }
+ ]
+}

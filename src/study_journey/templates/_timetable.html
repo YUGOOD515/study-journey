@@ -1,0 +1,253 @@
+{% from "components/timetable.html" import hidden_fields %}
+{% from "components/ui.html" import icon, button_class, icon_button_class, badge %}
+{# 学期课表。左边侧栏（窄屏是底部抽屉）列出本学期的课；选中一门课后，右边周课表用虚线框标出它所有可选的时间，
+   点虚线框弹出那个时间的教学班卡片（_pick_cards.html）。
+   table: models.timetable.Timetable；finder: 找课（Finder 或 None） #}
+{% macro y(p) %}{{ (p - 1) * 40 + (8 if p > 5 else 0) + (8 if p > 9 else 0) }}{% endmacro %}
+{% macro ghost_label(b) %}
+{% set opts = b.options %}
+<span class="block truncate font-medium">{{ opts|length ~ ' 个班' if opts|length > 1 else opts[0].section.teacher_label }}</span>
+<span class="block truncate">{% if b.groups|selectattr('chosen')|list %}已选{% elif b.conflict %}冲突{% elif b.partly_conflicting %}部分冲突{% elif b.groups|selectattr('mine')|list %}本班{% endif %}</span>
+{% endmacro %}
+{% set day_names = '一二三四五六日' %}
+{% set pick = table.pick %}
+{% set panel = pick or finder %}
+{% set mode = 'pick' if pick else ('find' if finder else '') %}
+{% set here = url_for('timetable.show', term=table.term, week=table.week) %}
+{% set can_find = can_edit and table.semester %}
+{% set conflicted = table.rows|selectattr('conflicts')|list %}
+<div id="timetable" class="relative" data-term="{{ table.term }}" data-week="{{ table.week or '' }}" data-mode="{{ mode }}"
+     data-pick="{{ pick.row.item.course.code if pick else '' }}">
+  <section class="mt-8 flex flex-wrap items-end justify-between gap-6 [&>*]:min-w-0">
+    <div>
+      <h1 class="font-serif text-xl font-semibold">{{ table.term|stage }}课表 <span class="num text-base font-normal text-ink-2">{{ table.label }}{% if table.term == calendar.current_term %} · 本学期{% endif %}</span></h1>
+      <p class="mt-1 text-sm text-ink-2">
+        <span class="num text-ink">{{ table.rows|length }}</span> 门课，<span class="num text-ink">{{ table.credits|credits }}</span> 学分{% if table.my_class %}。按 {{ table.my_class }} 优先选本班的教学班{% endif %}
+      </p>
+    </div>
+    <nav class="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0" aria-label="选择学期">
+      <ol class="flex gap-1 rounded-md bg-fill p-1 text-xs">
+        {% for t in range(1, 9) %}
+        <li><a href="{{ url_for('timetable.show', term=t) }}" data-nav data-term-link
+               class="seg block whitespace-nowrap rounded-sm px-3 py-1.5 transition-colors duration-150 hover:text-ink {{ 'font-medium text-blue' if t == calendar.current_term else 'text-ink-2' }}"
+               {% if t == calendar.current_term %}title="本学期"{% endif %}
+               {% if t == table.term %}aria-current="page" aria-selected="true"{% endif %}>
+          {{ t|stage }}{% if t == calendar.current_term %}<span class="sr-only">（本学期）</span>{% endif %}
+        </a></li>
+        {% endfor %}
+      </ol>
+    </nav>
+  </section>
+
+  {% if error %}
+  <p role="alert" class="mt-6 flex items-center gap-2 rounded-md border border-danger/30 bg-surface px-4 py-3 text-sm text-danger">{{ icon('triangle-alert') }}{{ error }}</p>
+  {% endif %}
+  {% if not table.semester %}
+  <p class="mt-6 flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">还没有{{ table.label }}及往年同季学期的开课数据，暂时排不了课表。</p>
+  {% elif table.is_reference %}
+  <p class="mt-6 flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">{{ table.label }}的开课表还没发布，下面按 {{ table.semester.label }} 的开课情况试排，仅供参考。</p>
+  {% endif %}
+
+  <div class="mt-8 grid items-start gap-8 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+    {# ---------- 侧栏：本学期的课 / 找课 ---------- #}
+    <aside id="tt-side" class="tt-side lg:sticky lg:top-6 lg:max-h-[calc(100dvh-48px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2"
+           data-open="{{ 'true' if finder else 'false' }}" aria-labelledby="side-title">
+      <button type="button" data-sheet-toggle aria-controls="tt-side-body" aria-expanded="{{ 'true' if finder else 'false' }}"
+              class="tt-sheet-handle relative flex h-14 w-full shrink-0 items-center gap-2 px-6 pt-2 text-left text-sm lg:hidden">
+        <span class="absolute left-1/2 top-2 h-1 w-9 -translate-x-1/2 rounded-full bg-line" aria-hidden="true"></span>
+        {% if pick %}
+        <span class="min-w-0 truncate font-semibold text-ink">{{ pick.row.item.course.name }}</span>
+        <span class="min-w-0 flex-1 truncate text-xs text-ink-2">点课表上的虚线框挑班</span>
+        {% else %}
+        <span class="font-semibold text-ink">这学期的课</span>
+        <span class="num min-w-0 flex-1 truncate text-xs text-ink-2">{{ table.rows|length }} 门{% if table.unplaced %} · {{ table.unplaced|length }} 未选{% endif %}{% if conflicted %} · <span class="text-gold">{{ conflicted|length }} 冲突</span>{% endif %}</span>
+        {% endif %}
+        {{ icon('chevron-up', 18, 'tt-sheet-caret text-ink-2') }}
+      </button>
+
+      <div id="tt-side-body" class="tt-side-body" data-side-body>
+        <div class="flex h-8 items-center justify-between gap-4 max-lg:hidden">
+          <h2 id="side-title" class="text-base font-semibold">这学期的课</h2>
+          <span class="num text-xs text-ink-2">{{ table.rows|length }} 门 · {{ table.credits|credits }} 学分</span>
+        </div>
+
+        {% if can_find %}
+        <div class="mt-3 flex gap-1 rounded-md bg-fill p-1 max-lg:mt-0" role="tablist" aria-label="侧栏内容">
+          <a href="{{ here }}" data-nav role="tab" aria-selected="{{ 'false' if finder else 'true' }}"
+             class="seg flex h-7 flex-1 items-center justify-center rounded-sm px-3 text-xs text-ink-2 transition-colors duration-150 hover:text-ink">课程</a>
+          <a href="{{ here if finder and not slot else url_for('timetable.show', term=table.term, week=table.week, find=1) }}" data-nav role="tab" aria-selected="{{ 'true' if finder else 'false' }}"
+             class="seg flex h-7 flex-1 items-center justify-center rounded-sm px-3 text-xs text-ink-2 transition-colors duration-150 hover:text-ink">找课</a>
+        </div>
+        {% endif %}
+
+        {% if finder %}
+        {% include "_finder_panel.html" %}
+        {% else %}
+        {# 工具栏 #}
+        {% if table.unplaced or table.chosen %}
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          {% if table.unplaced %}
+          <form method="post" action="{{ url_for('timetable.auto') }}" data-fragment>{{ hidden_fields(table) }}
+            <button class="{{ button_class('primary') }}" title="只给还没选的课挑教学班：先避开冲突，再尽量选本班的">自动排课</button>
+          </form>
+          <span class="num text-xs text-ink-2">{{ table.unplaced|length }} 门还没选教学班</span>
+          {% endif %}
+          {% if table.chosen %}
+          <form method="post" action="{{ url_for('timetable.clear') }}" data-fragment class="ml-auto">{{ hidden_fields(table) }}
+            <button class="{{ button_class('ghost') }} -mr-2" title="清空这个学期已选的教学班">清空已选</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if table.conflicts %}
+        <div role="alert" class="mt-3 rounded-md border border-gold/40 bg-gold/5 px-3 py-2 text-xs">
+          <p class="flex items-center gap-1.5 font-medium text-gold">{{ icon('triangle-alert', 14) }}{{ table.conflicts|length }} 处时间冲突{% if table.week %}（第 {{ table.week }} 周）{% endif %}</p>
+          <ul class="mt-1 space-y-0.5 text-ink-2">
+            {% for c in table.conflicts[:4] %}
+            <li>「{{ table.names[c.first] }}」和「{{ table.names[c.second] }}」：<span class="num">{{ c.when }}</span></li>
+            {% endfor %}
+            {% if table.conflicts|length > 4 %}<li>还有 {{ table.conflicts|length - 4 }} 处……</li>{% endif %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if not table.rows %}
+        <p class="mt-4 text-sm text-ink-2">这个学期还没有安排课程。{% if can_find %}点「找课」或课表上的空格找能上的课，或者{% endif %}到<a class="text-blue underline-offset-4 hover:underline" href="{{ url_for('timeline.index') }}">四年规划</a>里把课排进来。</p>
+        {% endif %}
+
+        <ul class="mt-3 flex flex-col gap-1.5" aria-label="课程">
+          {% for r in table.rows %}
+          {% set c = r.item.course %}
+          {% set state = 'none' if not r.sections else ('conflict' if r.conflicts else ('done' if r.chosen else 'todo')) %}
+          {% set active = pick and pick.row.item.course.code == c.code %}
+          {% set times = r.chosen.meetings|map(attribute='short')|join('；') if r.chosen else '' %}
+          <li data-course="{{ c.code }}" data-state="{{ state }}" data-cat="{{ c.category }}"
+              class="tt-course rounded-md border transition-[border-color,background-color,box-shadow] duration-150{{ ' is-open' if active }}">
+            <a href="{{ here if active else url_for('timetable.show', term=table.term, week=table.week, pick=c.code) }}" data-nav
+               aria-current="{{ 'true' if active else 'false' }}" title="{{ '再点一次取消选中' if active else '在课表上看它能选的时间' }}"
+               class="flex items-start rounded-md px-3 py-2">
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline gap-2">
+                  <span class="min-w-0 flex-1 truncate font-medium {{ 'text-ink-2' if state == 'none' else 'text-ink' }}">{{ c.name }}</span>
+                  {{ badge({'none': '无开课', 'conflict': '冲突', 'done': '已选', 'todo': '未选'}[state], {'none': 'neutral', 'conflict': 'gold', 'done': 'green', 'todo': 'blue'}[state]) }}
+                </span>
+                <span class="num mt-0.5 flex gap-2 text-xs {{ 'text-gold' if state == 'conflict' else 'text-ink-2' }}">
+                  <span class="min-w-0 flex-1 truncate">
+                  {%- if state == 'none' %}开课表里没有{% if c.category == 'practice_education' %}（实践类）{% endif %}
+                  {%- elif state == 'conflict' %}和「{{ r.conflicts|join('」「') }}」冲突
+                  {%- elif state == 'done' %}{{ r.chosen.teacher_label }} · {{ times or r.chosen.platform or '不排时间' }}
+                  {%- else %}{{ r.sections|length }} 个教学班可选{% if r.mine %}，有本班{% endif %}{% endif -%}
+                  </span>
+                  <span class="shrink-0 text-ink-2">{{ c.credits|credits }} 学分</span>
+                </span>
+              </span>
+            </a>
+            {% if active %}
+            <div class="tt-pick">{% include "_pick.html" %}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </aside>
+
+    {# ---------- 周课表 ---------- #}
+    <section class="min-w-0" aria-labelledby="grid-title">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="grid-title" class="text-base font-semibold">{{ '第 %d 周'|format(table.week) if table.week else '全部周次' }}</h2>
+        <form method="get" action="{{ url_for('timetable.show') }}" class="flex items-center gap-1 text-xs" data-week-form>
+          <input type="hidden" name="term" value="{{ table.term }}">
+          {% if pick %}<input type="hidden" name="pick" value="{{ pick.row.item.course.code }}">{% endif %}
+          {% set prev = (table.week - 1) if table.week and table.week > 1 else none %}
+          {% set next = (table.week + 1) if table.week and table.week < table.max_week else (1 if not table.week else none) %}
+          {% set keep = {'pick': pick.row.item.course.code} if pick else {} %}
+          <div class="btn-group flex items-center" role="group" aria-label="周次">
+            <a {% if prev %}href="{{ url_for('timetable.show', term=table.term, week=prev, **keep) }}"{% else %}aria-disabled="true"{% endif %} data-nav aria-label="上一周"
+               class="btn-group-item w-8">{{ icon('chevron-left') }}</a>
+            <label class="sr-only" for="week-select">周次</label>
+            <select id="week-select" name="week" class="btn-group-item num h-full cursor-pointer bg-transparent px-2 text-ink">
+              <option value="" {% if not table.week %}selected{% endif %}>全部周次</option>
+              {% for w in range(1, table.max_week + 1) %}<option value="{{ w }}" {% if table.week == w %}selected{% endif %}>第 {{ w }} 周</option>{% endfor %}
+            </select>
+            <a {% if next %}href="{{ url_for('timetable.show', term=table.term, week=next, **keep) }}"{% else %}aria-disabled="true"{% endif %} data-nav aria-label="下一周"
+               class="btn-group-item w-8">{{ icon('chevron-right') }}</a>
+          </div>
+          <button class="{{ button_class('secondary', 'sm') }} [.js_&]:hidden">查看</button>
+        </form>
+      </div>
+      <p class="mt-1 text-xs text-ink-2">
+        {% if pick and pick.groups %}<span>虚线框是「{{ pick.row.item.course.name }}」可选的上课时间，点一下看这个时间有哪些班；金色虚线会和已选的课冲突。点空白处取消选中。</span>
+        {% elif can_find %}<span>点课块调整教学班；点空白的格子，看看那个时间还能上什么课。</span>
+        {% else %}<span>点课块调整教学班。</span>{% endif %}
+      </p>
+
+      {% set counts = {} %}
+      <div class="tt-scroll -mx-6 mt-4 overflow-x-auto px-6 pb-2 lg:mx-0 lg:px-0">
+        {% set cols = [] %}
+        {% for d in table.days %}{% set _ = cols.append('minmax(0, 1fr)' if d < 6 or table.blocks[d] else 'minmax(0, .6fr)') %}{% endfor %}
+        <div class="tt-grid grid min-w-[560px] gap-x-1" style="grid-template-columns: 36px {{ cols|join(' ') }}">
+          <div></div>
+          {% for d in table.days %}<div class="pb-2 text-center text-xs {{ 'text-ink-2' if d < 6 else 'text-ink-2/70' }}">周{{ day_names[d - 1] }}</div>{% endfor %}
+
+          {# 节次标尺 #}
+          <div class="relative" style="height: {{ y(13) }}px">
+            {% for p in periods %}
+            <div class="num absolute inset-x-0 flex items-start justify-end pr-2 pt-1 text-xs text-ink-2" style="top: {{ y(p) }}px; height: 40px">{{ p }}</div>
+            {% endfor %}
+            {% for name, start, end in period_groups %}
+            <div class="absolute left-0 text-xs leading-none text-ink-2/70 [writing-mode:vertical-rl]" style="top: {{ y(start)|int + 4 }}px">{{ name }}</div>
+            {% endfor %}
+          </div>
+
+          {% for d in table.days %}
+          <div class="relative rounded-md {{ 'tt-weekend' if d >= 6 }}" style="height: {{ y(13) }}px">
+            {% for p in periods %}
+            <div class="absolute inset-x-0 border-t border-line" style="top: {{ y(p) }}px"></div>
+            {% if can_find %}
+            {% set active_slot = slot and slot[0] == d and slot[1] == p %}
+            {% if pick %}
+            <a href="{{ here }}" data-nav data-cell tabindex="-1" class="tt-cell tt-cell-plain absolute inset-x-0 rounded-sm" style="top: {{ y(p)|int + 1 }}px; height: 38px"
+               aria-label="取消选中「{{ pick.row.item.course.name }}」"></a>
+            {% else %}
+            <a href="{{ here if active_slot else url_for('timetable.show', term=table.term, week=table.week, slot='%d-%d'|format(d, p)) }}" data-nav data-cell
+               class="tt-cell absolute inset-x-0 rounded-sm{{ ' is-active' if active_slot }}" style="top: {{ y(p)|int + 1 }}px; height: 38px"
+               aria-label="周{{ day_names[d - 1] }}第 {{ p }} 节：找这个时间能上的课">{% if active_slot %}<span class="flex h-full items-center justify-center text-blue">{{ icon('search', 14) }}</span>{% endif %}</a>
+            {% endif %}
+            {% endif %}
+            {% endfor %}
+            {% for b in table.blocks[d] %}
+            {% set top = y(b.start)|int %}{% set h = y(b.end + 1)|int - top - 4 %}
+            {% if b.end in (5, 9) %}{% set h = h - 8 %}{% endif %}
+            {% set box = 'top: %dpx; height: %dpx; left: calc(%d / %d * 100%% + 1px); width: calc(100%% / %d - 2px)'|format(top + 2, h, b.lane, b.lanes, b.lanes) %}
+            {% if b.ghost %}
+            {% set opts = b.options %}{% set chosen = b.groups|selectattr('chosen')|list %}
+            {% set tip = b.name ~ '｜' ~ b.groups|map(attribute='label')|join('、') ~ '｜' ~ (opts|length ~ ' 个班' if opts|length > 1 else opts[0].section.teacher_label) ~ ('｜会和已选的课冲突' if b.conflict else ('｜部分班冲突' if b.partly_conflicting else '')) %}
+            {% set cls = 'tt-ghost' ~ (' tt-ghost-conflict' if b.conflict else '') ~ (' tt-ghost-current' if chosen else '') %}
+            <button type="button" data-pop-open="{{ 'pop-%d-%d-%d'|format(d, b.start, b.end) }}" aria-haspopup="dialog" aria-expanded="false"
+                    class="{{ cls }} absolute z-10 overflow-hidden rounded-sm px-2 py-1 text-left text-xs" data-cat="{{ b.category }}" style="{{ box }}"
+                    title="{{ tip }}｜点击查看教学班">{{ ghost_label(b) }}</button>
+            {% else %}
+            {% set _ = counts.update({b.code: counts.get(b.code, 0) + 1}) %}
+            <a href="{{ url_for('timetable.show', term=table.term, week=table.week, pick=b.code) }}" data-nav data-block="{{ b.code }}"
+               class="tt-block absolute z-10 overflow-hidden rounded-sm px-2 py-1 text-xs {{ 'tt-conflict' if b.conflict }} {{ 'tt-dim' if pick }}"
+               data-cat="{{ b.category }}" style="{{ box }}; view-transition-name: tb-{{ b.code }}-{{ counts[b.code] }}"
+               title="{{ b.name }}｜{{ b.section.teacher_label }}｜{{ b.meeting.label }}{% if b.meeting.location %}｜{{ b.meeting.location }}{% endif %}{% if b.conflict %}｜时间冲突{% endif %}">
+              <span class="line-clamp-2 font-medium text-ink">{{ b.name }}</span>
+              <span class="block truncate text-ink-2">{{ b.meeting.location or b.section.teacher_label }}</span>
+              {% if not table.week and b.meeting.weeks|length < 16 %}<span class="num block truncate text-ink-2">{{ b.meeting.weeks_label }}</span>{% endif %}
+            </a>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% if not table.blocks.values()|select|list and table.rows %}
+      <p class="mt-4 text-sm text-ink-2">{{ '这一周没有课。' if table.week else '还没有选教学班。点侧栏里的课程挑一个，或者点「自动排课」。' }}</p>
+      {% endif %}
+    </section>
+  </div>
+  {% if pick %}{% include "_pick_cards.html" %}{% endif %}
+</div>

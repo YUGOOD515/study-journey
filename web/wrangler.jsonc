@@ -1,0 +1,25 @@
+{
+  // Study Journey local-first version: static assets + a tiny Worker that only handles the survey (POST /feedback).
+  // No user plan data on the server; the survey goes to D1 study-journey-feedback (same table as the Flask version).
+  // Same Worker name as the old Flask version, so it serves study-journey.ccpcudati.workers.dev.
+  // Build first: npm run build (output in ./dist, which also contains ../public: offerings JSON, icons).
+  // Keep this file ASCII-only.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "study-journey",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // /timetable, /import?from=jwxt ... all load index.html; the app routes on the client
+    "not_found_handling": "single-page-application",
+    // only the survey endpoint runs code; every other request is served straight from static assets
+    "run_worker_first": ["/feedback"]
+  },
+  "d1_databases": [
+    { "binding": "FEEDBACK_DB", "database_name": "study-journey-feedback", "database_id": "53ebc569-6c59-4f58-b6df-7ea36933cceb" }
+  ],
+  "observability": { "enabled": true },
+  "preview_urls": true,
+  "workers_dev": true
+}

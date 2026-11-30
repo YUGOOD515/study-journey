@@ -1,0 +1,99 @@
+{# 站内问卷：顶栏「反馈」按钮打开；用过一会儿后右下角轻提示一次。提交给 POST /feedback（后端见 models/feedback.py）。 #}
+{% from "components/ui.html" import icon, button_class, icon_button_class %}
+<dialog id="feedback-dialog" class="sheet m-auto max-h-[calc(100dvh-48px)] w-[min(560px,calc(100vw-32px))] rounded-lg bg-surface p-0 text-ink shadow-xl" aria-labelledby="feedback-title">
+  <form id="feedback-form" class="p-6" novalidate data-url="{{ url_for('feedback.submit') }}">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="feedback-title" class="font-serif text-lg font-semibold">学旅用得怎么样？</h2>
+        <p class="mt-1 text-xs text-ink-2">大约 1 分钟。匿名填写，只有开发者能看到。</p>
+      </div>
+      <button type="button" data-feedback-close class="{{ icon_button_class() }} -mr-2 -mt-1" aria-label="关闭">{{ icon('x') }}</button>
+    </div>
+
+    <div data-feedback-body>
+      <fieldset class="fb-q" data-q="grade">
+        <legend class="fb-label">你现在是<span class="fb-req">必填</span></legend>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap gap-1 rounded-md bg-fill p-1">
+            {% for g in GRADES %}<label class="seg-label"><input type="radio" name="grade" value="{{ g }}" class="sr-only">{{ g }}</label>{% endfor %}
+          </div>
+          <input name="major" maxlength="40" placeholder="专业（可不填）" aria-label="专业"
+                 class="fb-input h-8 w-36">
+        </div>
+      </fieldset>
+
+      <fieldset class="fb-q" data-q="rating">
+        <legend class="fb-label">它对你选课、排课有帮助吗？<span class="fb-req">必填</span></legend>
+        <div class="mt-2 flex items-center gap-3">
+          <span class="text-xs text-ink-2">没帮助</span>
+          <div class="flex gap-1 rounded-md bg-fill p-1">
+            {% for n in range(1, 6) %}<label class="seg-label num"><input type="radio" name="rating" value="{{ n }}" class="sr-only">{{ n }}</label>{% endfor %}
+          </div>
+          <span class="text-xs text-ink-2">很有帮助</span>
+        </div>
+      </fieldset>
+
+      <fieldset class="fb-q" data-q="useful">
+        <legend class="fb-label">哪些功能最有用？<span class="fb-opt">可多选</span></legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {% for key, label in USEFUL_OPTIONS.items() %}<label class="fb-chip"><input type="checkbox" name="useful" value="{{ key }}" class="sr-only">{{ label }}</label>{% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="fb-q" data-q="would_use">
+        <legend class="fb-label">下次选课，你会用学旅吗？<span class="fb-req">必填</span></legend>
+        <div class="mt-2 inline-flex gap-1 rounded-md bg-fill p-1">
+          {% for w in WOULD_USE %}<label class="seg-label"><input type="radio" name="would_use" value="{{ w }}" class="sr-only">{{ w }}</label>{% endfor %}
+        </div>
+      </fieldset>
+
+      <label class="fb-q block" data-q="confusing">
+        <span class="fb-label">哪里卡住了，或者看不懂？</span>
+        <textarea name="confusing" maxlength="1000" rows="3" placeholder="比如：不知道怎么把课挪到别的学期" class="fb-input mt-2 w-full py-2"></textarea>
+      </label>
+
+      <label class="fb-q block" data-q="wish">
+        <span class="fb-label">最希望它加什么功能？</span>
+        <textarea name="wish" maxlength="1000" rows="3" class="fb-input mt-2 w-full py-2"></textarea>
+      </label>
+
+      <label class="fb-q block" data-q="contact">
+        <span class="fb-label">愿意聊聊的话，留个微信或 QQ<span class="fb-opt">可不填</span></span>
+        <input name="contact" maxlength="60" class="fb-input mt-2 h-8 w-full sm:w-64">
+      </label>
+
+      {# 蜜罐：人看不到，机器人会填 #}
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] size-px opacity-0">
+
+      <p data-feedback-error role="alert" class="mt-5 hidden rounded-md bg-danger/10 px-3 py-2 text-sm text-danger"></p>
+
+      <div class="mt-6 flex items-center justify-end gap-2 border-t border-line pt-4">
+        <button type="button" data-feedback-close class="{{ button_class('ghost') }}">稍后再说</button>
+        <button type="submit" data-feedback-submit class="{{ button_class('primary') }}">提交反馈</button>
+      </div>
+    </div>
+
+    <div data-feedback-done hidden class="py-8 text-center">
+      <span class="mx-auto flex size-10 items-center justify-center rounded-full bg-green/10 text-green">{{ icon('check', 20) }}</span>
+      <p class="mt-4 font-serif text-lg font-semibold">收到了，谢谢你！</p>
+      <p class="mt-1 text-sm text-ink-2">每一条我都会看。之后想到什么，随时点顶栏的「反馈」再说。</p>
+      <button type="button" data-feedback-close class="{{ button_class('secondary') }} mt-6">关闭</button>
+    </div>
+  </form>
+</dialog>
+
+{# 轻提示：每个浏览器只出现一次；填过就不再出现 #}
+<aside id="feedback-nudge" hidden class="fb-nudge fixed right-4 z-40 w-[min(320px,calc(100vw-32px))] rounded-lg border border-line bg-surface p-4 shadow-lg" aria-label="反馈邀请">
+  <div class="flex items-start gap-3">
+    <span class="mt-0.5 text-blue">{{ icon('message-square-heart', 18) }}</span>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-medium">用得怎么样？</p>
+      <p class="mt-0.5 text-xs text-ink-2">花 1 分钟告诉我哪里好用、哪里别扭。</p>
+      <div class="mt-3 flex gap-2">
+        <button type="button" data-feedback-open class="{{ button_class('primary', 'sm') }}">去填写</button>
+        <button type="button" data-nudge-dismiss class="{{ button_class('ghost', 'sm') }}">不了</button>
+      </div>
+    </div>
+  </div>
+</aside>
+<script src="{{ url_for('static', filename='js/feedback.js') }}" defer></script>

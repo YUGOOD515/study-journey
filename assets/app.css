@@ -66,18 +66,334 @@
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cat) 30%, transparent) 0 2px, transparent 2px 6px);
 }
 
-/* 课程卡：必修实心色点，选修空心圆环 */
-.dot { width: 8px; height: 8px; border-radius: 9999px; flex: none; margin-top: 6px; }
-.dot-required { background: var(--cat); }
-.dot-elective { box-shadow: inset 0 0 0 1.5px var(--cat); }
+/* 列表里的类别色条（课表侧栏、找课结果）：左边一条竖线，比小圆点好认 */
+.cat-bar { width: 3px; align-self: stretch; flex: none; border-radius: 9999px; background: var(--cat); }
 
-.board { scroll-snap-type: x proximity; scroll-padding-inline: 24px; }
-.board [data-year] { scroll-snap-align: start; }
+/* 图标（Lucide）：小尺寸下线宽 2 才不发虚 */
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* 拖拽状态（SortableJS） */
-.sortable-ghost { opacity: .35; }
-.sortable-chosen { box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
-[data-dropzone].is-target { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+/* 顶栏页面标签：当前页下面一条 2px 的线，和顶栏底边对齐 */
+.nav-tab { position: relative; transition: color 150ms; }
+.nav-tab::after { content: ""; position: absolute; inset: auto 12px -1px; height: 2px; border-radius: 2px; background: transparent; transition: background-color 150ms; }
+.nav-tab.is-current::after { background: var(--ink); }
+.nav-tab:not(.is-current):hover::after { background: var(--line); }
 
-dialog::backdrop { background: rgb(0 0 0 / .32); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* 按钮组（‹ 本学期 ›、‹ 周次 ›）：一个描边框里几个按钮，中间细线隔开 */
+.btn-group { height: 32px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.btn-group-item { display: inline-flex; height: 100%; align-items: center; justify-content: center; font-size: 13px; color: var(--ink-2); transition: background-color 150ms, color 150ms; }
+.btn-group-item + .btn-group-item { border-left: 1px solid var(--line); }
+.btn-group-item:hover { background: var(--fill); color: var(--ink); }
+.btn-group-item:disabled, .btn-group-item[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+
+/* ---------- 动效：只做功能性的短过渡（120–200ms），尊重 prefers-reduced-motion ---------- */
+:root { interpolate-size: allow-keywords; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+
+/* 八个学期：一行横向排开，可以横向滚动（已完成的学期也在里面），滚动时按列对齐。
+   左右各留 24px 内边距给渐隐遮罩用，遮罩只盖在边距上，不压住第一列的字。 */
+.board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(80vw, 248px); gap: 16px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  margin-inline: -24px; padding: 16px 24px 12px; scroll-padding-inline: 24px;
+  min-height: calc(100dvh - 200px);
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+/* 宽屏正好放下四列，其余横向滚动 */
+@media (min-width: 1024px) {
+  .board { grid-auto-columns: max(216px, calc((100% - 48px) / 4)); }
+}
+.board > [data-column] { scroll-snap-align: start; }
+.board:focus-visible { outline-offset: -2px; }
+/* 滚动边缘渐隐，提示还能往哪边滚 */
+.board[data-start="false"][data-end="false"] { mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.board[data-start="false"][data-end="true"] { mask-image: linear-gradient(90deg, transparent, #000 24px); }
+.board[data-start="true"][data-end="false"] { mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+/* 「排课表 →」：本学期一直显示，其他学期鼠标移上去才出现（触屏一直显示） */
+@media (hover: hover) {
+  [data-column]:not([data-current]) .column-link { opacity: 0; transition: opacity 150ms; }
+  [data-column]:hover .column-link, [data-column]:focus-within .column-link { opacity: 1; }
+}
+
+/* 课程卡：类别色描边 + 淡底色区分归类 */
+.course-card {
+  border-color: color-mix(in srgb, var(--cat) 32%, var(--line));
+  background: color-mix(in srgb, var(--cat) 7%, var(--surface));
+  transition: border-color 120ms, background-color 120ms, box-shadow 120ms, opacity 120ms;
+  -webkit-touch-callout: none; user-select: none; cursor: pointer;
+}
+.course-card:hover { border-color: color-mix(in srgb, var(--cat) 60%, var(--line)); }
+.course-card.is-offer { background: var(--surface); }
+.course-card.is-offer:hover { background: color-mix(in srgb, var(--cat) 7%, var(--surface)); }
+@media (prefers-color-scheme: dark) {
+  .course-card { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
+}
+/* 卡片信息之间用「·」隔开。每项左边留 13px、点画在这段空白里，整行再往左挪 13px 并裁掉——
+   于是每一行开头那项的点正好被裁掉，换行、隐藏学分后都不会出现行首的点。成绩靠右，不加点。 */
+.card-meta-row { margin-left: -13px; row-gap: 0; }
+.card-meta-row > span { position: relative; padding-left: 13px; white-space: nowrap; }
+.card-meta-row > span::before { content: "·"; position: absolute; left: 0; width: 13px; text-align: center; color: var(--ink-2); }
+.card-meta-row > [data-meta="score"]::before { content: none; }
+/* 显示偏好：名称一定显示，学分 / 成绩可以关掉 */
+.hide-credits [data-meta="credits"], .hide-score [data-meta="score"] { display: none; }
+.hide-credits .card-meta:not(:has([data-meta="extra"], [data-meta="score"])),
+.hide-credits.hide-score .card-meta:not(:has([data-meta="extra"])) { display: none; }
+/* 编辑模式：只有这时卡片才能拖；学期列显示可放置的虚线边 */
+[data-editing="true"] .course-card[data-drag] { cursor: grab; }
+[data-editing="true"] [data-column] .drop-area { outline: 1px dashed var(--line); outline-offset: 4px; }
+[data-editing="false"] .when-editing, [data-editing="true"] .when-viewing { display: none !important; }
+/* 编辑模式：学期列里每张卡右上角的叉叉，点了移出（自选课直接删除，方案课回课程库）。
+   看得见的圆是 20px，热区用伪元素扩到 36px，手机上也好点 */
+.card-remove {
+  position: absolute; top: -7px; right: -7px; z-index: 2;
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+  transition: color 120ms, background-color 120ms, border-color 120ms, transform 120ms;
+  animation: pop-in 160ms cubic-bezier(.2, .8, .2, 1);
+}
+.card-remove::after { content: ""; position: absolute; inset: -8px; }
+@media (hover: hover) { .card-remove:hover { color: #fff; background: var(--danger); border-color: var(--danger); } }
+.card-remove:active { transform: scale(.9); }
+.card-remove:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.is-dragging .card-remove { visibility: hidden; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .card-remove { animation: none; } }
+[data-editing="true"] #course-dialog [data-show="score"] { display: none !important; } /* 编辑时成绩在修读记录里改，不重复显示 */
+/* 编辑时工具栏变成淡蓝底的编辑栏，一眼看出现在能改 */
+.toolbar { transition: background-color 150ms; }
+[data-editing="true"] .toolbar { background: color-mix(in srgb, var(--blue) 9%, transparent); }
+/* 下拉菜单（显示偏好、改动记录） */
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-panel {
+  position: absolute; top: calc(100% + 4px); z-index: 30; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .08); animation: rise-in 120ms;
+}
+.menu[open] > summary { background: var(--fill); color: var(--ink); }
+/* 弹窗里的分段单选 */
+.seg-label { cursor: pointer; border-radius: var(--radius-sm); padding: 2px 12px; font-size: 12px; line-height: 20px; color: var(--ink-2); }
+.seg-label:has(:checked) { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.seg-label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+::view-transition-group(*) { animation-duration: 200ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+/* 拖拽：浮起的副本跟着指针；原卡片变淡；可以放的区域显示提示 */
+.drag-ghost {
+  position: fixed; z-index: 60; margin: 0; pointer-events: none; cursor: grabbing;
+  box-shadow: 0 12px 32px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .08); border-color: var(--ink-2);
+  will-change: transform;
+}
+.drag-ghost.is-landing { box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.drag-ghost.is-vanishing { transition: opacity 160ms, transform 160ms; opacity: 0; }
+.is-drag-source { opacity: .35; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
+/* 放在 layer 里，让 Tailwind 的 lg:sticky 等工具类能覆盖它（课程库要吸顶） */
+@layer components { [data-dropzone] { position: relative; transition: background-color 150ms; } }
+.is-dragging [data-column][data-accept="true"] .drop-area { background: color-mix(in srgb, var(--ink) 2%, transparent); }
+[data-dropzone].is-target .drop-area, #library.is-target { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+[data-dropzone].is-target::after {
+  content: attr(data-drop-label); position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 5;
+  padding: 4px 12px; border-radius: 9999px; background: var(--blue); color: var(--surface);
+  font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none; animation: fade-in 120ms;
+}
+#library.is-target::after { position: sticky; display: block; width: max-content; margin: 16px auto 0; translate: none; }
+
+/* 分段选择（课程库筛选、课表侧栏标签） */
+.seg[aria-pressed="true"], .seg[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+
+/* 折叠列表：小箭头旋转，内容高度过渡（支持的浏览器） */
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure .caret { transition: transform 150ms; }
+.disclosure[open] > summary .caret { transform: rotate(90deg); }
+.disclosure::details-content { height: 0; overflow: clip; transition: height 200ms, content-visibility 200ms allow-discrete; }
+.disclosure[open]::details-content { height: auto; }
+
+/* 课程库：每类一节，节与节之间一条细线；标题行点开 / 收起，内容高度过渡。
+   搜索时（#library[data-searching]）有匹配的节自动展开，没匹配的整节隐藏。 */
+.lib-section { border-top: 1px solid var(--line); }
+.lib-section:last-of-type { border-bottom: 1px solid var(--line); }
+.lib-head { cursor: pointer; border-radius: var(--radius-sm); transition: color 150ms; }
+.lib-head:hover .lib-caret { color: var(--ink); }
+.lib-caret { transition: transform 200ms cubic-bezier(.2, .8, .2, 1), color 150ms; }
+.lib-section[data-expanded] .lib-caret { transform: rotate(180deg); }
+.lib-count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; text-align: center;
+  font-size: 11px; line-height: 18px; font-weight: 600; color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+}
+.lib-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1); }
+.lib-body > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 220ms; }
+.lib-section[data-expanded] .lib-body { grid-template-rows: 1fr; }
+.lib-section[data-expanded] .lib-body > div { visibility: visible; }
+/* 课程卡在展开的内容里有 1px 描边，overflow 裁切时给它留出余量 */
+.lib-body > div { padding-inline: 1px; margin-inline: -1px; }
+/* 已经安排的课：不要描边和底色，一行一门，名字和卡片里的字对齐；比待安排的课弱一级 */
+.lib-placed { display: grid; }
+/* 右边留 23px（加 1px 描边 = 24px）：学期文字和上面「还差 / 已排够」那一列右对齐（箭头占 16px + 间距 8px） */
+.course-card.is-placed { border-color: transparent; background: transparent; color: var(--ink-2); padding-block: 5px; padding-right: 23px; }
+.course-card.is-placed:hover { background: var(--fill); border-color: transparent; color: var(--ink); }
+
+/* 课程库：宽屏是左侧栏；窄屏变成底部抽屉，收起时露出一条把手（和学期课表一样） */
+.library-caret { transition: transform 200ms; }
+#library[data-open="true"] .library-caret { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  #library {
+    position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh; display: flex; flex-direction: column;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / .12); transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #library[data-open="false"] { transform: translateY(calc(100% - 56px - env(safe-area-inset-bottom))); }
+  #library .library-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
+  #library .library-body > :first-child { background: var(--surface); position: sticky; top: 0; }
+}
+
+/* 弹窗：桌面居中淡入；手机从底部滑出 */
+dialog[open] { animation: rise-in 160ms cubic-bezier(.2, .8, .2, 1); }
+dialog[open]::backdrop { background: rgb(0 0 0 / .32); animation: fade-in 160ms; }
+@media (max-width: 639px) {
+  dialog.sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh; border-radius: 12px 12px 0 0; }
+  dialog.sheet[open] { animation: sheet-in 200ms cubic-bezier(.2, .8, .2, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*) { transition: none !important; animation: none !important; }
+}
+
+/* ---------- 学期课表 ---------- */
+/* 课块：类别色描边 + 浅底；冲突时金色描边 */
+.tt-block {
+  display: block; border: 1px solid color-mix(in srgb, var(--cat) 45%, transparent);
+  background: color-mix(in srgb, var(--cat) 12%, var(--surface));
+  transition: background-color 120ms, opacity 150ms;
+}
+.tt-block:hover { background: color-mix(in srgb, var(--cat) 20%, var(--surface)); }
+.tt-conflict { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.tt-dim { opacity: .45; }
+/* 挑教学班时的候选时间：虚线框；会冲突的用金色，已选的用蓝色实线 */
+.tt-ghost {
+  display: block; color: var(--ink); animation: fade-in 150ms;
+  background: color-mix(in srgb, var(--cat) 6%, var(--surface));
+  border: 1.5px dashed color-mix(in srgb, var(--cat) 70%, transparent);
+  transition: background-color 120ms;
+}
+.tt-ghost:hover { background: color-mix(in srgb, var(--cat) 18%, var(--surface)); }
+.tt-ghost-conflict { border-color: var(--gold); color: var(--ink-2); }
+.tt-ghost-current { border: 1.5px solid var(--blue); }
+.tt-cell { transition: background-color 120ms; }
+.tt-cell:hover, .tt-cell.is-active { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+.tt-cell.is-active { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.tt-weekend { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+
+/* 课表侧栏的课：和四年规划的课程卡一样，类别色描边 + 淡底色；选中时蓝色描边浮起 */
+.tt-course {
+  border-color: color-mix(in srgb, var(--cat) 32%, var(--line));
+  background: color-mix(in srgb, var(--cat) 7%, var(--surface));
+}
+.tt-course:hover { border-color: color-mix(in srgb, var(--cat) 60%, var(--line)); }
+.tt-course[data-state="none"] { background: var(--surface); }
+.tt-course.is-open { border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 1px var(--blue), 0 4px 16px rgb(0 0 0 / .06); }
+@media (prefers-color-scheme: dark) {
+  .tt-course { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
+}
+
+/* 课表侧栏：宽屏在左边；窄屏变成底部抽屉，收起时露出一条把手 */
+.tt-sheet-caret { transition: transform 200ms; }
+.tt-side[data-open="true"] .tt-sheet-caret { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  .tt-side {
+    position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh; display: flex; flex-direction: column;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / .12); transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tt-side[data-open="false"] { transform: translateY(calc(100% - 56px - env(safe-area-inset-bottom))); }
+  .tt-side-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
+  .tt-side .tt-course.is-open { background: var(--bg); }
+}
+/* 课程条目：选中时下面露出一行概要 */
+.tt-pick { animation: fade-in 150ms; }
+.tt-ghost.is-active { background: color-mix(in srgb, var(--cat) 22%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent); }
+.tt-cell-plain:hover { background: transparent; }
+
+/* 教学班卡片：一张张纵向排开，不套外框；宽屏贴在虚线框旁边，窄屏从底部浮起 */
+.tt-pop {
+  position: absolute; z-index: 30; width: 300px; display: flex; flex-direction: column; gap: 8px;
+  max-height: min(600px, calc(100dvh - 32px)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px; margin: -8px; scrollbar-width: thin; animation: rise-in 160ms cubic-bezier(.2, .8, .2, 1);
+}
+.tt-pop[hidden], .tt-pop-backdrop[hidden] { display: none; }
+.tt-pop-head, .tt-opt {
+  flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / .08), 0 1px 2px rgb(0 0 0 / .05);
+}
+.tt-opt { transition: border-color 150ms, box-shadow 200ms; }
+.tt-opt:hover { border-color: color-mix(in srgb, var(--ink-2) 60%, transparent); }
+.tt-opt[data-open="true"] { border-color: var(--blue); box-shadow: 0 10px 28px rgb(0 0 0 / .12), 0 1px 2px rgb(0 0 0 / .05); }
+.tt-opt.is-chosen { border-left: 3px solid var(--green); }
+.tt-opt[hidden] { display: none; }
+.tt-opt-head { display: block; width: 100%; padding: 10px 12px; text-align: left; cursor: pointer; border-radius: var(--radius-md); }
+.tt-opt-head:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.tt-opt-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms cubic-bezier(.2, .8, .2, 1); }
+.tt-opt-more > div { min-height: 0; overflow: hidden; }
+.tt-opt[data-open="true"] .tt-opt-more { grid-template-rows: 1fr; }
+.tt-opt-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+.tt-opt-dl dt { color: var(--ink-2); white-space: nowrap; }
+.tt-opt-dl dd { color: var(--ink); overflow-wrap: anywhere; }
+.tt-pop-backdrop { display: none; }
+@media (max-width: 1023px) {
+  .tt-pop {
+    position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; width: auto; margin: 0;
+    max-height: 78dvh; z-index: 60; animation: sheet-in 220ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .tt-pop-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgb(0 0 0 / .28); animation: fade-in 150ms; }
+}
+.tt-check { display: none; }
+label:has(> :checked) > .tt-check { display: block; }
+.is-settled .tt-pick, .is-settled .tt-ghost { animation: none; }
+/* 刚加入 / 定位到的课：短暂高亮 */
+.is-flash { animation: flash 1200ms ease-out; }
+@keyframes flash { 0%, 40% { background-color: color-mix(in srgb, var(--blue) 14%, transparent); } }
+
+/* ---------- 反馈 ---------- */
+/* 顶栏入口：整站顶栏唯一的实心按钮；没打开过问卷时右上角有个金色小点 */
+.fb-entry {
+  position: relative; display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 14px 0 12px;
+  border-radius: 999px; background: var(--blue); color: var(--surface); font-size: 13px; font-weight: 500;
+  transition: background-color 150ms, transform 120ms;
+}
+.fb-entry:hover { background: color-mix(in srgb, var(--blue) 88%, var(--ink)); }
+.fb-entry:active { transform: scale(.97); }
+.fb-entry:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.fb-entry-hint { padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--surface) 35%, transparent); font-size: 12px; font-weight: 400; opacity: .8; }
+.fb-entry[data-fresh]::after {
+  content: ""; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 999px;
+  background: var(--gold); box-shadow: 0 0 0 2px var(--surface);
+}
+.fb-entry[data-done] { background: var(--fill); color: var(--ink-2); }
+.fb-entry[data-done] .fb-entry-hint { border-color: var(--line); }
+@media (max-width: 400px) { .fb-entry-hint { display: none; } }
+
+/* 问卷 */
+.fb-q { margin-top: 20px; }
+.fb-label { font-size: 14px; font-weight: 500; }
+.fb-req, .fb-opt { margin-left: 8px; font-size: 11px; font-weight: 400; color: var(--ink-2); }
+.fb-req { color: var(--gold); }
+.fb-input {
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding-inline: 10px;
+  font-size: 14px; color: var(--ink); resize: vertical;
+}
+.fb-input:focus { border-color: var(--blue); outline: none; }
+.fb-chip {
+  cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink-2);
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.fb-chip:hover { border-color: color-mix(in srgb, var(--ink-2) 50%, transparent); }
+.fb-chip:has(:checked) { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 10%, var(--surface)); color: var(--blue); font-weight: 500; }
+.fb-chip:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+.fb-q[data-invalid] .fb-label { color: var(--danger); }
+
+/* 轻提示：桌面在右下角；手机上让开课程库抽屉 */
+.fb-nudge { bottom: 24px; animation: rise-in 200ms cubic-bezier(.2, .8, .2, 1); }
+@media (max-width: 1023px) { .fb-nudge { bottom: calc(72px + env(safe-area-inset-bottom)); } }

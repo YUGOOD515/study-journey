@@ -7,9 +7,14 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["python_workers"],
   // /static/* is served by Cloudflare assets; everything else goes to Flask
-  "assets": { "directory": "./public" },
+  // The ASSETS binding lets worker.py read offerings JSON from static assets
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": false },
   // Program and demo data are JSON files and must be uploaded with the code
   "rules": [{ "type": "Text", "globs": ["**/*.json"], "fallthrough": true }],
+  // Questionnaire answers (POST /feedback is handled in worker.py). Schema: scripts/feedback.sql
+  "d1_databases": [
+    { "binding": "FEEDBACK_DB", "database_name": "study-journey-feedback", "database_id": "53ebc569-6c59-4f58-b6df-7ea36933cceb" }
+  ],
   "observability": { "enabled": true },
   "preview_urls": true,
   "workers_dev": true

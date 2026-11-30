@@ -1,32 +1,76 @@
 {% extends "base.html" %}
+{% from "components/ui.html" import icon, button_class, icon_button_class %}
 {% block title %}学旅：四年课程安排{% endblock %}
 {% block content %}
 {% include "_workspace.html" %}
 
-<dialog id="course-dialog" class="m-auto w-[min(440px,calc(100vw-48px))] rounded-lg bg-surface p-0 text-ink shadow-xl">
+<footer class="mt-16 flex flex-wrap items-baseline justify-between gap-4 border-t border-line pt-4 text-xs text-ink-2">
+  {% if offering_semesters %}
+  <p>开课数据：已收录 {{ offering_semesters|length }} 个学期（{{ offering_semesters[0].label }}–{{ offering_semesters[-1].label }}），最近更新 <span class="num">{{ offering_semesters|map(attribute='updated')|max }}</span>。来自学校公开发布的开课表。</p>
+  {% else %}
+  <p>还没有开课数据。</p>
+  {% endif %}
+  {% if not is_demo %}
+  <form method="post" action="{{ url_for('offerings.update') }}">
+    <button class="{{ button_class('secondary', 'sm') }}">检查开课数据更新</button>
+  </form>
+  {% endif %}
+</footer>
+
+<dialog id="course-dialog" class="sheet m-auto max-h-[calc(100dvh-48px)] w-[min(480px,calc(100vw-32px))] rounded-lg bg-surface p-0 text-ink shadow-xl">
   <form method="dialog" class="p-6">
     <div class="flex items-start justify-between gap-4">
-      <h2 class="font-serif text-lg font-semibold" data-field="name"></h2>
-      <button value="cancel" class="-mr-2 -mt-1 rounded-md px-2 py-1 text-ink-2 hover:bg-fill" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <div class="min-w-0">
+        <h2 class="font-serif text-lg font-semibold" data-field="name"></h2>
+        <p class="num mt-1 text-xs text-ink-2"><span data-field="credits"></span> · <span data-field="nature"></span> · <span data-field="status"></span></p>
+      </div>
+      <button value="cancel" class="{{ icon_button_class() }} -mr-2 -mt-1" aria-label="关闭">{{ icon('x') }}</button>
     </div>
-    <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-      <dt class="text-ink-2">学分</dt><dd class="num" data-field="credits"></dd>
-      <dt class="text-ink-2">性质</dt><dd data-field="nature"></dd>
+    <p class="mt-4 flex items-start gap-2 rounded-md bg-gold/10 px-3 py-2 text-xs text-gold" data-show="warning">{{ icon('triangle-alert', 14, 'mt-0.5') }}<span data-field="warning"></span></p>
+    <div data-show="move" class="mt-6">
+      <p class="text-xs text-ink-2" data-field="move-title">安排到</p>
+      <div class="mt-2 grid grid-cols-4 gap-2" data-field="terms"></div>
+      <button type="button" data-show="remove" data-remove class="{{ button_class('danger', 'sm') }} -ml-2 mt-3">{{ icon('trash-2', 14) }}<span data-field="remove-label">从规划里移除</span></button>
+    </div>
+    <fieldset data-show="record" class="mt-6 border-t border-line pt-4">
+      <legend class="sr-only">修读记录</legend>
+      <p class="text-xs text-ink-2">修读记录</p>
+      <div class="mt-2 flex flex-wrap items-center gap-3">
+        <div class="flex gap-1 rounded-md bg-fill p-1" role="radiogroup" aria-label="修读结果">
+          <label class="seg-label"><input type="radio" name="record-status" value="已修读" class="sr-only">已修读</label>
+          <label class="seg-label"><input type="radio" name="record-status" value="未通过" class="sr-only">未通过</label>
+        </div>
+        <label class="flex items-center gap-2 text-sm">成绩
+          <input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-field="record-score" placeholder="—"
+                 class="num h-8 w-20 rounded-md border border-line bg-surface px-2 text-sm focus:border-blue focus:outline-none">
+        </label>
+        <button type="button" data-save-record class="{{ button_class('primary') }} ml-auto">保存</button>
+      </div>
+    </fieldset>
+    <div data-show="view-hint" class="mt-6 flex items-center justify-between gap-3 rounded-md bg-fill px-3 py-2 text-xs text-ink-2">
+      <span>进入编辑模式后，可以调整学期和修读记录。</span>
+      <button type="button" data-edit-from-dialog class="{{ button_class('secondary', 'sm') }}">{{ icon('pencil', 14) }}编辑</button>
+    </div>
+    <dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line pt-4 text-sm">
+      <dt class="text-ink-2">所在学期</dt><dd data-field="where"></dd>
       <dt class="text-ink-2">建议学期</dt><dd data-field="offered"></dd>
-      <dt class="text-ink-2">状态</dt><dd data-field="status"></dd>
       <dt class="text-ink-2" data-show="score">成绩</dt><dd class="num" data-show="score" data-field="score"></dd>
     </dl>
-    <p class="mt-4 rounded-md bg-fill px-3 py-2 text-xs text-gold" data-show="warning" data-field="warning"></p>
-    <div data-show="move" class="mt-6">
-      <p class="text-xs text-ink-2">安排到</p>
-      <div class="mt-2 grid grid-cols-4 gap-2" data-field="terms"></div>
-    </div>
-    <p data-show="locked" class="mt-6 text-xs text-ink-2">这门课已有修读记录，学期不能调整。</p>
+    <div class="mt-6" data-field="sections" aria-live="polite"></div>
   </form>
 </dialog>
 {% endblock %}
 {% block scripts %}
-<script>window.PLAN = {currentTerm: {{ calendar.current_term }}, moveUrl: "{{ url_for('timeline.move') }}"};</script>
-<script src="{{ url_for('static', filename='vendor/sortable.min.js') }}" defer></script>
+<script>window.PLAN = {
+  terms: {{ timeline.columns|map(attribute='term')|list|tojson }},
+  stages: {{ timeline.columns|map(attribute='stage')|list|tojson }},
+  labels: {{ timeline.columns|map(attribute='label')|list|tojson }},
+  current: {{ calendar.current_term }},
+  urls: {
+    move: "{{ url_for('timeline.move') }}", record: "{{ url_for('timeline.record') }}", add: "{{ url_for('timeline.add') }}", remove: "{{ url_for('timeline.remove') }}", restore: "{{ url_for('timeline.restore') }}",
+    search: "{{ url_for('timeline.search') }}", sections: "{{ url_for('offerings.sections', code='__CODE__') }}"
+  }
+};</script>
+<script src="{{ url_for('static', filename='js/drag.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/timeline.js') }}" defer></script>
 {% endblock %}

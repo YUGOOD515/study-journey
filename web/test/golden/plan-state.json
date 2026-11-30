@@ -1,0 +1,1497 @@
+{
+ "schema": 1,
+ "profile": {
+  "enrollmentYear": 2024,
+  "major": "金融学（数字金融实验班）",
+  "className": "数金2401班"
+ },
+ "program": {
+  "name": "金融学（数字金融实验班） · 2024 级",
+  "enrollmentYear": 2024,
+  "categoryNames": {
+   "general_education": "通识教育",
+   "major_platform": "大类平台",
+   "professional_education": "专业教育",
+   "quality_education": "素质教育",
+   "practice_education": "实践教育"
+  },
+  "categoryOrder": [
+   "general_education",
+   "major_platform",
+   "professional_education",
+   "quality_education",
+   "practice_education"
+  ],
+  "requirements": [
+   {
+    "category": "general_education",
+    "type": "required",
+    "name": "必修",
+    "credits": 32
+   },
+   {
+    "category": "general_education",
+    "type": "elective",
+    "name": "选修",
+    "credits": 16
+   },
+   {
+    "category": "major_platform",
+    "type": "required",
+    "name": "必修",
+    "credits": 30
+   },
+   {
+    "category": "major_platform",
+    "type": "elective",
+    "name": "选修",
+    "credits": 10
+   },
+   {
+    "category": "major_platform",
+    "type": "interdisciplinary",
+    "name": "经法管融通",
+    "credits": 6
+   },
+   {
+    "category": "professional_education",
+    "type": "required",
+    "name": "必修",
+    "credits": 18
+   },
+   {
+    "category": "professional_education",
+    "type": "elective",
+    "name": "选修",
+    "credits": 20
+   },
+   {
+    "category": "quality_education",
+    "type": "required",
+    "name": "必修",
+    "credits": 6
+   },
+   {
+    "category": "quality_education",
+    "type": "elective",
+    "name": "选修",
+    "credits": 6
+   },
+   {
+    "category": "practice_education",
+    "type": "required",
+    "name": "必修",
+    "credits": 16
+   }
+  ],
+  "courses": {
+   "B2490050": {
+    "code": "B2490050",
+    "name": "思想道德与法治",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.5,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2400055": {
+    "code": "B2400055",
+    "name": "中国近现代史纲要",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.5,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2400015": {
+    "code": "B2400015",
+    "name": "马克思主义基本原理概论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.5,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2400080": {
+    "code": "B2400080",
+    "name": "毛泽东思想和中国特色社会主义理论体系概论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.5,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2400090": {
+    "code": "B2400090",
+    "name": "习近平新时代中国特色社会主义思想概论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": "B2400080",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490014": {
+    "code": "B2490014",
+    "name": "形势与政策(1)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490024": {
+    "code": "B2490024",
+    "name": "形势与政策(2)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490034": {
+    "code": "B2490034",
+    "name": "形势与政策(3)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490044": {
+    "code": "B2490044",
+    "name": "形势与政策(4)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490054": {
+    "code": "B2490054",
+    "name": "形势与政策(5)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490064": {
+    "code": "B2490064",
+    "name": "形势与政策(6)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490074": {
+    "code": "B2490074",
+    "name": "形势与政策(7)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "7",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490084": {
+    "code": "B2490084",
+    "name": "形势与政策(8)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 0.25,
+    "offeredTerm": "8",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1100023": {
+    "code": "B1100023",
+    "name": "大学英语(1)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1100030": {
+    "code": "B1100030",
+    "name": "大学英语(2)",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 4.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B1100023",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1302460": {
+    "code": "B1302460",
+    "name": "大数据分析导论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1302450": {
+    "code": "B1302450",
+    "name": "人工智能与数据处理基础",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B1302460",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2090020": {
+    "code": "B2090020",
+    "name": "军事理论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0600270": {
+    "code": "B0600270",
+    "name": "管理学通论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0400150": {
+    "code": "B0400150",
+    "name": "法学通论",
+    "category": "general_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0900470": {
+    "code": "B0900470",
+    "name": "高等数学(1)",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 5.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0900490": {
+    "code": "B0900490",
+    "name": "高等数学(2)",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 5.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B0900470",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0200242": {
+    "code": "B0200242",
+    "name": "政治经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0200193": {
+    "code": "B0200193",
+    "name": "微观经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0200133": {
+    "code": "B0200133",
+    "name": "宏观经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B0200193",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0900434": {
+    "code": "B0900434",
+    "name": "概率论与数理统计(经管)",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 4.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": "B0900490",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0901323": {
+    "code": "B0901323",
+    "name": "线性代数",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0900434",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301940": {
+    "code": "B0301940",
+    "name": "计量经济学",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0900470",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301812": {
+    "code": "B0301812",
+    "name": "Python语言设计",
+    "category": "major_platform",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": "B1302460",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0800243": {
+    "code": "B0800243",
+    "name": "会计学",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0700013": {
+    "code": "B0700013",
+    "name": "财政学",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0901470": {
+    "code": "B0901470",
+    "name": "应用随机过程",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301700": {
+    "code": "B0301700",
+    "name": "实用数理金融模型",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 4.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1301960": {
+    "code": "B1301960",
+    "name": "机器学习基础与实践",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0290050": {
+    "code": "B0290050",
+    "name": "数字经济学",
+    "category": "major_platform",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300404": {
+    "code": "B0300404",
+    "name": "货币金融学",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 4.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": "B0200133",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300883": {
+    "code": "B0300883",
+    "name": "证券投资学",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301432": {
+    "code": "B0301432",
+    "name": "公司金融(双语)",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301860": {
+    "code": "B0301860",
+    "name": "数字金融",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301960": {
+    "code": "B0301960",
+    "name": "金融大数据分析",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 3.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0301812",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300490": {
+    "code": "B0300490",
+    "name": "金融工程学",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300883",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300470": {
+    "code": "B0300470",
+    "name": "金融风险管理",
+    "category": "professional_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300633": {
+    "code": "B0300633",
+    "name": "商业银行经营管理",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300580": {
+    "code": "B0300580",
+    "name": "金融中介学",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300500": {
+    "code": "B0300500",
+    "name": "金融会计",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B0800243",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301880": {
+    "code": "B0301880",
+    "name": "机器学习与量化投资",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0901323",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300350": {
+    "code": "B0300350",
+    "name": "国际金融(双语)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300732": {
+    "code": "B0300732",
+    "name": "投资银行学",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300510": {
+    "code": "B0300510",
+    "name": "金融计量学(双语)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0301940",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301870": {
+    "code": "B0301870",
+    "name": "金融科技导论",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300840": {
+    "code": "B0300840",
+    "name": "信用管理",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301620": {
+    "code": "B0301620",
+    "name": "跨国金融管理",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0300350",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0390090": {
+    "code": "B0390090",
+    "name": "证券投资分析(实验)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0300883",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301850": {
+    "code": "B0301850",
+    "name": "绿色金融导论",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0390100": {
+    "code": "B0390100",
+    "name": "商业银行综合业务处理(实验)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "5",
+    "subcategory": null,
+    "prerequisiteCode": "B0300633",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301752": {
+    "code": "B0301752",
+    "name": "区块链技术与金融应用开发",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0301860",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301480": {
+    "code": "B0301480",
+    "name": "财务报表分析与证券定价(双语)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "A",
+    "subcategory": null,
+    "prerequisiteCode": "B0800243",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300560": {
+    "code": "B0300560",
+    "name": "金融衍生工具",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300490",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300750": {
+    "code": "B0300750",
+    "name": "投资组合管理",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300883",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300520": {
+    "code": "B0300520",
+    "name": "金融监管学",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0390160": {
+    "code": "B0390160",
+    "name": "数值计算与金融仿真(双语、实验)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300490",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0390080": {
+    "code": "B0390080",
+    "name": "金融市场交易实务(实验)",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300883",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0300550": {
+    "code": "B0300550",
+    "name": "金融学理论前沿",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": "B0300404",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B0301890": {
+    "code": "B0301890",
+    "name": "行为金融",
+    "category": "professional_education",
+    "nature": "选修",
+    "credits": 3.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2200010": {
+    "code": "B2200010",
+    "name": "大学生心理健康",
+    "category": "quality_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1500010": {
+    "code": "B1500010",
+    "name": "公共体育(1)",
+    "category": "quality_education",
+    "nature": "必修",
+    "credits": 1.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1500020": {
+    "code": "B1500020",
+    "name": "公共体育(2)",
+    "category": "quality_education",
+    "nature": "必修",
+    "credits": 1.0,
+    "offeredTerm": "2",
+    "subcategory": null,
+    "prerequisiteCode": "B1500010",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1500030": {
+    "code": "B1500030",
+    "name": "体育专项(1)",
+    "category": "quality_education",
+    "nature": "必修",
+    "credits": 1.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1500040": {
+    "code": "B1500040",
+    "name": "体育专项(2)",
+    "category": "quality_education",
+    "nature": "必修",
+    "credits": 1.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": "B1500030",
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2490090": {
+    "code": "B2490090",
+    "name": "思想政治理论课实践",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "4",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1890120": {
+    "code": "B1890120",
+    "name": "社会实践",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "3",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B2090030": {
+    "code": "B2090030",
+    "name": "军训",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "1",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1890010": {
+    "code": "B1890010",
+    "name": "学年论文",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 2.0,
+    "offeredTerm": "6",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1890070": {
+    "code": "B1890070",
+    "name": "毕业实习",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 4.0,
+    "offeredTerm": "5-7",
+    "subcategory": null,
+    "prerequisiteCode": null,
+    "creditCountTo": null,
+    "inProgram": true
+   },
+   "B1890030": {
+    "code": "B1890030",
+    "name": "毕业论文",
+    "category": "practice_education",
+    "nature": "必修",
+    "credits": 4.0,
+    "offeredTerm": "8",
+    "subcategory": null,
+    "prerequisiteCode": "B1890010",
+    "creditCountTo": null,
+    "inProgram": true
+   }
+  }
+ },
+ "records": {
+  "B0301812": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "B2400055": {
+   "term": 1,
+   "status": "已修读",
+   "score": 82
+  },
+  "B2400090": {
+   "term": 3,
+   "status": "已修读",
+   "score": 95
+  },
+  "B1302450": {
+   "term": 2,
+   "status": "已修读",
+   "score": 96
+  },
+  "B0800243": {
+   "term": 2,
+   "status": "已修读",
+   "score": 94
+  },
+  "B1500030": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "B1500040": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B1500010": {
+   "term": 1,
+   "status": "已修读",
+   "score": 88
+  },
+  "B1500020": {
+   "term": 2,
+   "status": "已修读",
+   "score": 88
+  },
+  "B0301432": {
+   "term": 4,
+   "status": "已修读",
+   "score": 91
+  },
+  "B2090020": {
+   "term": 1,
+   "status": "已修读",
+   "score": 85
+  },
+  "B2090030": {
+   "term": 1,
+   "status": "已修读",
+   "score": 81
+  },
+  "B0300633": {
+   "term": 4,
+   "status": "已修读",
+   "score": 86
+  },
+  "B2200010": {
+   "term": 1,
+   "status": "已修读",
+   "score": 87
+  },
+  "B1100023": {
+   "term": 1,
+   "status": "已修读",
+   "score": 94
+  },
+  "B1100030": {
+   "term": 2,
+   "status": "已修读",
+   "score": 93
+  },
+  "B1302460": {
+   "term": 1,
+   "status": "已修读",
+   "score": 89
+  },
+  "B1890010": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0200133": {
+   "term": 2,
+   "status": "已修读",
+   "score": 91
+  },
+  "B0901470": {
+   "term": 4,
+   "status": "已修读",
+   "score": 92
+  },
+  "B2490014": {
+   "term": 1,
+   "status": "已修读",
+   "score": 87
+  },
+  "B2490024": {
+   "term": 2,
+   "status": "已修读",
+   "score": 88
+  },
+  "B2490034": {
+   "term": 3,
+   "status": "已修读",
+   "score": 91
+  },
+  "B2490044": {
+   "term": 4,
+   "status": "已修读",
+   "score": 87
+  },
+  "B2490064": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B2490074": {
+   "term": 7,
+   "status": "计划修读",
+   "score": null
+  },
+  "B2490084": {
+   "term": 8,
+   "status": "计划修读",
+   "score": null
+  },
+  "B2490054": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0200193": {
+   "term": 1,
+   "status": "已修读",
+   "score": 97
+  },
+  "B2490090": {
+   "term": 4,
+   "status": "已修读",
+   "score": 84
+  },
+  "B2490050": {
+   "term": 1,
+   "status": "已修读",
+   "score": 92
+  },
+  "B0200242": {
+   "term": 1,
+   "status": "已修读",
+   "score": 87
+  },
+  "B0290050": {
+   "term": 3,
+   "status": "已修读",
+   "score": 81
+  },
+  "B0301860": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B1301960": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0900434": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "B1890070": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B1890030": {
+   "term": 8,
+   "status": "计划修读",
+   "score": null
+  },
+  "B2400080": {
+   "term": 2,
+   "status": "已修读",
+   "score": 91
+  },
+  "B0400150": {
+   "term": 4,
+   "status": "已修读",
+   "score": 82
+  },
+  "B1890120": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "B0600270": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "B0901323": {
+   "term": 4,
+   "status": "已修读",
+   "score": 89
+  },
+  "B0301890": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0301940": {
+   "term": 4,
+   "status": "已修读",
+   "score": 95
+  },
+  "B0390090": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0300883": {
+   "term": 4,
+   "status": "已修读",
+   "score": 88
+  },
+  "B0301480": {
+   "term": 7,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0300404": {
+   "term": 3,
+   "status": "已修读",
+   "score": 94
+  },
+  "B0300580": {
+   "term": 4,
+   "status": "已修读",
+   "score": 94
+  },
+  "B0301960": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0300490": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0301870": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0300560": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B0300510": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0300470": {
+   "term": 6,
+   "status": "计划修读",
+   "score": null
+  },
+  "B2400015": {
+   "term": 2,
+   "status": "已修读",
+   "score": 91
+  },
+  "B0900470": {
+   "term": 1,
+   "status": "已修读",
+   "score": 90
+  },
+  "B0900490": {
+   "term": 2,
+   "status": "已修读",
+   "score": 85
+  },
+  "B1380110": {
+   "term": 2,
+   "status": "已修读",
+   "score": 85
+  },
+  "B1080250": {
+   "term": 2,
+   "status": "已修读",
+   "score": 84
+  },
+  "B1580270": {
+   "term": 3,
+   "status": "已修读",
+   "score": 86
+  },
+  "M1885380": {
+   "term": 3,
+   "status": "已修读",
+   "score": 87
+  },
+  "B0902750": {
+   "term": 4,
+   "status": "已修读",
+   "score": 92
+  },
+  "B1302680": {
+   "term": 4,
+   "status": "已修读",
+   "score": 86
+  },
+  "B1302670": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0480090": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0480240": {
+   "term": 3,
+   "status": "已修读",
+   "score": 89
+  },
+  "B0780020": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "B0280080": {
+   "term": 5,
+   "status": "正在修读",
+   "score": null
+  },
+  "P001": {
+   "term": 7,
+   "status": "计划修读",
+   "score": null
+  }
+ },
+ "custom": {
+  "B1380110": {
+   "code": "B1380110",
+   "name": "Python数据科学导论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B1080250": {
+   "code": "B1080250",
+   "name": "职场高情商工作技巧",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 1,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B1580270": {
+   "code": "B1580270",
+   "name": "定向越野",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 1,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "M1885380": {
+   "code": "M1885380",
+   "name": "走进民航",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0902750": {
+   "code": "B0902750",
+   "name": "Python数据分析",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 3,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B1302680": {
+   "code": "B1302680",
+   "name": "机器学习与深度学习",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B1302670": {
+   "code": "B1302670",
+   "name": "计算机网络",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0480090": {
+   "code": "B0480090",
+   "name": "商法与企业经营管理",
+   "category": "general_education",
+   "nature": "经法管融通",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": "通识教育（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": "通识教育-选修",
+   "inProgram": false
+  },
+  "B0480240": {
+   "code": "B0480240",
+   "name": "金融创新与金融法典型案例分析",
+   "category": "general_education",
+   "nature": "经法管融通",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": "大类平台-选修",
+   "inProgram": false
+  },
+  "B0780020": {
+   "code": "B0780020",
+   "name": "税法（税）",
+   "category": "general_education",
+   "nature": "经法管融通",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": "通识教育（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": "大类平台-选修",
+   "inProgram": false
+  },
+  "B0280080": {
+   "code": "B0280080",
+   "name": "生活中的经济学",
+   "category": "general_education",
+   "nature": "经法管融通",
+   "credits": 2,
+   "offeredTerm": null,
+   "subcategory": "通识教育（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": "大类平台-选修",
+   "inProgram": false
+  },
+  "P001": {
+   "code": "P001",
+   "name": "课外素质教育",
+   "category": "quality_education",
+   "nature": "选修",
+   "credits": 6,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  }
+ },
+ "removed": [],
+ "sections": {},
+ "importedAt": "2026-11-30T00:00:00.000Z",
+ "importBackup": null
+}

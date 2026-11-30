@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask
+from datetime import timedelta
+
+from flask import Flask, session
 
 from .config import ROOT, Config
 
@@ -17,10 +19,23 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.config.from_object(Config)
     app.config.update(overrides or {})
 
-    from .controllers import timeline
+    from .controllers import feedback, jwxt_import, offerings, timeline, timetable
+    from .models.timeline import stage_name, stage_range
 
     app.register_blueprint(timeline.bp)
+    app.register_blueprint(offerings.bp)
+    app.register_blueprint(timetable.bp)
+    app.register_blueprint(jwxt_import.bp)
+    app.register_blueprint(feedback.bp)
+
+    @app.before_request
+    def keep_session() -> None:
+        # 演示版的改动存在会话 cookie 里；设成持久 cookie，关掉浏览器再打开也还在
+        session.permanent = True
+
     app.jinja_env.filters["credits"] = format_credits
+    app.jinja_env.filters["stage"] = stage_name
+    app.jinja_env.filters["stage_range"] = stage_range
     return app
 
 
