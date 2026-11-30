@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 GRADES: tuple[str, ...] = ("大一", "大二", "大三", "大四", "其他")
 WOULD_USE: tuple[str, ...] = ("会", "可能", "不会")
 USEFUL_OPTIONS: dict[str, str] = {
+    "import": "从教务系统一键导入",  # 本地优先版（web/）新增；选项和 web/src/feedback/survey.ts 保持一致
     "plan": "四年规划里拖课排学期",
     "credits": "学分进度和「还差多少」",
     "search": "搜课（含培养方案以外的课）",

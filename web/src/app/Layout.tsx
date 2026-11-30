@@ -1,7 +1,8 @@
-// 页面骨架：顶部提示条（数据只在这个浏览器里 + 下载备份 / 清除）、顶栏（品牌 + 两个页面标签 + 专业信息）、提示消息。
+// 页面骨架：顶部提示条（数据只在这个浏览器里 + 问卷链接 + 下载备份 / 清除）、顶栏（品牌 + 两个页面标签 + 专业信息 + 反馈）、提示消息、问卷弹窗。
 // 沿用 Flask 版 templates/base.html 的结构和类名。还没导入时只有品牌，页面本身就是导入引导。
 import type { ComponentChildren } from "preact";
 import { stage } from "../domain/calendar";
+import { FeedbackDialog, FeedbackEntry, openFeedback } from "../feedback/Feedback";
 import { undoImport } from "../domain/jwxt";
 import { backupFileName, backupJson } from "../storage/db";
 import { Icon } from "../ui/ui";
@@ -41,7 +42,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
       {state && (
         <div class="bg-fill">
           <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-1.5 text-xs text-ink-2 lg:px-12">
-            <p>你的数据只保存在这个浏览器里，学旅的服务器拿不到。换浏览器或换电脑前，记得下载备份。</p>
+            <p>你的数据只保存在这个浏览器里，学旅的服务器拿不到。换浏览器或换电脑前，记得下载备份。用了一阵之后，欢迎<button type="button" class="font-medium text-blue underline underline-offset-4" onClick={openFeedback}>填 1 分钟问卷</button>。</p>
             <div class="flex items-center gap-4">
               <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => downloadBackup(state)}>下载备份</button>
               <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={clearAll}>清除我的数据</button>
@@ -65,14 +66,17 @@ export function Layout({ children }: { children: ComponentChildren }) {
               })}
             </nav>
           )}
-          {state && calendar && (
-            <div class="ml-auto flex items-center gap-3 sm:gap-4">
-              <p class="hidden text-xs text-ink-2 xl:block">{state.program.name} · 现在是{stage(calendar.currentTerm)}</p>
-              <a href="/import" class={`text-xs font-medium ${url.pathname === "/import" ? "text-ink" : "text-blue underline-offset-4 hover:underline"}`}>
-                重新导入<span class="max-sm:hidden">教务数据</span>
-              </a>
-            </div>
-          )}
+          <div class="ml-auto flex items-center gap-3 sm:gap-4">
+            {state && calendar && (
+              <>
+                <p class="hidden text-xs text-ink-2 xl:block">{state.program.name} · 现在是{stage(calendar.currentTerm)}</p>
+                <a href="/import" class={`text-xs font-medium ${url.pathname === "/import" ? "text-ink" : "text-blue underline-offset-4 hover:underline"}`}>
+                  重新导入<span class="max-sm:hidden">教务数据</span>
+                </a>
+              </>
+            )}
+            <FeedbackEntry />
+          </div>
         </div>
       </header>
       <main class="mx-auto max-w-[1440px] px-6 pb-24 lg:px-12">
@@ -87,6 +91,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
         )}
         {children}
       </main>
+      <FeedbackDialog nudge={!!state} />
     </div>
   );
 }
