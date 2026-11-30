@@ -10,7 +10,7 @@ from flask import Blueprint, current_app, flash, jsonify, redirect, render_templ
 from ..models.catalog import DATA_DIR, load_catalog
 from ..models.demo_repository import BACKUP_KEY
 from ..services.importers.jwxt import JwxtImportError, build_plan
-from . import module_version, repository
+from . import module_version, needs_import, repository
 from .timeline import find_offered
 
 bp = Blueprint("jwxt_import", __name__)
@@ -39,11 +39,12 @@ def own_origin() -> str:
 
 @bp.app_context_processor
 def import_state():
-    """顶栏和页面都要知道：能不能撤销导入、演示版是不是已经换成了自己的数据。"""
+    """顶栏和页面都要知道：能不能撤销导入、网页版是不是已经导入了自己的数据。"""
     if request.endpoint in (None, "static"):
         return {}
     repo = repository()
-    return {"can_undo_import": repo.can_undo_import(), "demo_imported": bool(getattr(repo, "imported", False))}
+    return {"can_undo_import": repo.can_undo_import(), "demo_imported": bool(getattr(repo, "imported", False)),
+            "needs_import": needs_import()}
 
 
 def _context(**extra) -> dict:
@@ -57,7 +58,12 @@ def _context(**extra) -> dict:
 
 @bp.get("/import")
 def page():
-    return render_template("import.html", bookmarklet=bookmarklet(own_origin()), **_context())
+    return render_template("import.html", bookmarklet=bookmarklet(own_origin()), welcome=needs_import(), **_context())
+
+
+def welcome():
+    """网页版首页（还没导入时）：欢迎 + 导入引导。"""
+    return render_template("import.html", bookmarklet=bookmarklet(own_origin()), welcome=True, **_context())
 
 
 def _plan():
@@ -84,7 +90,7 @@ def apply():
     except JwxtImportError as e:
         return jsonify(error=str(e)), 422
     before = dict(session)
-    repository().import_records(plan.records, plan.sections)
+    repository().import_records(plan.records, plan.sections, plan.student)
     flash(
         f"已导入教务数据：已修读 {plan.count('已修读')} 门、未通过 {plan.count('未通过')} 门、正在修读 {plan.count('正在修读')} 门。"
         "以后学期的计划没有改动。",

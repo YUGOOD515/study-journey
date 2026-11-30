@@ -1,65 +1,38 @@
-"""演示数据：固定的一位大三同学，访客的改动只存在自己的浏览器会话里。"""
+"""网页版（Cloudflare 上跑的就是它）：每位同学的规划只存在自己浏览器的会话 cookie 里，服务器不保存。
+没有演示数据：没导入过教务数据时页面只显示导入引导（见 controllers.needs_import）；
+导入后，过去和本学期以教务为准，以后的学期先按培养方案默认安排。
+（运行模式仍叫 "demo"、会话键仍以 demo_ 开头，是为了兼容已经导入过的同学浏览器里的 cookie。）"""
 from __future__ import annotations
 
-import json
 from collections.abc import MutableMapping
 from dataclasses import replace
-from datetime import date
 
-from .catalog import DATA_DIR, Catalog, Course
+from .catalog import Catalog, Course
 from .plan import Calendar, PlanItem, check_add, check_move, check_record, default_term
 
 SESSION_KEY = "demo_moves"
 SECTIONS_KEY = "demo_sections"
 CUSTOM_KEY = "demo_custom"  # 访客自己加的课程 {课程号: 课程字段}
-IMPORTED_KEY = "demo_imported"  # 导入过自己的教务数据：底稿不再用演示同学，而用培养方案的默认安排
+IMPORTED_KEY = "demo_imported"  # 导入过自己的教务数据（没导入过的只能看到导入引导）
 BACKUP_KEY = "demo_import_backup"  # 导入前的会话数据（撤销导入用）
-REMOVED_KEY = "demo_removed"  # 删掉的自选课（演示自带的和访客加的都算）的课程号；撤销时放回来
-STATE_KEYS = (SESSION_KEY, SECTIONS_KEY, CUSTOM_KEY, IMPORTED_KEY, REMOVED_KEY)
-
-
-def demo_calendar(today: date | None = None) -> Calendar:
-    """让演示同学永远在读大三：秋季是第 5 学期，春季是第 6 学期。"""
-    today = today or date.today()
-    academic_start = today.year if today.month >= 8 else today.year - 1
-    is_fall = today.month >= 8 or today.month == 1
-    return Calendar(enrollment_year=academic_start - 2, current_term=5 if is_fall else 6)
-
-
-def _status(term: int, current: int) -> str:
-    if term < current:
-        return "已修读"
-    return "正在修读" if term == current else "计划修读"
+REMOVED_KEY = "demo_removed"  # 删掉的自选课的课程号；撤销时放回来
+CLASS_KEY = "demo_class"  # 导入时读到的行政班，如「数金2401班」；学期课表优先选本班的教学班
+STATE_KEYS = (SESSION_KEY, SECTIONS_KEY, CUSTOM_KEY, IMPORTED_KEY, REMOVED_KEY, CLASS_KEY)
 
 
 class DemoRepository:
-    def __init__(self, catalog: Catalog, session: MutableMapping):
+    def __init__(self, catalog: Catalog, session: MutableMapping, calendar: Calendar):
         self.catalog = catalog
         self.session = session
-        self.calendar = demo_calendar()
+        self.calendar = calendar
 
     def _base(self) -> dict[str, PlanItem]:
-        if self.session.get(IMPORTED_KEY):
-            # 自己的修读记录全部来自导入；以后的学期先按培养方案默认安排
-            base = {}
-            for code, course in self.catalog.courses.items():
-                term = default_term(course, self.calendar)
-                term = term if term and term > self.calendar.current_term else None
-                base[code] = PlanItem(course, term, "计划修读" if term else "未修读")
-            return base
-        raw = json.loads((DATA_DIR / "demo.json").read_text(encoding="utf-8"))
-        base: dict[str, PlanItem] = {}
-        for entry in raw["courses"]:
-            if custom := entry.get("custom"):
-                course = Course(code=entry["code"], in_program=False, **custom)
-            else:
-                course = self.catalog.courses[entry["code"]]
-            status = _status(entry["term"], self.calendar.current_term)
-            score = entry.get("score") if status == "已修读" else None
-            base[course.code] = PlanItem(course, entry["term"], status, score)
-        # 培养方案里没选的课程放进“待安排”
+        """底稿：以后的学期按培养方案默认安排，其余待安排；修读记录都来自导入（存在 SESSION_KEY 里）。"""
+        base = {}
         for code, course in self.catalog.courses.items():
-            base.setdefault(code, PlanItem(course, None, "未修读"))
+            term = default_term(course, self.calendar)
+            term = term if term and term > self.calendar.current_term else None
+            base[code] = PlanItem(course, term, "计划修读" if term else "未修读")
         return base
 
     def items(self) -> list[PlanItem]:
@@ -153,15 +126,14 @@ class DemoRepository:
         self.session[SECTIONS_KEY] = all_terms
 
     @property
-    def my_class(self) -> str:
-        """演示同学是数字金融专业 1 班。"""
-        return f"数金{self.calendar.enrollment_year % 100:02d}01班"
+    def my_class(self) -> str | None:
+        return self.session.get(CLASS_KEY)
 
     # ---------- 导入教务数据（只存在访客自己的浏览器会话里） ----------
-    def import_records(self, records: list, sections: dict[str, str]) -> None:
+    def import_records(self, records: list, sections: dict[str, str], student: dict | None = None) -> None:
         current = self.calendar.current_term
         self.session[BACKUP_KEY] = {k: self.session[k] for k in STATE_KEYS if k in self.session}
-        # 访客自己排在以后学期的课保留，其余（演示同学的记录、过去和本学期的改动）都换成导入的
+        # 自己排在以后学期的课保留，过去和本学期都换成导入的（重新导入时用）
         moves = {code: m for code, m in self.session.get(SESSION_KEY, {}).items()
                  if isinstance(m, dict) and m.get("term") and m["term"] > current}
         custom = {code: f for code, f in self.session.get(CUSTOM_KEY, {}).items() if code in moves}
@@ -176,6 +148,8 @@ class DemoRepository:
             all_sections[str(current)] = dict(sections)
         self.session[IMPORTED_KEY] = True
         self.session.pop(REMOVED_KEY, None)
+        if student and student.get("class"):
+            self.session[CLASS_KEY] = student["class"]
         self.session[SESSION_KEY] = moves
         self.session[CUSTOM_KEY] = custom
         self.session[SECTIONS_KEY] = all_sections

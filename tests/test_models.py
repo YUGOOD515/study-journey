@@ -1,10 +1,11 @@
 from datetime import date
 
 import pytest
+from conftest import sample_session
 
 from study_journey.models import progress, timeline
 from study_journey.models.catalog import load_catalog
-from study_journey.models.demo_repository import DemoRepository, demo_calendar
+from study_journey.models.demo_repository import DemoRepository
 from study_journey.models.plan import Calendar, MoveError, PlanItem, calendar_for
 from study_journey.models.sqlite_repository import SqliteRepository
 
@@ -28,11 +29,27 @@ def test_calendar():
     assert calendar_for(2024, date(2025, 1, 10)).current_term == 1
     cal = Calendar(2024, 5)
     assert (cal.label(1), cal.label(2)) == ("2024 秋", "2025 春")
-    assert demo_calendar(date(2027, 3, 1)).current_term == 6
 
 
-def test_demo_progress_and_locks(catalog):
-    repo = DemoRepository(catalog, {})
+CAL = Calendar(2024, 5)
+
+
+def web_repo(catalog, session=None):
+    """网页版仓库：默认带上样例规划（相当于已经导入过教务数据）。"""
+    return DemoRepository(catalog, sample_session(CAL) if session is None else session, CAL)
+
+
+def test_web_repository_without_import_is_program_default(catalog):
+    repo = web_repo(catalog, {})
+    assert not repo.imported and repo.my_class is None
+    items = {i.course.code: i for i in repo.items()}
+    assert all(i.status in ("未修读", "计划修读") and i.score is None for i in items.values())  # 没有任何修读记录
+    assert all(i.term is None or i.term > CAL.current_term for i in items.values())
+
+
+def test_web_progress_and_locks(catalog):
+    repo = web_repo(catalog)
+    assert repo.imported and repo.my_class == "数金2401班"
     p = progress.compute(repo.items(), catalog)
     assert p.total("earned") == 107
     assert p.total("earned") + p.total("in_progress") + p.total("planned") == 160
@@ -100,7 +117,7 @@ def test_sqlite_repository_defaults_and_move(catalog, tmp_path):
 
 
 def test_timeline_past_and_library(catalog):
-    repo = DemoRepository(catalog, {})
+    repo = web_repo(catalog)
     items = repo.items()
     t = timeline.build(items, repo.calendar)
     assert [c.term for c in t.upcoming] == list(range(repo.calendar.current_term, 9))
@@ -122,7 +139,7 @@ def test_add_and_remove_custom_course(catalog, tmp_path):
     assert (course.category, course.nature, course.in_program) == ("general_education", "选修", False)
     jfg = course_from_offering(OfferedCourse("X0000002", "法律与金融", 2, modules=(("v", "经法管融通"),)), "v")
     assert jfg.nature == "经法管融通"
-    for repo in (SqliteRepository(catalog, tmp_path / "t.sqlite3", Calendar(2024, 5)), DemoRepository(catalog, {})):
+    for repo in (SqliteRepository(catalog, tmp_path / "t.sqlite3", Calendar(2024, 5)), web_repo(catalog)):
         repo.add(course, 6)
         assert {i.course.code: i.term for i in repo.items()}["X0000001"] == 6
         with pytest.raises(MoveError):
@@ -147,8 +164,8 @@ def test_add_and_remove_custom_course(catalog, tmp_path):
         assert {i.course.code: i.term for i in repo.items()}["X0000001"] == 6
 
 
-def test_demo_bundled_custom_course_can_be_removed(catalog):
-    repo = DemoRepository(catalog, {})
+def test_web_custom_course_can_be_removed(catalog):
+    repo = web_repo(catalog)
     bundled = next(i for i in repo.items() if not i.course.in_program and i.term is not None)
     repo.remove(bundled.course.code)
     assert bundled.course.code not in {i.course.code for i in repo.items()}  # 不是回到课程库，是真的删掉

@@ -1,11 +1,18 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import icon, button_class %}
-{% block title %}学旅：导入教务数据{% endblock %}
+{% block title %}学旅{% if not welcome %}：导入教务数据{% endif %}{% endblock %}
 {% block content %}
 <div class="mx-auto mt-10 max-w-[720px]" data-import data-jwxt-origin="{{ jwxt_origin }}"
      data-preview-url="{{ url_for('jwxt_import.preview') }}" data-apply-url="{{ url_for('jwxt_import.apply') }}">
+  {% if welcome %}
+  {# 第一次来（网页版还没导入）：没有演示数据，先说清学旅能做什么，再给导入的三步 #}
+  <p class="text-xs text-ink-2">{{ catalog.program }}</p>
+  <h1 class="mt-2 font-serif text-2xl font-semibold tracking-wide">把四年的课，<span class="inline-block">排明白</span></h1>
+  <p class="mt-3 max-w-[560px] text-base text-ink-2">先导入你的教务数据：学旅自动填好已经修完、正在修读的课和成绩，算出离毕业还差多少学分，再帮你排好剩下的学期、挑好这学期的教学班。</p>
+  {% else %}
   <h1 class="font-serif text-2xl font-semibold tracking-wide">导入教务数据</h1>
   <p class="mt-2 text-sm text-ink-2">从教务系统读出你的培养方案完成情况、各门课成绩和本学期课表，一次填好已修、未通过和正在修读的课。</p>
+  {% endif %}
 
   {# 从教务页面点书签打开时，JS 会把这块换成「正在接收 / 预览」 #}
   <section data-import-status class="mt-8 hidden rounded-lg border border-line bg-surface p-5" aria-live="polite">
@@ -45,8 +52,11 @@
 
   <section class="mt-6 grid gap-3 text-xs text-ink-2 sm:grid-cols-2">
     <p class="flex gap-2">{{ icon('lock', 14, 'mt-0.5 shrink-0') }}<span>学旅拿不到你的账号、密码和登录状态：书签只在你自己的浏览器里读你本来就能看到的页面，读完交给学旅。</span></p>
-    <p class="flex gap-2">{{ icon('info', 14, 'mt-0.5 shrink-0') }}<span>{% if is_demo %}导入的数据只存在当前浏览器里，不会上传保存；{% else %}数据只存在你自己电脑上的学旅里；{% endif %}不读取姓名、学号等个人信息，只用到年级和专业。</span></p>
+    <p class="flex gap-2">{{ icon('info', 14, 'mt-0.5 shrink-0') }}<span>{% if is_demo %}导入的数据只存在当前浏览器里，不会上传保存；{% else %}数据只存在你自己电脑上的学旅里；{% endif %}不读取姓名、学号等个人信息，只用到年级、专业和班级。</span></p>
   </section>
+  {% if welcome %}
+  <p class="mt-6 text-xs text-ink-2">目前只支持{{ catalog.program }}的培养方案。换浏览器或换电脑需要重新导入。</p>
+  {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/import.js') }}" defer></script>{% endblock %}

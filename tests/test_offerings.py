@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import seed
 
 from study_journey import create_app
 from study_journey.models.catalog import load_catalog
@@ -149,7 +150,9 @@ def test_import_real_files(tmp_path):
 def demo_client(tmp_path, files):
     app = create_app({"MODE": "demo", "TESTING": True})
     app.extensions["offerings"] = OfferingStore([memory_loader(files)])
-    return app.test_client()
+    c = app.test_client()
+    seed(c)
+    return c
 
 
 def test_sections_endpoint(tmp_path):

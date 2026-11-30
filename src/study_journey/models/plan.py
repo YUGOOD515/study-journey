@@ -104,7 +104,7 @@ class PlanRepository(Protocol):
         """撤销移除：把删掉的自选课放回来，并写回原来的学期、状态、成绩（方案课就是 record）。"""
         ...
 
-    def import_records(self, records: list, sections: dict[str, str]) -> None:
+    def import_records(self, records: list, sections: dict[str, str], student: dict | None = None) -> None:
         """导入教务数据（records 是 ImportedRecord 列表）。过去和本学期以教务为准：
         教务里没有的课从这些学期里拿掉（方案课回待安排，自选课删除）；以后学期的计划不动。
         导入前的状态先存一份，可以「撤销导入」。"""

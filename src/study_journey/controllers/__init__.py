@@ -12,16 +12,21 @@ def repository():
     """按运行模式取当前请求的数据仓库。"""
     if "repo" not in g:
         catalog = load_catalog()
+        calendar = calendar_for(current_app.config["ENROLLMENT_YEAR"])
         if current_app.config["MODE"] == "demo":
             from ..models.demo_repository import DemoRepository
 
-            g.repo = DemoRepository(catalog, session)
+            g.repo = DemoRepository(catalog, session, calendar)
         else:
             from ..models.sqlite_repository import SqliteRepository
 
-            calendar = calendar_for(current_app.config["ENROLLMENT_YEAR"])
             g.repo = SqliteRepository(catalog, current_app.config["DATABASE"], calendar)
     return g.repo
+
+
+def needs_import() -> bool:
+    """网页版还没导入过教务数据：只能看导入引导（没有演示数据）。本地版不需要。"""
+    return current_app.config["MODE"] == "demo" and not repository().imported
 
 
 def offering_store() -> OfferingStore:

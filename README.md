@@ -9,8 +9,8 @@
 
 - 后端：Flask，按 MVC 组织：`models/` 数据与业务规则，`controllers/` 路由，`templates/` 视图
 - 前端：Jinja 服务端渲染 + Tailwind CSS v4 + 少量原生 JS（拖拽、搜索、片段替换）；图标用 Lucide（`scripts/build_icons.py` 生成 `public/static/icons.svg`），界面组件在 `templates/components/`
-- 数据：本地版用 SQLite；演示版用内置示例数据，改动只存在访客自己的浏览器会话里
-- 项目管理：uv；演示部署：Cloudflare Python Workers
+- 数据：本地版用 SQLite；网页版没有演示数据，同学第一次打开只看到导入引导，导入自己的教务数据后才进入规划，数据只存在自己浏览器的 cookie 里（服务器不保存）
+- 项目管理：uv；网页版部署：Cloudflare Python Workers
 - 不需要账号，大家在自己电脑上运行
 
 ## 本地运行（Git Bash）
@@ -18,7 +18,7 @@
 ```bash
 uv sync                                                      # 安装依赖（含开发工具）
 uv run flask --app study_journey --debug run                 # 本地版：http://127.0.0.1:5000
-STUDY_JOURNEY_MODE=demo uv run flask --app study_journey --debug run   # 演示数据
+STUDY_JOURNEY_MODE=demo uv run flask --app study_journey --debug run   # 网页版（先导入教务数据）
 uv run pytest                                                # 测试
 ```
 
@@ -120,7 +120,7 @@ git commit -m "data: 2026-2027-1 开课数据"
 - 页面底部「检查开课数据更新」，或 `uv run flask --app study_journey offerings update`：从 jsDelivr / GitHub 下载新数据到 `instance/offerings/`，下载后校验指纹
 - 自己导入学校的 Excel：`uv run --group importers flask --app study_journey offerings import <文件夹>`（默认写到 `instance/offerings/`）
 
-## Cloudflare 演示部署
+## Cloudflare 网页版部署
 
 ```bash
 uv run --group worker pywrangler dev                                             # 用 Cloudflare 本地运行时预览
@@ -150,19 +150,19 @@ uv run flask --app study_journey feedback export --d1-json instance/feedback-d1.
 
 ```text
 ├─ pyproject.toml / uv.lock
-├─ wrangler.jsonc            # Cloudflare 演示版配置
+├─ wrangler.jsonc            # Cloudflare 网页版配置
 ├─ assets/app.css            # Tailwind 源文件与设计 tokens
 ├─ public/static/            # 生成的 CSS、JS、第三方库（Cloudflare 直接返回）
-│  └─ data/offerings/        # 各学期开课数据（公开，演示版和下载更新都用这里）
+│  └─ data/offerings/        # 各学期开课数据（公开，网页版和下载更新都用这里）
 ├─ src/
-│  ├─ worker.py              # Cloudflare 入口（演示模式）
+│  ├─ worker.py              # Cloudflare 入口（网页版，MODE=demo）
 │  └─ study_journey/
 │     ├─ models/             # Model：培养方案、计划、学分进度、时间轴、数据仓库
 │     ├─ controllers/        # Controller：Flask 路由
 │     ├─ templates/          # View：Jinja 页面与组件
 │     ├─ services/importers/ # 学校数据导入（培养方案、开课 Excel）
 │     ├─ services/offerings_sync.py # 本地版下载开课数据
-│     └─ data/               # 培养方案与演示数据（JSON）
+│     └─ data/               # 培养方案（JSON）、书签脚本源码
 ├─ tests/
 ├─ fetch/、scripts/          # 原有 Python 抓取与导入脚本，后续并入 services/
 └─ app/、d1/、docs/ …        # 旧 TypeScript 版本，迁移完成后删除

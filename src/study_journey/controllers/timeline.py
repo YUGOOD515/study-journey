@@ -7,7 +7,7 @@ from ..models import progress, timeline
 from ..models.catalog import TERMS, course_from_offering, load_catalog
 from ..models.offerings import semester_label
 from ..models.plan import MoveError
-from . import module_version, offering_store, published_offerings, repository
+from . import module_version, needs_import, offering_store, published_offerings, repository
 
 bp = Blueprint("timeline", __name__)
 
@@ -42,6 +42,10 @@ def workspace(error: str | None = None, status: int = 200):
 
 @bp.get("/")
 def index():
+    if needs_import():
+        from .jwxt_import import welcome
+
+        return welcome()
     return render_template("timeline.html", **context())
 
 

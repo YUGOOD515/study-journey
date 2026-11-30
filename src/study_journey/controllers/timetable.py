@@ -8,7 +8,7 @@ from ..models.catalog import TERMS, course_from_offering, load_catalog
 from ..models.offerings import semester_label
 from ..models.plan import MoveError
 from ..models.timetable import auto_arrange, find_courses, in_class, shift_class
-from . import module_version, offering_store, repository
+from . import module_version, needs_import, offering_store, repository
 
 bp = Blueprint("timetable", __name__)
 
@@ -118,6 +118,8 @@ def respond(term: int, week: int | None, error: str | None = None, pick: str | N
 
 @bp.get("/timetable")
 def show():
+    if needs_import():
+        return redirect(url_for("timeline.index"))  # 还没导入：先去首页导入
     args = request.args
     term, week = term_arg(args), week_arg(args)
     slot = slot_arg(args)

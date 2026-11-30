@@ -1,4 +1,5 @@
-"""运行配置。MODE=local 用本机 SQLite；MODE=demo 用内置演示数据（Cloudflare 上就是这个模式）。"""
+"""运行配置。MODE=local 用本机 SQLite；MODE=demo 是网页版（Cloudflare 上就是这个模式）：
+没有演示数据，每位同学导入自己的教务数据，存在自己浏览器的 cookie 里。"""
 from __future__ import annotations
 
 import os

@@ -185,7 +185,8 @@ class SqliteRepository:
                 cols = ", ".join(r)
                 self.db.execute(f"INSERT INTO {table}({cols}) VALUES ({', '.join('?' * len(r))})", tuple(r.values()))
 
-    def import_records(self, records: list, sections: dict[str, str]) -> None:
+    def import_records(self, records: list, sections: dict[str, str], student: dict | None = None) -> None:
+        # student（年级、专业、班级）本地版不用：班级在配置 CLASS_NAME 里
         current = self.calendar.current_term
         imported = {r.course.code for r in records}
         with self.db:

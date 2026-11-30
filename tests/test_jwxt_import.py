@@ -2,10 +2,10 @@
 import copy
 
 import pytest
+from conftest import seed
 
 from study_journey import create_app
 from study_journey.models.catalog import load_catalog
-from study_journey.models.demo_repository import demo_calendar
 from study_journey.models.plan import Calendar
 from study_journey.models.sqlite_repository import SqliteRepository
 from study_journey.services.importers.jwxt import JwxtImportError, build_plan
@@ -126,39 +126,31 @@ def test_import_page_has_bookmarklet(tmp_path):
     assert "__STUDY_JOURNEY_ORIGIN__" not in r.text
 
 
-def test_preview_apply_undo_demo(tmp_path, monkeypatch):
+def test_preview_apply_undo_web(tmp_path, monkeypatch):
     app, c = client(tmp_path, "demo")
     monkeypatch.setattr("study_journey.controllers.jwxt_import.find_offered", lambda code: None)
     assert c.post("/import/preview", json={"v": 1}).status_code == 422
-    calendar = demo_calendar()
     raw = copy.deepcopy(payload())
-    shift = calendar.enrollment_year - 2024  # 演示版的年级跟着日期走
-    raw["student"]["enrollment_year"] += shift
-    for g in raw["grades"]:
-        a, b, k = g["semester"].split("-")
-        g["semester"] = f"{int(a) + shift}-{int(b) + shift}-{k}"
     r = c.post("/import/preview", json=raw)
     assert r.status_code == 200 and "确认导入" in r.text
     r = c.post("/import/apply", json=raw)
     assert r.status_code == 200 and r.get_json()["redirect"] == "/"
     r = c.get("/")
     assert "已导入教务数据" in r.text and "撤销导入" in r.text and "从教务系统导入的数据" in r.text
+    with c.session_transaction() as s:
+        assert s["demo_class"] == "数金2401"  # 学期课表按自己的班优先选
     c.post("/import/undo")
-    assert "这是演示数据" in c.get("/").text
+    assert "排明白" in c.get("/").text  # 第一次导入撤销后回到导入引导
 
 
 def test_demo_import_too_big_for_cookie(tmp_path, monkeypatch):
-    """演示版的数据在 cookie 里，超过预算就拒绝导入，原来的数据不动。"""
+    """网页版的数据在 cookie 里，超过预算就拒绝导入，原来的数据不动。"""
     app, c = client(tmp_path, "demo")
+    seed(c)
     monkeypatch.setattr("study_journey.controllers.jwxt_import.find_offered", lambda code: None)
     monkeypatch.setattr("study_journey.controllers.jwxt_import.COOKIE_BUDGET", 50)
-    calendar = demo_calendar()
     raw = copy.deepcopy(payload())
-    shift = calendar.enrollment_year - 2024
-    raw["student"]["enrollment_year"] += shift
-    for g in raw["grades"]:
-        a, b, k = g["semester"].split("-")
-        g["semester"] = f"{int(a) + shift}-{int(b) + shift}-{k}"
     r = c.post("/import/apply", json=raw)
     assert r.status_code == 422 and "4KB" in r.get_json()["error"]
-    assert "这是演示数据" in c.get("/").text
+    with c.session_transaction() as s:
+        assert s["demo_class"] == "数金2401班" and len(s["demo_moves"]) == 71  # 还是原来的数据

@@ -1,5 +1,7 @@
 import json
 
+from conftest import seed
+
 from study_journey import create_app
 from study_journey.models.catalog import load_catalog
 from study_journey.models.offerings import Meeting, OfferingStore, Section, memory_loader
@@ -86,6 +88,7 @@ def test_timetable_pages():
     app = create_app({"MODE": "demo", "TESTING": True})
     app.extensions["offerings"] = OfferingStore([memory_loader(offering_files())])
     c = app.test_client()
+    seed(c)
     r = c.get("/timetable?term=5")
     assert r.status_code == 200 and "2026 秋课表" in r.text
     assert r.text.count("tt-block ") == 1  # 默认选上本班的教学班
@@ -119,6 +122,7 @@ def test_pick_finder_add_remove():
     app = create_app({"MODE": "demo", "TESTING": True})
     app.extensions["offerings"] = OfferingStore([memory_loader(files)])
     c = app.test_client()
+    seed(c)
 
     # 挑班：两个教学班两种时间，周二那组和已选的课乙冲突
     c.post("/timetable/choose", data={"term": 5, "code": "B0301870", "seq": "1"})
@@ -144,6 +148,7 @@ def test_plan_add_search_remove():
     app = create_app({"MODE": "demo", "TESTING": True})
     app.extensions["offerings"] = OfferingStore([memory_loader(offering_files())])
     c = app.test_client()
+    seed(c)
     r = c.get("/")
     assert "课程库" in r.text and "排课表" in r.text and "已完成" in r.text
     assert c.get("/courses/search?q=").text.strip() == ""

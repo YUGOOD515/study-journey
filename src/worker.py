@@ -9,7 +9,7 @@ from workers import Response, WorkerEntrypoint, wsgi
 
 from study_journey import create_app
 from study_journey.models import feedback
-from study_journey.models.demo_repository import demo_calendar
+from study_journey.models.plan import calendar_for
 from study_journey.models.offerings import OfferingStore, memory_loader
 
 OFFERINGS_PATH = "/static/data/offerings/"
@@ -32,7 +32,7 @@ async def preload(env, url: str) -> None:
         text = await read_asset(env, origin, "manifest.json")
         files["manifest.json"] = text or '{"schema_version": 1, "semesters": []}'
         store.reset()
-    calendar = demo_calendar()
+    calendar = calendar_for(app.config["ENROLLMENT_YEAR"])
     terms = set(range(calendar.current_term, 9))
     asked = parse_qs(parsed.query).get("term", [""])[0]
     if asked.isdigit() and 1 <= int(asked) <= 8:
