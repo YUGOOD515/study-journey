@@ -1,4 +1,5 @@
-import type { CategoryCode, PlanItem, Program, RequirementType, Status } from "./types";
+import { COUNT_TO_INTERDISCIPLINARY } from "./plan";
+import type { CategoryCode, PlanItem, Program, RequirementType } from "./types";
 
 export interface Bucket {
   category: CategoryCode;
@@ -24,15 +25,11 @@ export interface CategoryProgress {
 
 export interface Progress {
   categories: CategoryProgress[];
-  overflow: PlanItem[];
   required: number;
   earned: number;
   inProgress: number;
   planned: number;
 }
-
-export const INTERDISCIPLINARY_CAP = 6;
-const statusPriority: Record<Status, number> = { 已修读: 0, 正在修读: 1, 计划修读: 2, 未修读: 3, 未通过: 4 };
 
 /** 各项毕业要求分别截断，超修的学分不能抵另一项的缺口。 */
 export function bucketLayers(b: Bucket): [number, number, number] {
@@ -64,32 +61,20 @@ export function computeProgress(items: PlanItem[], program: Program): Progress {
       earned: 0, inProgress: 0, planned: 0, items: [],
     });
   }
-  const general = buckets.get("general_education|elective");
-  const toMajor: PlanItem[] = [];
+  // 学分要求都是「至少修读」：经法管课属于大类平台选修，同学自己选每门计入「大类平台·选修」（默认）还是「经法管融通」，
+  // 没有上限，也不会转到别的类别。培养方案里没有对应分组时，计入大类平台的另一项。
+  const majorElective = buckets.get("major_platform|elective");
+  const interdisciplinary = buckets.get("major_platform|interdisciplinary");
   for (const item of items) {
     const c = item.course;
-    if (c.nature === "经法管融通" && c.creditCountTo !== "通识教育-选修") toMajor.push(item);
-    else if (c.nature === "经法管融通" || c.nature === "跨专业") add(general, item);
+    if (c.nature === "经法管融通") {
+      const chosen = c.creditCountTo === COUNT_TO_INTERDISCIPLINARY;
+      add(chosen ? interdisciplinary ?? majorElective : majorElective ?? interdisciplinary, item);
+    } else if (c.nature === "跨专业") add(buckets.get("general_education|elective"), item);
     else add(buckets.get(`${c.category}|${c.nature === "必修" ? "required" : "elective"}`), item);
   }
 
-  // 大类平台按状态优先，同状态先放学分大的；放不下的整门转入通识选修。
-  const major = buckets.get("major_platform|interdisciplinary");
-  toMajor.sort((a, b) => statusPriority[a.status] - statusPriority[b.status] || b.course.credits - a.course.credits);
-  let remaining = INTERDISCIPLINARY_CAP;
-  const overflow: PlanItem[] = [];
-  for (const item of toMajor) {
-    const counts = creditKind(item) !== null;
-    if (!major || (counts && item.course.credits > remaining + 1e-9)) {
-      overflow.push(item);
-      add(general, item);
-    } else {
-      add(major, item);
-      if (counts) remaining -= item.course.credits;
-    }
-  }
-
-  const result: Progress = { categories: [], overflow, required: 0, earned: 0, inProgress: 0, planned: 0 };
+  const result: Progress = { categories: [], required: 0, earned: 0, inProgress: 0, planned: 0 };
   for (const code of program.categoryOrder) {
     const cat: CategoryProgress = {
       code, name: program.categoryNames[code]!, buckets: [], required: 0,

@@ -10,7 +10,8 @@ const state: PlanState = JSON.parse(readFileSync(new URL("./golden/plan-state.js
 const expected: typeof expectedPlan = JSON.parse(readFileSync(new URL("./golden/plan-expected.json", import.meta.url), "utf8"));
 const cal = { enrollmentYear: 2024, currentTerm: 5 };
 const { program } = state;
-const items = itemsOf(state, cal);
+// 经法管归属同 progress.test.ts：三门选了「经法管融通」，B0480090 默认计入大类平台选修
+const items = itemsOf({ ...state, interdisciplinary: ["B0280080", "B0480240", "B0780020"] }, cal);
 
 it("八学期每一列的排列、提醒、标志和学分与 Python 一致", () => {
   const snapshot = structuredClone(items);

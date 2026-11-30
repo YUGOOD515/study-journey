@@ -59,6 +59,23 @@ function readGrades(grades: Row[], year: number, info: Map<string, Row>): Map<st
   return found;
 }
 
+/** 之前每个学期的课表（书签脚本逐学期查的）：课程号 → 最后一次出现的学期（重修以最后一次为准）。旧版书签没有这一项，返回 null。 */
+function readHistory(raw: unknown, year: number, current: Term): Map<string, Term> | null {
+  if (!Array.isArray(raw)) return null;
+  const terms = new Map<string, Term>();
+  for (const entry of rows(raw)) {
+    const term = termOfSemester(text(entry.semester, 20), year);
+    if (term === null || term < 1 || term >= current || !Array.isArray(entry.codes)) continue;
+    for (const value of entry.codes) {
+      const code = text(value, 12);
+      if (COURSE_CODE.test(code) && term > (terms.get(code) ?? 0)) terms.set(code, term);
+    }
+  }
+  return terms;
+}
+
+export const NOTE_EXEMPT = "成绩单和每学期课表里都没有这门课（可能是免修或学分认定），学期按培养方案估的";
+
 function customCourse(code: string, info?: Row, findOffered?: FindOffered): Course | null {
   const offered = findOffered?.(code);
   if (offered) return offered;
@@ -98,7 +115,9 @@ export function buildImportPlan(raw: unknown, options: {
   }
 
   const info = new Map<string, Row>();
-  const found = readGrades(rows(raw.grades), year, info);
+  const gradeRows = rows(raw.grades);
+  const found = readGrades(gradeRows, year, info);
+  const history = readHistory(raw.history, year, current);
   const done = new Map<string, number | null>();
   for (const row of courseRows) {
     const match = /^已修\(\s*([\d.]+)?\s*\)/.exec(text(row.done, 30).replaceAll(" ", ""));
@@ -127,15 +146,29 @@ export function buildImportPlan(raw: unknown, options: {
     found.set(code, { term: current, status: "正在修读", score: null, note });
   }
 
+  // 学校算已修、成绩单上却没有的课：学期先看之前每学期的课表；课表里也没有（免修、学分认定），才按培养方案建议学期估
+  let estimated = 0;
   for (const [code, score] of done) {
     if (!COURSE_CODE.test(code) || found.has(code)) continue;
+    const seen = history?.get(code);
+    if (seen !== undefined) {
+      found.set(code, { term: seen, status: "已修读", score, note: null });
+      continue;
+    }
     const course = program.courses[code];
     const allowed = course ? allowedTerms(course.offeredTerm) : [];
     const suggested = allowed.length < 8 ? allowed[0] : undefined;
     const term = Math.min(suggested ?? current - 1, current - 1);
-    if (term >= 1) found.set(code, {
-      term, status: "已修读", score, note: "成绩单上没有这门课（可能是免修或学分认定），学期是估的",
-    });
+    if (term >= 1) {
+      found.set(code, { term, status: "已修读", score, note: NOTE_EXEMPT });
+      estimated += 1;
+    }
+  }
+  if (!gradeRows.length && done.size) {
+    warnings.push("没从教务系统的成绩页读到任何成绩，已修课程的学期按每学期课表确定。如果你的成绩页明明有成绩，请点顶栏「反馈」告诉我们。");
+  }
+  if (history === null && estimated) {
+    warnings.push(`有 ${estimated} 门课的学期是按培养方案估的。你的书签是旧版：回到导入页重新把「导入教务数据」拖到书签栏，再导入一次，就能按每学期的课表读到真实学期。`);
   }
 
   const records: ImportedRecord[] = [];
@@ -189,6 +222,7 @@ export function applyImport(prev: PlanState | null, plan: ImportPlan, now: Date)
   if (Object.keys(plan.sections).length) sections[plan.term] = { ...plan.sections };
   return {
     schema: 1, profile: { ...plan.student }, program: plan.program, records, custom, sections, removed: [],
+    interdisciplinary: [...(prev?.interdisciplinary ?? [])],
     importedAt: now.toISOString(), importBackup,
   };
 }

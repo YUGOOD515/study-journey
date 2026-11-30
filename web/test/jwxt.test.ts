@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { applyImport, buildImportPlan, countStatus, JwxtImportError, scoreOf, undoImport } from "../src/domain/jwxt";
+import { applyImport, buildImportPlan, countStatus, JwxtImportError, NOTE_EXEMPT, scoreOf, undoImport } from "../src/domain/jwxt";
 import { itemsOf } from "../src/domain/plan";
 import { computeProgress } from "../src/domain/progress";
 import type { Course, PlanState } from "../src/domain/types";
@@ -39,7 +39,7 @@ it("成绩、在修、课表和免修依次合并；显式状态和备注使用�
   expect(byCode.B0300510).toMatchObject({ term: 5, status: "正在修读", score: null });
   expect(byCode.B0390100).toMatchObject({ status: "正在修读", note: "成绩已出（92），学期结束后会算进已修" });
   expect(byCode.B2090030).toMatchObject({ term: 1, status: "已修读", score: 95,
-    note: "成绩单上没有这门课（可能是免修或学分认定），学期是估的" });
+    note: "成绩单和每学期课表里都没有这门课（可能是免修或学分认定），学期按培养方案估的" });
   expect(byCode.B9999991).toMatchObject({ status: "未通过", score: 0, course: { nature: "跨专业" } });
   expect(byCode.B9999990?.course).toMatchObject({ nature: "经法管融通", category: "major_platform", inProgram: false });
   expect(byCode.B1580390).toMatchObject({ status: "已修读", score: null, course: { nature: "选修" } });
@@ -204,4 +204,45 @@ it("免修只估到上一学期，执行计划的认定成绩优先于完成情�
   raw.completion.push({ name: exempt.name, credits: exempt.credits, code: exempt.code, attr: "必修", score: "89" });
   const plan = buildImportPlan(raw, options);
   expect(plan.records.find(r => r.course.code === exempt.code)).toMatchObject({ term: 4, score: 95, status: "已修读" });
+});
+
+it("成绩单上没有的已修课：学期用之前每学期的课表（重修取最后一次），本学期和以后的课表不算", () => {
+  const raw = payload();
+  raw.history = [
+    { semester: "2024-2025-1", codes: ["B2090030"] },
+    { semester: "2025-2026-2", codes: ["B2090030", "bad code"] },
+    { semester: "2026-2027-1", codes: ["B2090030"] }, // 本学期，忽略
+  ] as never;
+  const plan = buildImportPlan(raw, options);
+  const record = plan.records.find(r => r.course.code === "B2090030");
+  expect(record).toMatchObject({ term: 4, status: "已修读", score: 95, note: null });
+  expect(plan.warnings.join("")).not.toContain("旧版");
+});
+
+it("课表里也没有的才按培养方案估，并标注出来", () => {
+  const plan = buildImportPlan(payload(), options);
+  expect(plan.records.find(r => r.course.code === "B2090030")).toMatchObject({ term: 1, note: NOTE_EXEMPT });
+});
+
+it("旧版书签（没有每学期课表）导入时，提示重新拖书签", () => {
+  const raw: Record<string, unknown> = payload();
+  delete raw.history;
+  const plan = buildImportPlan(raw, options);
+  expect(plan.warnings.some(w => w.includes("有 1 门课的学期是按培养方案估的") && w.includes("旧版"))).toBe(true);
+});
+
+it("一条成绩都没读到时说出来，学期全靠课表", () => {
+  const raw = payload();
+  raw.grades = [];
+  raw.history = [{ semester: "2024-2025-2", codes: ["B2090030"] }] as never;
+  const plan = buildImportPlan(raw, options);
+  expect(plan.warnings.some(w => w.startsWith("没从教务系统的成绩页读到任何成绩"))).toBe(true);
+  expect(plan.records.find(r => r.course.code === "B2090030")).toMatchObject({ term: 2, note: null });
+});
+
+it("重新导入时保留同学选的经法管学分归属", () => {
+  const plan = buildImportPlan(payload(), options);
+  const first = { ...applyImport(null, plan, today), interdisciplinary: ["B9999990"] };
+  expect(applyImport(null, plan, today).interdisciplinary).toEqual([]);
+  expect(applyImport(first, plan, today).interdisciplinary).toEqual(["B9999990"]);
 });

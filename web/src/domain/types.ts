@@ -37,7 +37,8 @@ export interface Course {
   /** 开课表里的所属模块（自选课才有），如「大类平台（经法管融通）」 */
   subcategory: string | null;
   prerequisiteCode: string | null;
-  /** 经法管融通课程的学分计入方向：'通识教育-选修' 表示计入通识选修，其余计入大类平台 */
+  /** 经法管融通课程的学分归属：'经法管融通' = 计入经法管融通要求；其余（默认）计入大类平台选修。
+   *  由同学自己选，存在 PlanState.interdisciplinary 里，itemsOf 生成 PlanItem 时填进来。 */
   creditCountTo: string | null;
   /** false = 自选课程（不在培养方案里） */
   inProgram: boolean;
@@ -99,6 +100,8 @@ export interface PlanState {
   records: Record<string, ItemRecord>;
   /** 培养方案以外的课程（inProgram = false） */
   custom: Record<string, Course>;
+  /** 学分归属选成「经法管融通」的经法管课程号；其余经法管课默认计入大类平台选修。旧数据没有这一项。 */
+  interdisciplinary?: string[];
   /** 删掉的自选课（软删除，撤销时放回来） */
   removed: string[];
   /** 每学期选定的教学班：{ '5': { 课程号: 课序号 } }。某学期的键存在 = 设置过（区分「没选」和「选完又清空」） */

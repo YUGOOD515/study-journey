@@ -4,7 +4,7 @@
 // 编辑状态和显示偏好同时挂在 <html> 上（data-editing、hide-credits / hide-score），样式表靠它们切换。
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { moduleVersion as moduleVersionOf, stage } from "../domain/calendar";
-import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, restoreCourse } from "../domain/plan";
+import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, restoreCourse, setInterdisciplinary } from "../domain/plan";
 import { computeProgress } from "../domain/progress";
 import { buildLibrary, buildTimeline } from "../domain/timeline";
 import { MoveError, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
@@ -184,7 +184,8 @@ export function PlanPage() {
         onAdd={(course, term) => closeThen(() => add(course, term))}
         onRecord={(item, status, score) => closeThen(() => record(item, status, score))}
         onRemove={(item) => closeThen(() => remove(item))}
-        onEnterEdit={() => setEditingState(true)} />
+        onEnterEdit={() => setEditingState(true)}
+        onCreditTo={(item, on) => void update((s) => setInterdisciplinary(s, item.course.code, on))} />
       <p class="mt-16 border-t border-line pt-4 text-xs text-ink-2">
         开课数据来自学校公开发布的开课表；你的培养方案来自你自己的教务系统（{state.program.name}，导入于 {new Date(state.importedAt).toLocaleDateString("zh-CN")}）。
       </p>

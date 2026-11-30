@@ -46,9 +46,20 @@ export function checkAdd(existing: PlanItem | undefined, course: Course, term: T
   if (!TERMS.includes(term) || term < calendar.currentTerm) throw new MoveError(`新加的课只能安排到${stage(calendar.currentTerm)}及以后。`);
 }
 
+export const COUNT_TO_INTERDISCIPLINARY = "经法管融通";
+
+/** 经法管课按同学选的学分归属填 creditCountTo（复制一份，不改存储里的课程） */
+function withCreditTo(course: Course, chosen: ReadonlySet<string>): Course {
+  if (course.nature !== "经法管融通") return course;
+  const creditCountTo = chosen.has(course.code) ? COUNT_TO_INTERDISCIPLINARY : null;
+  return course.creditCountTo === creditCountTo ? course : { ...course, creditCountTo };
+}
+
 export function itemsOf(state: PlanState, calendar: Calendar): PlanItem[] {
   const items: PlanItem[] = [];
-  for (const course of Object.values(state.program.courses)) {
+  const chosen = new Set(Array.isArray(state.interdisciplinary) ? state.interdisciplinary : []);
+  for (const program of Object.values(state.program.courses)) {
+    const course = withCreditTo(program, chosen);
     const record = state.records[course.code];
     if (record) items.push({ course, ...record });
     else {
@@ -57,8 +68,9 @@ export function itemsOf(state: PlanState, calendar: Calendar): PlanItem[] {
       items.push({ course, term, status: term === null ? "未修读" : "计划修读", score: null });
     }
   }
-  for (const course of Object.values(state.custom)) {
-    if (Object.hasOwn(state.program.courses, course.code) || state.removed.includes(course.code)) continue;
+  for (const custom of Object.values(state.custom)) {
+    if (Object.hasOwn(state.program.courses, custom.code) || state.removed.includes(custom.code)) continue;
+    const course = withCreditTo(custom, chosen);
     const record = state.records[course.code] ?? { term: null, status: "未修读", score: null };
     items.push({ course, ...record });
   }
@@ -114,6 +126,12 @@ export function removeCourse(state: PlanState, calendar: Calendar, code: string)
 
 export function restoreCourse(state: PlanState, calendar: Calendar, code: string, term: Term | null, status: Status, score: number | null): PlanState {
   return recordCourse(unremove(state, code), calendar, code, term, status, score);
+}
+
+/** 设置一门经法管课的学分归属：true = 经法管融通，false = 大类平台选修（默认） */
+export function setInterdisciplinary(state: PlanState, code: string, on: boolean): PlanState {
+  const rest = (state.interdisciplinary ?? []).filter(c => c !== code);
+  return { ...state, interdisciplinary: on ? [...rest, code] : rest };
 }
 
 export function sectionChoices(state: PlanState, term: Term): Record<string, string> | null {

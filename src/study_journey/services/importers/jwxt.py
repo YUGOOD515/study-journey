@@ -187,7 +187,7 @@ def build_plan(
         if guess < 1:
             continue
         found[code] = {"term": guess, "status": "已修读", "score": score,
-                       "note": "成绩单上没有这门课（可能是免修或学分认定），学期是估的"}
+                       "note": "成绩单和每学期课表里都没有这门课（可能是免修或学分认定），学期按培养方案估的"}
 
     # 4. 变成学旅的课程 + 修读记录
     records: list[ImportedRecord] = []

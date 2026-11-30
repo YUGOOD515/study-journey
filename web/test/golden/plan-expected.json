@@ -527,7 +527,7 @@
   "required": 160,
   "totals": {
    "earned": 107.0,
-   "in_progress": 22.25,
+   "in_progress": 20.25,
    "planned": 30.75
   },
   "overflow": [],
@@ -537,9 +537,9 @@
     "name": "通识教育",
     "required": 48,
     "earned": 42.0,
-    "inProgress": 5.25,
+    "inProgress": 3.25,
     "planned": 0.75,
-    "missing": 0.0,
+    "missing": 2,
     "buckets": [
      {
       "type": "required",
@@ -581,15 +581,14 @@
       "name": "选修",
       "required": 16,
       "earned": 11,
-      "inProgress": 5,
+      "inProgress": 3,
       "planned": 0,
       "layers": [
        11,
-       5,
+       3,
        0
       ],
       "items": [
-       "B0480090",
        "B0902750",
        "B1080250",
        "B1302670",
@@ -639,7 +638,7 @@
       "name": "选修",
       "required": 10,
       "earned": 8.0,
-      "inProgress": 2.0,
+      "inProgress": 4,
       "planned": 0,
       "layers": [
        8.0,
@@ -649,6 +648,7 @@
       "items": [
        "B0290050",
        "B0301700",
+       "B0480090",
        "B0700013",
        "B0800243",
        "B0901470",
@@ -1197,14 +1197,14 @@
    "category": "general_education",
    "name": "通识教育",
    "required": 48,
-   "counted": 48.0,
-   "missing": 0.0,
+   "counted": 46,
+   "missing": 2,
    "groups": [
     {
      "name": "必修",
      "required": 32,
-     "counted": 32.0,
-     "missing": 0.0,
+     "counted": 32,
+     "missing": 0,
      "cards": [
       "B0400150",
       "B0600270",
@@ -1232,15 +1232,14 @@
     {
      "name": "选修",
      "required": 16,
-     "counted": 16,
-     "missing": 0,
+     "counted": 14,
+     "missing": 2,
      "cards": [
       "B0902750",
       "B1080250",
       "B1380110",
       "B1580270",
       "M1885380",
-      "B0480090",
       "B1302670",
       "B1302680"
      ],
@@ -1252,14 +1251,14 @@
    "category": "major_platform",
    "name": "大类平台",
    "required": 46,
-   "counted": 46.0,
-   "missing": 0.0,
+   "counted": 46,
+   "missing": 0,
    "groups": [
     {
      "name": "必修",
      "required": 30,
-     "counted": 30.0,
-     "missing": 0.0,
+     "counted": 30,
+     "missing": 0,
      "cards": [
       "B0200133",
       "B0200193",
@@ -1276,11 +1275,12 @@
     {
      "name": "选修",
      "required": 10,
-     "counted": 10.0,
-     "missing": 0.0,
+     "counted": 10,
+     "missing": 0,
      "cards": [
       "B0301700",
       "B0700013",
+      "B0480090",
       "B0290050",
       "B0800243",
       "B0901470",

@@ -1,16 +1,18 @@
 // 课程详情弹窗（移植自 templates/timeline.html 的 #course-dialog、_sections.html 和 timeline.js 的 fill()）：
 // 平时只看；编辑模式里可以换学期、改过去学期的修读记录、移出 / 删除；从开课表加课时选加到哪个学期。
+// 经法管课随时可以选学分归属（大类平台选修 / 经法管融通），不用进编辑模式。
 // 下面列出这门课在那个学期（待安排的课看本学期）的开课情况，数据来自本地已下载的开课表。
 import { useEffect, useRef, useState } from "preact/hooks";
 import { allowedTerms, stage, stageRange, termLabel, TERMS } from "../../domain/calendar";
 import { formatCredits } from "../../domain/format";
+import { COUNT_TO_INTERDISCIPLINARY } from "../../domain/plan";
 import type { Calendar, Course, PlanItem, Status, Term } from "../../domain/types";
 import { semesterOf } from "../../app/offerings";
 import { buttonClass, Icon, iconButtonClass } from "../../ui/ui";
 
 export type DialogTarget = { kind: "item"; item: PlanItem; warning: string | null } | { kind: "add"; course: Course };
 
-export function CourseDialog({ target, calendar, editing, moduleVersion, onClose, onMove, onAdd, onRecord, onRemove, onEnterEdit }: {
+export function CourseDialog({ target, calendar, editing, moduleVersion, onClose, onMove, onAdd, onRecord, onRemove, onEnterEdit, onCreditTo }: {
   target: DialogTarget | null;
   calendar: Calendar;
   editing: boolean;
@@ -21,11 +23,14 @@ export function CourseDialog({ target, calendar, editing, moduleVersion, onClose
   onRecord(item: PlanItem, status: Status, score: number | null): void;
   onRemove(item: PlanItem): void;
   onEnterEdit(): void;
+  /** 经法管课的学分归属：true = 经法管融通，false = 大类平台选修 */
+  onCreditTo(item: PlanItem, interdisciplinary: boolean): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [recordStatus, setRecordStatus] = useState<Status>("已修读");
   const [scoreText, setScoreText] = useState("");
   const [scoreInvalid, setScoreInvalid] = useState(false);
+  const [creditTo, setCreditTo] = useState(false); // 弹窗开着时改了归属，立刻反映在按钮上
 
   useEffect(() => {
     const d = dialog.current;
@@ -36,6 +41,7 @@ export function CourseDialog({ target, calendar, editing, moduleVersion, onClose
       setRecordStatus(target.item.status === "未通过" ? "未通过" : "已修读");
       setScoreText(target.item.score === null ? "" : String(target.item.score));
       setScoreInvalid(false);
+      setCreditTo(target.item.course.creditCountTo === COUNT_TO_INTERDISCIPLINARY);
     }
   }, [target]);
 
@@ -100,6 +106,21 @@ export function CourseDialog({ target, calendar, editing, moduleVersion, onClose
           </div>
           {target?.kind === "item" && target.warning && (
             <p class="mt-4 flex items-start gap-2 rounded-md bg-gold/10 px-3 py-2 text-xs text-gold"><Icon name="triangle-alert" size={14} class="mt-0.5" /><span>{target.warning}</span></p>
+          )}
+          {item && item.course.nature === "经法管融通" && (
+            <fieldset class="mt-6">
+              <legend class="text-xs text-ink-2">学分归属</legend>
+              <div class="mt-2 flex gap-1 rounded-md bg-fill p-1" role="radiogroup" aria-label="学分归属">
+                {([[false, "大类平台选修"], [true, "经法管融通"]] as const).map(([on, label]) => (
+                  <label key={label} class="seg-label flex-1 text-center">
+                    <input type="radio" name="credit-to" class="sr-only" checked={creditTo === on}
+                      onChange={() => { setCreditTo(on); onCreditTo(item, on); }} />
+                    {label}{on ? "" : "（默认）"}
+                  </label>
+                ))}
+              </div>
+              <p class="mt-2 text-xs text-ink-2">经法管课属于大类平台选修。一门课只计一处：大类平台选修至少修 10 学分，经法管融通至少修 6 学分，以你的培养方案为准。</p>
+            </fieldset>
           )}
           {canMove && (
             <div class="mt-6">

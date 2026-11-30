@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { itemsOf } from "../src/domain/plan";
+import { COUNT_TO_INTERDISCIPLINARY, itemsOf, setInterdisciplinary } from "../src/domain/plan";
 import { bucketLayers, computeProgress, creditKind } from "../src/domain/progress";
-import type { PlanItem, PlanState, Status } from "../src/domain/types";
+import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
 import type expectedPlan from "./golden/plan-expected.json";
 
 const { readFileSync } = await vi.importActual<{ readFileSync(file: URL, encoding: "utf8"): string }>("node:fs");
@@ -9,9 +9,11 @@ const state: PlanState = JSON.parse(readFileSync(new URL("./golden/plan-state.js
 const cal = { enrollmentYear: 2024, currentTerm: 5 };
 const program = state.program;
 
-it("各类和各分组的三层学分、课程号、总计与 Python 一致", () => {
+// 金标准来自 Python 版；2026-11-30 经法管改成「同学自选归属、没有上限」后，原来手动计入通识的 B0480090 默认回到大类平台选修，
+// 其余三门经法管课在这里选成「经法管融通」。
+it("各类和各分组的三层学分、课程号、总计与金标准一致", () => {
   const expected: typeof expectedPlan = JSON.parse(readFileSync(new URL("./golden/plan-expected.json", import.meta.url), "utf8"));
-  const items = itemsOf(state, cal);
+  const items = itemsOf({ ...state, interdisciplinary: ["B0280080", "B0480240", "B0780020"] }, cal);
   const snapshot = structuredClone({ items, program });
   const p = computeProgress(items, program);
   const e = expected.progress;
@@ -19,7 +21,6 @@ it("各类和各分组的三层学分、课程号、总计与 Python 一致", ()
   expect(p.earned).toBeCloseTo(e.totals.earned, 6);
   expect(p.inProgress).toBeCloseTo(e.totals.in_progress, 6);
   expect(p.planned).toBeCloseTo(e.totals.planned, 6);
-  expect(p.overflow.map(i => i.course.code)).toEqual(e.overflow);
   expect(p.categories).toHaveLength(e.categories.length);
   for (const [index, c] of p.categories.entries()) {
     const expectedCategory = e.categories[index]!;
@@ -39,56 +40,49 @@ it("各类和各分组的三层学分、课程号、总计与 Python 一致", ()
   expect({ items, program }).toEqual(snapshot);
 });
 
-function interdisciplinary(code: string, credits: number, status: Status = "已修读"): PlanItem {
-  return { course: { ...program.courses.B0200193!, code, credits, nature: "经法管融通", inProgram: false },
-    term: status === "未修读" ? null : 1, status, score: null };
+function interdisciplinary(code: string, credits: number, status: Status = "已修读", chosen = false): PlanItem {
+  return { course: { ...program.courses.B0200193!, code, credits, nature: "经法管融通", inProgram: false,
+    creditCountTo: chosen ? COUNT_TO_INTERDISCIPLINARY : null }, term: status === "未修读" ? null : 1, status, score: null };
 }
+const bucketOf = (p: ReturnType<typeof computeProgress>, category: string, type: string) =>
+  p.categories.flatMap(c => c.buckets).find(b => b.category === category && b.type === type)!;
 
-it("六学分放满后，整门溢出到通识选修", () => {
-  const items = [1, 2, 3, 4].map(n => interdisciplinary("X" + n, 2));
+it("经法管课默认计入大类平台选修，选了「经法管融通」的计入经法管；没有上限，也不转到通识", () => {
+  const items = [1, 2, 3, 4, 5].map(n => interdisciplinary("J" + n, 2, "已修读", true)).concat(interdisciplinary("默认", 3));
   const p = computeProgress(items, program);
-  const buckets = p.categories.flatMap(c => c.buckets);
-  expect(buckets.find(b => b.type === "interdisciplinary")?.earned).toBeCloseTo(6, 6);
-  expect(buckets.find(b => b.category === "general_education" && b.type === "elective")?.earned).toBeCloseTo(2, 6);
-  expect(p.overflow).toEqual([items[3]]);
+  const inter = bucketOf(p, "major_platform", "interdisciplinary");
+  expect(inter.earned).toBeCloseTo(10, 6); // 超过 6 分照样记着，进度条按至少 6 分截断
+  expect(bucketLayers(inter)).toEqual([6, 0, 0]);
+  expect(bucketOf(p, "major_platform", "elective").items.map(i => i.course.code)).toEqual(["默认"]);
+  expect(bucketOf(p, "general_education", "elective").items).toEqual([]);
 });
 
-it("按状态、再按学分选择整门课，待安排和未通过不占容量", () => {
-  const items = [
-    interdisciplinary("计划", 1, "计划修读"), interdisciplinary("在修", 4, "正在修读"),
-    interdisciplinary("小", 2), interdisciplinary("大", 5), interdisciplinary("待安排", 10, "未修读"),
-    interdisciplinary("未通过", 8, "未通过"),
-  ];
-  const p = computeProgress(items, program);
-  const major = p.categories.flatMap(c => c.buckets).find(b => b.type === "interdisciplinary")!;
-  expect(major.items.map(i => i.course.code)).toEqual(["大", "计划", "待安排", "未通过"]);
-  expect(p.overflow.map(i => i.course.code)).toEqual(["小", "在修"]);
+it("培养方案里缺哪一项，就计入大类平台的另一项；跨专业课仍计入通识选修", () => {
+  const chosen = interdisciplinary("选了经法管", 2, "已修读", true);
+  const plain = interdisciplinary("默认", 2);
+  const cross = { ...interdisciplinary("跨专业", 2), course: { ...plain.course, code: "跨专业", nature: "跨专业" as const } };
+  const noInter = { ...program, requirements: program.requirements.filter(r => r.type !== "interdisciplinary") };
+  expect(bucketOf(computeProgress([chosen, plain], noInter), "major_platform", "elective").earned).toBeCloseTo(4, 6);
+  const noElective = { ...program, requirements: program.requirements.filter(r => !(r.category === "major_platform" && r.type === "elective")) };
+  expect(bucketOf(computeProgress([chosen, plain], noElective), "major_platform", "interdisciplinary").earned).toBeCloseTo(4, 6);
+  expect(bucketOf(computeProgress([cross], program), "general_education", "elective").earned).toBeCloseTo(2, 6);
+  expect(computeProgress([chosen, plain], { ...program, requirements: [] }).earned).toBe(0);
 });
 
-it("装入临界学分时只在比较中使用容差", () => {
-  const items = [interdisciplinary("大", 5), interdisciplinary("小", 1 + 1e-10)];
-  const p = computeProgress(items, program);
-  expect(p.overflow).toEqual([]);
-  const bucket = p.categories.flatMap(c => c.buckets).find(b => b.type === "interdisciplinary")!;
-  expect(bucket.earned).toBe(6 + 1e-10);
-  expect(bucketLayers(bucket)).toEqual([6, 0, 0]);
-});
-
-it("指定通识方向和跨专业课直接计入通识，缺少融通分组时其余融通课全部溢出", () => {
-  const designated = interdisciplinary("指定", 1);
-  designated.course.creditCountTo = "通识教育-选修";
-  const cross = interdisciplinary("跨专业", 2);
-  cross.course.nature = "跨专业";
-  const pending = interdisciplinary("待安排", 2, "未修读");
-  const noMajor = { ...program, requirements: program.requirements.filter(r => r.type !== "interdisciplinary") };
-  const p = computeProgress([designated, cross, pending], noMajor);
-  const general = p.categories.flatMap(c => c.buckets).find(b => b.category === "general_education" && b.type === "elective")!;
-  expect(general.earned).toBeCloseTo(3, 6);
-  expect(general.items).toEqual([designated, cross, pending]);
-  expect(p.overflow).toEqual([pending]);
-  const empty = computeProgress([designated, cross, pending], { ...program, requirements: [] });
-  expect(empty.overflow).toEqual([pending]);
-  expect(empty.earned).toBe(0);
+it("学分归属存在个人数据里，只影响经法管课，切回默认就去掉", () => {
+  const code = Object.values(program.courses).find(c => c.nature === "必修")!.code;
+  const extra: Course = { ...program.courses[code]!, code: "B7000001", nature: "经法管融通", inProgram: false, creditCountTo: null };
+  let s: PlanState = { ...state, custom: { ...state.custom, B7000001: extra }, interdisciplinary: undefined };
+  const find = (st: PlanState, c: string) => itemsOf(st, cal).find(i => i.course.code === c)!;
+  expect(find(s, "B7000001").course.creditCountTo).toBeNull();
+  s = setInterdisciplinary(s, "B7000001", true);
+  s = setInterdisciplinary(s, code, true); // 不是经法管课：记下也不生效
+  expect(find(s, "B7000001").course.creditCountTo).toBe(COUNT_TO_INTERDISCIPLINARY);
+  expect(find(s, code).course.creditCountTo).toBeNull();
+  expect(s.custom.B7000001!.creditCountTo).toBeNull(); // 存储里的课程本身不改
+  s = setInterdisciplinary(s, "B7000001", false);
+  expect(s.interdisciplinary).toEqual([code]);
+  expect(find(s, "B7000001").course.creditCountTo).toBeNull();
 });
 
 it("学分归属及截断：已安排的未修读按计划计，待安排和未通过不计", () => {

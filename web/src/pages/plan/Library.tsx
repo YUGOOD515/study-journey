@@ -92,7 +92,7 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
                 <div key={g.name} data-lib-group>
                   {multi && (
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-2 pb-2 pl-[13px] text-xs text-ink-2">
-                      <span class="font-medium text-ink">{g.name}{g.name === "经法管融通" && <span class="font-normal text-ink-2"> · 最多计 6 学分</span>}</span>
+                      <span class="font-medium text-ink">{g.name}{g.name === "经法管融通" && <span class="font-normal text-ink-2"> · 点经法管课设置学分归属</span>}</span>
                       <span class={`num ${g.missing > 1e-9 ? "font-medium text-gold" : ""}`}>{g.missing > 1e-9 ? `还差 ${formatCredits(g.missing)}` : "已排够"}</span>
                     </div>
                   )}
@@ -102,7 +102,8 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
                     </div>
                   ) : g.missing > 1e-9 && !q ? (
                     <p class="pl-[13px] text-xs text-ink-2">
-                      {g.name === "经法管融通" || (g.name === "选修" && ["general_education", "quality_education"].includes(section.category))
+                      {g.name === "经法管融通" ? "点开已安排的经法管课，把学分归属改成「经法管融通」；或在上方搜索开课表补课"
+                        : g.name === "选修" && ["general_education", "quality_education"].includes(section.category)
                         ? "在上方搜索开课表里的课程来补" : "培养方案里没有列出这类课程，可以在上方搜索开课表"}
                     </p>
                   ) : null}

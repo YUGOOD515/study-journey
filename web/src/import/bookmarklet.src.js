@@ -1,6 +1,6 @@
 // 学旅「导入教务数据」书签脚本。
 // 同学自己登录教务系统（jwxt.zuel.edu.cn）后，在教务页面上点书签：脚本以同学自己的身份、只读地打开
-// 培养方案、成绩、学业完成情况、课表、学籍几页，把表格变成行，用 postMessage 交给学旅的 /import 页。
+// 培养方案、成绩、学业完成情况、课表（本学期 + 之前每个学期）、学籍几页，把表格变成行，用 postMessage 交给学旅的 /import 页。
 // 学旅拿不到账号、密码或 cookie；这里也不做任何业务判断（都在 web/src/domain/jwxt.ts 和 program.ts）。
 // 学旅页面生成书签时（web/src/import/bookmarklet.ts）会去掉整行注释、填入 __STUDY_JOURNEY_ORIGIN__；书签最后调用 sjRun()。
 // 读到的数据只交给同学自己浏览器里的学旅页面，存进 IndexedDB，不经过学旅的服务器。
@@ -18,8 +18,38 @@ function sjFindTable(doc, test) {
   return Array.from(doc.querySelectorAll("table")).find((t) => !t.querySelector("table") && test(sjRows(t)));
 }
 
+// 按表头取列；学校页面改版时表头写法可能不同，所以每列给几个候选名
+function sjCol(head, row, names) {
+  for (const name of names) {
+    const i = head.indexOf(name);
+    if (i >= 0) return row[i] || "";
+  }
+  return "";
+}
+
+// 课表页（xskb_list.do）下方的课程清单：#dataTables2 有上课时间，#dataTables 是无课表课程；第二行是表头
+function sjSections(doc) {
+  const sections = [];
+  ["#dataTables", "#dataTables2"].forEach((id) => {
+    const rows = sjRows(doc.querySelector(id));
+    const h = rows[1] || [];
+    rows.slice(2).forEach((r) => {
+      const code = sjCol(h, r, ["课程编号", "课程号"]);
+      if (code) sections.push({ code, name: sjCol(h, r, ["课程名称"]), seq: sjCol(h, r, ["课序号"]) });
+    });
+  });
+  return sections;
+}
+
+// 课表页学期下拉框里选中的学期，例如 2026-2027-1
+function sjSemester(doc) {
+  const sel = doc.querySelector("#xnxq01id option[selected]") || doc.querySelector("#xnxq01id option:checked");
+  return sel ? sel.value : "";
+}
+
 // docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document
-function sjExtract(docs) {
+// history: 之前每个学期的课表 [{semester, codes}]，用来确定成绩单上没有的课是哪个学期上的
+function sjExtract(docs, history) {
   // 培养方案执行表：分组行「01通识教育必修 (应修 32 / 已修 31)」+ 每门课
   const groups = [];
   const courses = [];
@@ -37,14 +67,17 @@ function sjExtract(docs) {
     courses.push({ code: cells[1], name: cells[2], group, done: cells[3], nature: cells[4], attr: cells[5], credits: cells[6], term: cells[cells.length - 1] });
   });
 
-  // 全部成绩：按表头取列
-  const g = sjRows(docs.grades.querySelector("#dataList"));
+  // 全部成绩：按表头取列。表格一般是 #dataList；找不到时找表头里同时有「课程编号」和「成绩」的表
+  const CODE = ["课程编号", "课程号", "课程代码"];
+  const gradeTable = docs.grades.querySelector("#dataList") || sjFindTable(docs.grades, (rows) =>
+    rows[0] && rows[0].some((h) => CODE.includes(h)) && rows[0].some((h) => h.includes("成绩")));
+  const g = sjRows(gradeTable);
   const head = g[0] || [];
-  const col = (row, name) => row[head.indexOf(name)] || "";
-  const grades = g.slice(1).filter((r) => r.length >= head.length && col(r, "课程编号")).map((r) => ({
-    code: col(r, "课程编号"), name: col(r, "课程名称"), semester: col(r, "开课学期"), seq: col(r, "课序号"),
-    score: col(r, "成绩"), flag: col(r, "成绩标识"), credits: col(r, "学分"), exam: col(r, "考试性质"),
-    attr: col(r, "课程属性"), type: col(r, "通选课类别"),
+  const col = (row, names) => sjCol(head, row, names);
+  const grades = g.slice(1).filter((r) => col(r, CODE)).map((r) => ({
+    code: col(r, CODE), name: col(r, ["课程名称"]), semester: col(r, ["开课学期", "学年学期", "学期"]),
+    seq: col(r, ["课序号"]), score: col(r, ["成绩", "总成绩", "总评成绩"]), flag: col(r, ["成绩标识"]),
+    credits: col(r, ["学分"]), exam: col(r, ["考试性质"]), attr: col(r, ["课程属性"]), type: col(r, ["通选课类别"]),
   }));
 
   // 学业完成情况：一张按课程属性分段的课程表（「修读中」= 本学期在修）
@@ -57,32 +90,41 @@ function sjExtract(docs) {
     });
 
   // 本学期课表：课序号
-  const sel = docs.timetable.querySelector("#xnxq01id option[selected]") || docs.timetable.querySelector("#xnxq01id option:checked");
-  const sections = [];
-  ["#dataTables", "#dataTables2"].forEach((id) => {
-    const rows = sjRows(docs.timetable.querySelector(id));
-    const h = rows[1] || [];
-    rows.slice(2).forEach((r) => {
-      const code = r[h.indexOf("课程编号")];
-      if (code) sections.push({ code, name: r[h.indexOf("课程名称")] || "", seq: r[h.indexOf("课序号")] || "" });
-    });
-  });
+  const sections = sjSections(docs.timetable);
 
   // 学籍卡片：只要年级（学号前 4 位）、专业、班级；学号、姓名等不带走
   const info = {};
   docs.student.querySelectorAll("#xjkpTable td").forEach((td) => {
-    const m = sjText(td).match(/^(专业|班级|学号)：(.+)$/);
+    const m = sjText(td).match(/^(专业|班级)：(.+)$/);
     if (m) info[m[1]] = m[2];
   });
-  const year = parseInt((info["学号"] || "").slice(0, 4), 10);
+  const year = sjYear(docs.student);
 
   return {
     v: 1,
     student: { enrollment_year: Number.isFinite(year) ? year : null, major: info["专业"] || "", class: info["班级"] || "" },
-    semester: sel ? sel.value : "",
+    semester: sjSemester(docs.timetable),
     program: { groups, courses },
-    grades, completion, sections,
+    grades, completion, sections, history,
   };
+}
+
+// 入学年份 = 学号前 4 位
+function sjYear(studentDoc) {
+  let year = NaN;
+  studentDoc.querySelectorAll("#xjkpTable td").forEach((td) => {
+    const m = sjText(td).match(/^学号：(\d{4})/);
+    if (m) year = +m[1];
+  });
+  return Number.isFinite(year) ? year : null;
+}
+
+// 入学以后、本学期之前的学期，取自课表页的学期下拉框（2024-2025-1 这样的值）
+function sjPastSemesters(timetable, year) {
+  const current = sjSemester(timetable);
+  return Array.from(timetable.querySelectorAll("#xnxq01id option"), (o) => o.value)
+    .filter((v, i, all) => /^\d{4}-\d{4}-[12]$/.test(v) && all.indexOf(v) === i && +v.slice(0, 4) >= year && v < current)
+    .sort();
 }
 
 function sjRun() {
@@ -127,14 +169,23 @@ function sjRun() {
     if (!r.ok || doc.querySelector("#loginForm, #userAccount")) throw new Error("login");
     return doc;
   };
+  // 之前某个学期的课表：和课表页「查询」按钮提交的表单一样（全部周次、显示无课表课程）；
+  // 返回页面选中的学期对不上就当没查到，单个学期失败不影响整体导入
+  const pastTimetable = (semester) =>
+    page("/xskb/xskb_list.do", "xnxq01id=" + encodeURIComponent(semester) + "&zc=&sfFD=1&wkbkc=1")
+      .then((doc) => sjSemester(doc) === semester ? { semester, codes: sjSections(doc).map((s) => s.code) } : null)
+      .catch(() => null);
   Promise.all([
     page("/pyfa/topyfamx"),
     page("/kscj/cjcx_list", "kksj=&kcxz=&kcmc=&xsfs=all"),
     page("/xxwcqk/xxwcqkOnkcxz.do?ndzydm=&jx0301zxjhid=&resource=gotoXxwcqkqr"),
     page("/xskb/xskb_list.do"),
     page("/grxx/xsxx"),
-  ]).then(([program, grades, completion, timetable, student]) => {
-    message = { type: "sj-jwxt", payload: sjExtract({ program, grades, completion, timetable, student }) };
+  ]).then(async ([program, grades, completion, timetable, student]) => {
+    const year = sjYear(student);
+    tip.textContent = "学旅：正在读取之前每个学期的课表…";
+    const past = year ? await Promise.all(sjPastSemesters(timetable, year).map(pastTimetable)) : [];
+    message = { type: "sj-jwxt", payload: sjExtract({ program, grades, completion, timetable, student }, past.filter(Boolean)) };
   }).catch((err) => {
     message = { type: "sj-jwxt-error", message: err && err.message === "login"
       ? "教务系统登录已过期，请重新登录教务系统后再点一次书签。"
