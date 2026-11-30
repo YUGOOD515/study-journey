@@ -1,0 +1,963 @@
+{
+ "v": 1,
+ "student": {
+  "enrollment_year": 2024,
+  "major": "金融学（数字金融实验班）",
+  "class": "数金2401"
+ },
+ "semester": "2026-2027-1",
+ "program": {
+  "groups": [
+   {
+    "no": "01",
+    "name": "通识教育必修",
+    "required": 32,
+    "earned": 0
+   },
+   {
+    "no": "02",
+    "name": "通识教育选修",
+    "required": 16,
+    "earned": 0
+   },
+   {
+    "no": "03",
+    "name": "大类平台必修",
+    "required": 30,
+    "earned": 0
+   },
+   {
+    "no": "04",
+    "name": "大类平台选修",
+    "required": 10,
+    "earned": 0
+   },
+   {
+    "no": "05",
+    "name": "大类平台经法管融通",
+    "required": 6,
+    "earned": 0
+   },
+   {
+    "no": "06",
+    "name": "专业教育必修",
+    "required": 18,
+    "earned": 0
+   },
+   {
+    "no": "07",
+    "name": "专业教育选修",
+    "required": 20,
+    "earned": 0
+   },
+   {
+    "no": "08",
+    "name": "素质教育必修",
+    "required": 6,
+    "earned": 0
+   },
+   {
+    "no": "09",
+    "name": "素质教育选修",
+    "required": 6,
+    "earned": 0
+   },
+   {
+    "no": "10",
+    "name": "实践教育必修",
+    "required": 16,
+    "earned": 0
+   }
+  ],
+  "courses": [
+   {
+    "code": "B2490050",
+    "name": "思想道德与法治",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.5",
+    "term": "1"
+   },
+   {
+    "code": "B2400055",
+    "name": "中国近现代史纲要",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.5",
+    "term": "1"
+   },
+   {
+    "code": "B2400015",
+    "name": "马克思主义基本原理概论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.5",
+    "term": "2"
+   },
+   {
+    "code": "B2400080",
+    "name": "毛泽东思想和中国特色社会主义理论体系概论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.5",
+    "term": "2"
+   },
+   {
+    "code": "B2400090",
+    "name": "习近平新时代中国特色社会主义思想概论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "3"
+   },
+   {
+    "code": "B2490014",
+    "name": "形势与政策(1)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "1"
+   },
+   {
+    "code": "B2490024",
+    "name": "形势与政策(2)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "2"
+   },
+   {
+    "code": "B2490034",
+    "name": "形势与政策(3)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "3"
+   },
+   {
+    "code": "B2490044",
+    "name": "形势与政策(4)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "4"
+   },
+   {
+    "code": "B2490054",
+    "name": "形势与政策(5)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "5"
+   },
+   {
+    "code": "B2490064",
+    "name": "形势与政策(6)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "6"
+   },
+   {
+    "code": "B2490074",
+    "name": "形势与政策(7)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "7"
+   },
+   {
+    "code": "B2490084",
+    "name": "形势与政策(8)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "0.25",
+    "term": "8"
+   },
+   {
+    "code": "B1100023",
+    "name": "大学英语(1)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "1"
+   },
+   {
+    "code": "B1100030",
+    "name": "大学英语(2)",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "2"
+   },
+   {
+    "code": "B1302460",
+    "name": "大数据分析导论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "1"
+   },
+   {
+    "code": "B1302450",
+    "name": "人工智能与数据处理基础",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "2"
+   },
+   {
+    "code": "B2090020",
+    "name": "军事理论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "1"
+   },
+   {
+    "code": "B0600270",
+    "name": "管理学通论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "3"
+   },
+   {
+    "code": "B0400150",
+    "name": "法学通论",
+    "group": "01",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B0900470",
+    "name": "高等数学(1)",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "5.0",
+    "term": "1"
+   },
+   {
+    "code": "B0900490",
+    "name": "高等数学(2)",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "5.0",
+    "term": "2"
+   },
+   {
+    "code": "B0200242",
+    "name": "政治经济学",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "1"
+   },
+   {
+    "code": "B0200193",
+    "name": "微观经济学",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "1"
+   },
+   {
+    "code": "B0200133",
+    "name": "宏观经济学",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "2"
+   },
+   {
+    "code": "B0900434",
+    "name": "概率论与数理统计(经管)",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "3"
+   },
+   {
+    "code": "B0901323",
+    "name": "线性代数",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301940",
+    "name": "计量经济学",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301812",
+    "name": "Python语言设计",
+    "group": "03",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "3"
+   },
+   {
+    "code": "B0800243",
+    "name": "会计学",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "2"
+   },
+   {
+    "code": "B0700013",
+    "name": "财政学",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "3"
+   },
+   {
+    "code": "B0901470",
+    "name": "应用随机过程",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301700",
+    "name": "实用数理金融模型",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "5"
+   },
+   {
+    "code": "B1301960",
+    "name": "机器学习基础与实践",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0290050",
+    "name": "数字经济学",
+    "group": "04",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "3"
+   },
+   {
+    "code": "B0300404",
+    "name": "货币金融学",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "3"
+   },
+   {
+    "code": "B0300883",
+    "name": "证券投资学",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301432",
+    "name": "公司金融(双语)",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301860",
+    "name": "数字金融",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301960",
+    "name": "金融大数据分析",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300490",
+    "name": "金融工程学",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300470",
+    "name": "金融风险管理",
+    "group": "06",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300633",
+    "name": "商业银行经营管理",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "4"
+   },
+   {
+    "code": "B0300580",
+    "name": "金融中介学",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B0300500",
+    "name": "金融会计",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "4"
+   },
+   {
+    "code": "B0301880",
+    "name": "机器学习与量化投资",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0300350",
+    "name": "国际金融(双语)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "5"
+   },
+   {
+    "code": "B0300732",
+    "name": "投资银行学",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0300510",
+    "name": "金融计量学(双语)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "5"
+   },
+   {
+    "code": "B0301870",
+    "name": "金融科技导论",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0300840",
+    "name": "信用管理",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0301620",
+    "name": "跨国金融管理",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0390090",
+    "name": "证券投资分析(实验)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0301850",
+    "name": "绿色金融导论",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0390100",
+    "name": "商业银行综合业务处理(实验)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "5"
+   },
+   {
+    "code": "B0301752",
+    "name": "区块链技术与金融应用开发",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0301480",
+    "name": "财务报表分析与证券定价(双语)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "A"
+   },
+   {
+    "code": "B0300560",
+    "name": "金融衍生工具",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300750",
+    "name": "投资组合管理",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300520",
+    "name": "金融监管学",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0390160",
+    "name": "数值计算与金融仿真(双语、实验)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0390080",
+    "name": "金融市场交易实务(实验)",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0300550",
+    "name": "金融学理论前沿",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B0301890",
+    "name": "行为金融",
+    "group": "07",
+    "done": "",
+    "nature": "选修",
+    "attr": "",
+    "credits": "3.0",
+    "term": "6"
+   },
+   {
+    "code": "B2200010",
+    "name": "大学生心理健康",
+    "group": "08",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "1"
+   },
+   {
+    "code": "B1500010",
+    "name": "公共体育(1)",
+    "group": "08",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "1.0",
+    "term": "1"
+   },
+   {
+    "code": "B1500020",
+    "name": "公共体育(2)",
+    "group": "08",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "1.0",
+    "term": "2"
+   },
+   {
+    "code": "B1500030",
+    "name": "体育专项(1)",
+    "group": "08",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "1.0",
+    "term": "3"
+   },
+   {
+    "code": "B1500040",
+    "name": "体育专项(2)",
+    "group": "08",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "1.0",
+    "term": "4"
+   },
+   {
+    "code": "B2490090",
+    "name": "思想政治理论课实践",
+    "group": "10",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "4"
+   },
+   {
+    "code": "B1890120",
+    "name": "社会实践",
+    "group": "10",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "3"
+   },
+   {
+    "code": "B2090030",
+    "name": "军训",
+    "group": "10",
+    "done": "已修( 95 )",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "1"
+   },
+   {
+    "code": "B1890010",
+    "name": "学年论文",
+    "group": "10",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "2.0",
+    "term": "6"
+   },
+   {
+    "code": "B1890070",
+    "name": "毕业实习",
+    "group": "10",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "5-7"
+   },
+   {
+    "code": "B1890030",
+    "name": "毕业论文",
+    "group": "10",
+    "done": "",
+    "nature": "必修",
+    "attr": "",
+    "credits": "4.0",
+    "term": "8"
+   }
+  ]
+ },
+ "grades": [
+  {
+   "code": "B0200193",
+   "name": "B0200193",
+   "semester": "2024-2025-1",
+   "seq": "01",
+   "score": "84",
+   "flag": "",
+   "credits": "3",
+   "exam": "正常考试",
+   "attr": "必修",
+   "type": ""
+  },
+  {
+   "code": "B0200133",
+   "name": "B0200133",
+   "semester": "2024-2025-2",
+   "seq": "01",
+   "score": "49",
+   "flag": "",
+   "credits": "3",
+   "exam": "正常考试",
+   "attr": "必修",
+   "type": ""
+  },
+  {
+   "code": "B0200133",
+   "name": "B0200133",
+   "semester": "2024-2025-2",
+   "seq": "01",
+   "score": "51",
+   "flag": "",
+   "credits": "3",
+   "exam": "补考一",
+   "attr": "必修",
+   "type": ""
+  },
+  {
+   "code": "B0901323",
+   "name": "B0901323",
+   "semester": "2025-2026-1",
+   "seq": "01",
+   "score": "47",
+   "flag": "",
+   "credits": "3",
+   "exam": "正常考试",
+   "attr": "必修",
+   "type": ""
+  },
+  {
+   "code": "B0901323",
+   "name": "B0901323",
+   "semester": "2025-2026-2",
+   "seq": "01",
+   "score": "75",
+   "flag": "",
+   "credits": "3",
+   "exam": "重修",
+   "attr": "必修",
+   "type": ""
+  },
+  {
+   "code": "B1580390",
+   "name": "B1580390",
+   "semester": "2024-2025-2",
+   "seq": "01",
+   "score": "合格",
+   "flag": "",
+   "credits": "0.5",
+   "exam": "正常考试",
+   "attr": "通选",
+   "type": ""
+  },
+  {
+   "code": "B9999990",
+   "name": "B9999990",
+   "semester": "2025-2026-1",
+   "seq": "01",
+   "score": "93",
+   "flag": "",
+   "credits": "2",
+   "exam": "正常考试",
+   "attr": "通选",
+   "type": "大类平台（经法管融通）"
+  },
+  {
+   "code": "B9999991",
+   "name": "B9999991",
+   "semester": "2025-2026-2",
+   "seq": "01",
+   "score": "0",
+   "flag": "",
+   "credits": "4",
+   "exam": "正常考试",
+   "attr": "任选",
+   "type": ""
+  }
+ ],
+ "completion": [
+  {
+   "code": "B0300510",
+   "name": "金融计量学（双语）",
+   "credits": "3",
+   "attr": "选修",
+   "score": "修读中"
+  },
+  {
+   "code": "B1810001",
+   "name": "班级导师评价",
+   "credits": "0",
+   "attr": "必修",
+   "score": "修读中"
+  },
+  {
+   "code": "B0390100",
+   "name": "商业银行综合业务处理（实验）",
+   "credits": "2",
+   "attr": "选修",
+   "score": "92"
+  }
+ ],
+ "sections": [
+  {
+   "code": "B0300510",
+   "name": "金融计量学（双语）",
+   "seq": "3"
+  },
+  {
+   "code": "B0390100",
+   "name": "商业银行综合业务处理（实验）",
+   "seq": "1"
+  },
+  {
+   "code": "B0200133",
+   "name": "宏观经济学",
+   "seq": "8"
+  }
+ ]
+}

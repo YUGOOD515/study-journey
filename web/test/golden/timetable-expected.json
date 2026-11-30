@@ -1,0 +1,3772 @@
+{
+ "term": 5,
+ "semester": "2026-2027-1",
+ "myClass": "数金2401班",
+ "defaultChoices": {
+  "B2490054": "12",
+  "B0300510": "2",
+  "B0301870": "1",
+  "B0390090": "2"
+ },
+ "classifiedOfferings": {
+  "B0200012": {
+   "code": "B0200012",
+   "name": "发展经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200020": {
+   "code": "B0200020",
+   "name": "发展经济学（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200030": {
+   "code": "B0200030",
+   "name": "法经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200052": {
+   "code": "B0200052",
+   "name": "国际经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200053": {
+   "code": "B0200053",
+   "name": "国际经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200073": {
+   "code": "B0200073",
+   "name": "国际商务",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200133": {
+   "code": "B0200133",
+   "name": "宏观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200140": {
+   "code": "B0200140",
+   "name": "经济学通论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200160": {
+   "code": "B0200160",
+   "name": "人口、资源与环境经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200170": {
+   "code": "B0200170",
+   "name": "世界经济史",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200193": {
+   "code": "B0200193",
+   "name": "微观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200213": {
+   "code": "B0200213",
+   "name": "西方经济学说史",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200242": {
+   "code": "B0200242",
+   "name": "政治经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200243": {
+   "code": "B0200243",
+   "name": "政治经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200253": {
+   "code": "B0200253",
+   "name": "中国对外经济与贸易",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200260": {
+   "code": "B0200260",
+   "name": "中国近现代经济史",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200270": {
+   "code": "B0200270",
+   "name": "中国经济思想史",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200430": {
+   "code": "B0200430",
+   "name": "Econometrics",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200440": {
+   "code": "B0200440",
+   "name": "International Business",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200470": {
+   "code": "B0200470",
+   "name": "国际经济学（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200490": {
+   "code": "B0200490",
+   "name": "国际商务模拟实验",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200730": {
+   "code": "B0200730",
+   "name": "当代中国经济前沿专题",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200760": {
+   "code": "B0200760",
+   "name": "国际商务前沿",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200853": {
+   "code": "B0200853",
+   "name": "中级宏观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0200863": {
+   "code": "B0200863",
+   "name": "中级微观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201070": {
+   "code": "B0201070",
+   "name": "经济学原理（2）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201080": {
+   "code": "B0201080",
+   "name": "高级微观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201090": {
+   "code": "B0201090",
+   "name": "高级宏观经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201100": {
+   "code": "B0201100",
+   "name": "计量经济学实验",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201110": {
+   "code": "B0201110",
+   "name": "中级计量经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201130": {
+   "code": "B0201130",
+   "name": "专题：经济学文献检索",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 1.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201170": {
+   "code": "B0201170",
+   "name": "国际金融理论与实务",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201180": {
+   "code": "B0201180",
+   "name": "国际商务案例分析",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201210": {
+   "code": "B0201210",
+   "name": "信息经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201230": {
+   "code": "B0201230",
+   "name": "中华人民共和国经济史",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201250": {
+   "code": "B0201250",
+   "name": "世界经济贸易地理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201260": {
+   "code": "B0201260",
+   "name": "博弈论与信息经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0201270": {
+   "code": "B0201270",
+   "name": "Stata数据分析",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280010": {
+   "code": "B0280010",
+   "name": "商务礼仪",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280020": {
+   "code": "B0280020",
+   "name": "中华文化",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280030": {
+   "code": "B0280030",
+   "name": "新制度经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280050": {
+   "code": "B0280050",
+   "name": "自然与经济",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280060": {
+   "code": "B0280060",
+   "name": "幸福行为经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280070": {
+   "code": "B0280070",
+   "name": "人的发展经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280080": {
+   "code": "B0280080",
+   "name": "生活中的经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280090": {
+   "code": "B0280090",
+   "name": "巧克力经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280100": {
+   "code": "B0280100",
+   "name": "物理漫谈",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280120": {
+   "code": "B0280120",
+   "name": "绿色消费变革",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280130": {
+   "code": "B0280130",
+   "name": "生态文明教育",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280150": {
+   "code": "B0280150",
+   "name": "中国经济发展理论与道路",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280160": {
+   "code": "B0280160",
+   "name": "经济学通论",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280170": {
+   "code": "B0280170",
+   "name": "中国经济发展学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280180": {
+   "code": "B0280180",
+   "name": "法律案例的经济学趣谈",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280190": {
+   "code": "B0280190",
+   "name": "数字时代的全球商务",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280200": {
+   "code": "B0280200",
+   "name": "真实世界的经济学",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280210": {
+   "code": "B0280210",
+   "name": "数智时代的经济学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280220": {
+   "code": "B0280220",
+   "name": "国际经济前沿问题",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280230": {
+   "code": "B0280230",
+   "name": "联合国可持续发展目标及人类的未来",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280250": {
+   "code": "B0280250",
+   "name": "人口、资源与环境经济学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280270": {
+   "code": "B0280270",
+   "name": "Econometrics",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280280": {
+   "code": "B0280280",
+   "name": "中国近现代经济史",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280300": {
+   "code": "B0280300",
+   "name": "经济学视野下的习近平生态文明思想概论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280310": {
+   "code": "B0280310",
+   "name": "经济心理学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280320": {
+   "code": "B0280320",
+   "name": "气候变化经济学趣谈",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280330": {
+   "code": "B0280330",
+   "name": "国际金融通论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280340": {
+   "code": "B0280340",
+   "name": "量化历史与微观计量经济学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280350": {
+   "code": "B0280350",
+   "name": "《资本论》与中国特色社会主义市场经济",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280360": {
+   "code": "B0280360",
+   "name": "宏观经济形势分析",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280370": {
+   "code": "B0280370",
+   "name": "习近平经济思想概论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280380": {
+   "code": "B0280380",
+   "name": "当代中国国际商务环境与运作",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280390": {
+   "code": "B0280390",
+   "name": "ESG基础与实务",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280400": {
+   "code": "B0280400",
+   "name": "社会科学研究中的数学思维与分析工具",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280410": {
+   "code": "B0280410",
+   "name": "国学与中国古代经济思想",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280420": {
+   "code": "B0280420",
+   "name": "绿色金融与中国低碳之路",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280430": {
+   "code": "B0280430",
+   "name": "习近平生态文明思想概论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“四史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280440": {
+   "code": "B0280440",
+   "name": "资本市场与投资",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 1.0,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0280450": {
+   "code": "B0280450",
+   "name": "思想殖民、认知战与文明竞争",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 1.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0290020": {
+   "code": "B0290020",
+   "name": "实验经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0290040": {
+   "code": "B0290040",
+   "name": "国际结算实验",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0290050": {
+   "code": "B0290050",
+   "name": "数字经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0290080": {
+   "code": "B0290080",
+   "name": "计量建模理论与案例",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300010": {
+   "code": "B0300010",
+   "name": "保险财务会计",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300020": {
+   "code": "B0300020",
+   "name": "保险公司经营管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300040": {
+   "code": "B0300040",
+   "name": "保险理论前沿",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300052": {
+   "code": "B0300052",
+   "name": "保险学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300053": {
+   "code": "B0300053",
+   "name": "保险学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300133": {
+   "code": "B0300133",
+   "name": "房地产经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300140": {
+   "code": "B0300140",
+   "name": "房地产开发",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300252": {
+   "code": "B0300252",
+   "name": "工程计量",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300253": {
+   "code": "B0300253",
+   "name": "工程计量",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300342": {
+   "code": "B0300342",
+   "name": "国际金融",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300350": {
+   "code": "B0300350",
+   "name": "国际金融（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300380": {
+   "code": "B0300380",
+   "name": "国际投资",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300403": {
+   "code": "B0300403",
+   "name": "货币金融学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300404": {
+   "code": "B0300404",
+   "name": "货币金融学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 4.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300434": {
+   "code": "B0300434",
+   "name": "建筑工程概论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 4.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300442": {
+   "code": "B0300442",
+   "name": "建筑设计概论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300450": {
+   "code": "B0300450",
+   "name": "建筑施工",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300470": {
+   "code": "B0300470",
+   "name": "金融风险管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300482": {
+   "code": "B0300482",
+   "name": "金融工程（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300483": {
+   "code": "B0300483",
+   "name": "金融工程（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300500": {
+   "code": "B0300500",
+   "name": "金融会计",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300510": {
+   "code": "B0300510",
+   "name": "金融计量学（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300530": {
+   "code": "B0300530",
+   "name": "金融经济学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300540": {
+   "code": "B0300540",
+   "name": "金融市场学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300560": {
+   "code": "B0300560",
+   "name": "金融衍生工具",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300580": {
+   "code": "B0300580",
+   "name": "金融中介学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300632": {
+   "code": "B0300632",
+   "name": "商业银行经营管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300633": {
+   "code": "B0300633",
+   "name": "商业银行经营管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300640": {
+   "code": "B0300640",
+   "name": "社会保险",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300670": {
+   "code": "B0300670",
+   "name": "寿险精算",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300690": {
+   "code": "B0300690",
+   "name": "投资基金管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300700": {
+   "code": "B0300700",
+   "name": "投资项目评估",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300723": {
+   "code": "B0300723",
+   "name": "投资学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300732": {
+   "code": "B0300732",
+   "name": "投资银行学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300733": {
+   "code": "B0300733",
+   "name": "投资银行学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300740": {
+   "code": "B0300740",
+   "name": "投资专题讲座",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300882": {
+   "code": "B0300882",
+   "name": "证券投资学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0300890": {
+   "code": "B0300890",
+   "name": "中国金融史",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301400": {
+   "code": "B0301400",
+   "name": "创业投资",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301410": {
+   "code": "B0301410",
+   "name": "财富管理",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301480": {
+   "code": "B0301480",
+   "name": "财务报表分析与证券定价（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301590": {
+   "code": "B0301590",
+   "name": "工程运筹学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301640": {
+   "code": "B0301640",
+   "name": "随机过程与精算模型（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301650": {
+   "code": "B0301650",
+   "name": "外汇交易与外汇风险管理",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301812": {
+   "code": "B0301812",
+   "name": "Python语言设计",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301860": {
+   "code": "B0301860",
+   "name": "数字金融",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301870": {
+   "code": "B0301870",
+   "name": "金融科技导论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0301880": {
+   "code": "B0301880",
+   "name": "机器学习与量化投资",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0302050": {
+   "code": "B0302050",
+   "name": "再保险（英文）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0302070": {
+   "code": "B0302070",
+   "name": "精算财务会计（英文）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0302090": {
+   "code": "B0302090",
+   "name": "人工智能与投资项目决策",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380010": {
+   "code": "B0380010",
+   "name": "个人理财",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380080": {
+   "code": "B0380080",
+   "name": "自然科学（1）",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380090": {
+   "code": "B0380090",
+   "name": "自然科学（2）",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380100": {
+   "code": "B0380100",
+   "name": "行为科学",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380210": {
+   "code": "B0380210",
+   "name": "中国金融开放之路",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380220": {
+   "code": "B0380220",
+   "name": "风险管理与保险规划",
+   "category": "major_platform",
+   "nature": "经法管融通",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "大类平台（经法管融通）",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380230": {
+   "code": "B0380230",
+   "name": "可持续与绿色金融导论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380240": {
+   "code": "B0380240",
+   "name": "碳交易与碳金融导论",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380260": {
+   "code": "B0380260",
+   "name": "财富管理",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380280": {
+   "code": "B0380280",
+   "name": "创业投资",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": "创新创业与就业实践",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380290": {
+   "code": "B0380290",
+   "name": "中国金融史",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380300": {
+   "code": "B0380300",
+   "name": "数智金融",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380310": {
+   "code": "B0380310",
+   "name": "智慧司法与经济发展",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380320": {
+   "code": "B0380320",
+   "name": "中国房地产形势分析",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380330": {
+   "code": "B0380330",
+   "name": "重大工程中的法律需求",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380340": {
+   "code": "B0380340",
+   "name": "金融中的大数据及其应用",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.5,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380350": {
+   "code": "B0380350",
+   "name": "玩转Python量化交易",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.5,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380360": {
+   "code": "B0380360",
+   "name": "智能建造与居家智能化",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380370": {
+   "code": "B0380370",
+   "name": "新就业大学生居住方案选择",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380380": {
+   "code": "B0380380",
+   "name": "中国固定收益证券",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.5,
+   "offeredTerm": null,
+   "subcategory": "交叉融通与全面发展",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380390": {
+   "code": "B0380390",
+   "name": "中国特色金融发展之路",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380400": {
+   "code": "B0380400",
+   "name": "读懂中国金融：中国特色金融发展的逻辑",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "读懂中国与“五史”教育",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380410": {
+   "code": "B0380410",
+   "name": "家庭财务安全与增值策略",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.0,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0380420": {
+   "code": "B0380420",
+   "name": "生成式人工智能与金融实战",
+   "category": "general_education",
+   "nature": "选修",
+   "credits": 0.5,
+   "offeredTerm": null,
+   "subcategory": "科学思维与人文精神",
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0390090": {
+   "code": "B0390090",
+   "name": "证券投资分析（实验）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0390100": {
+   "code": "B0390100",
+   "name": "商业银行综合业务处理（实验）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0390140": {
+   "code": "B0390140",
+   "name": "项目管理软件及应用（实验）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0390152": {
+   "code": "B0390152",
+   "name": "建筑识图（实验）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0390250": {
+   "code": "B0390250",
+   "name": "建筑信息建模技术应用（实验）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400030": {
+   "code": "B0400030",
+   "name": "比较宪法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400040": {
+   "code": "B0400040",
+   "name": "比较行政法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400070": {
+   "code": "B0400070",
+   "name": "财税法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400090": {
+   "code": "B0400090",
+   "name": "地方立法",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400112": {
+   "code": "B0400112",
+   "name": "法理学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400113": {
+   "code": "B0400113",
+   "name": "法理学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400120": {
+   "code": "B0400120",
+   "name": "法律社会学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400140": {
+   "code": "B0400140",
+   "name": "法学方法论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400150": {
+   "code": "B0400150",
+   "name": "法学通论",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400160": {
+   "code": "B0400160",
+   "name": "房地产法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400170": {
+   "code": "B0400170",
+   "name": "公平交易法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400220": {
+   "code": "B0400220",
+   "name": "国际法学（双语）",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 4.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400302": {
+   "code": "B0400302",
+   "name": "国际民商事程序法",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400310": {
+   "code": "B0400310",
+   "name": "国际人权法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400340": {
+   "code": "B0400340",
+   "name": "国际商事仲裁理论与实务",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400420": {
+   "code": "B0400420",
+   "name": "环境法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400422": {
+   "code": "B0400422",
+   "name": "环境法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400432": {
+   "code": "B0400432",
+   "name": "婚姻家庭与继承法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400440": {
+   "code": "B0400440",
+   "name": "金融法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400452": {
+   "code": "B0400452",
+   "name": "经济法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400492": {
+   "code": "B0400492",
+   "name": "劳动与社会保障法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400493": {
+   "code": "B0400493",
+   "name": "劳动与社会保障法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400570": {
+   "code": "B0400570",
+   "name": "票据法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400610": {
+   "code": "B0400610",
+   "name": "人权法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400623": {
+   "code": "B0400623",
+   "name": "商法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400720": {
+   "code": "B0400720",
+   "name": "条约理论与实务",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400752": {
+   "code": "B0400752",
+   "name": "物权法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400782": {
+   "code": "B0400782",
+   "name": "宪法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400783": {
+   "code": "B0400783",
+   "name": "宪法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400800": {
+   "code": "B0400800",
+   "name": "信托法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400813": {
+   "code": "B0400813",
+   "name": "刑事诉讼法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400814": {
+   "code": "B0400814",
+   "name": "刑事诉讼法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 4.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400850": {
+   "code": "B0400850",
+   "name": "行政救济法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400900": {
+   "code": "B0400900",
+   "name": "证据法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400913": {
+   "code": "B0400913",
+   "name": "知识产权法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400930": {
+   "code": "B0400930",
+   "name": "中国法律思想史",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0400993": {
+   "code": "B0400993",
+   "name": "国际法学",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 3.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0401002": {
+   "code": "B0401002",
+   "name": "经济法",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  },
+  "B0401030": {
+   "code": "B0401030",
+   "name": "港澳基本法",
+   "category": "general_education",
+   "nature": "跨专业",
+   "credits": 2.0,
+   "offeredTerm": null,
+   "subcategory": null,
+   "prerequisiteCode": null,
+   "creditCountTo": null,
+   "inProgram": false
+  }
+ },
+ "table": {
+  "rows": [
+   {
+    "code": "B2490054",
+    "sections": 49,
+    "chosen": "12",
+    "mine": [
+     "12"
+    ],
+    "conflicts": []
+   },
+   {
+    "code": "B0280080",
+    "sections": 1,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   },
+   {
+    "code": "B0480090",
+    "sections": 2,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   },
+   {
+    "code": "B0780020",
+    "sections": 2,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   },
+   {
+    "code": "B1302670",
+    "sections": 7,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   },
+   {
+    "code": "B0300510",
+    "sections": 3,
+    "chosen": "2",
+    "mine": [
+     "2"
+    ],
+    "conflicts": []
+   },
+   {
+    "code": "B0301870",
+    "sections": 1,
+    "chosen": "1",
+    "mine": [
+     "1"
+    ],
+    "conflicts": []
+   },
+   {
+    "code": "B0390090",
+    "sections": 4,
+    "chosen": "2",
+    "mine": [
+     "2"
+    ],
+    "conflicts": []
+   },
+   {
+    "code": "B1301960",
+    "sections": 0,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   },
+   {
+    "code": "B1890070",
+    "sections": 0,
+    "chosen": null,
+    "mine": [],
+    "conflicts": []
+   }
+  ],
+  "conflicts": [],
+  "blocks": {
+   "1": [
+    {
+     "code": "B2490054",
+     "day": 1,
+     "start": 1,
+     "end": 2,
+     "lane": 0,
+     "lanes": 1,
+     "conflict": false,
+     "ghost": false,
+     "seq": "12"
+    },
+    {
+     "code": "B0300510",
+     "day": 1,
+     "start": 3,
+     "end": 5,
+     "lane": 0,
+     "lanes": 1,
+     "conflict": false,
+     "ghost": false,
+     "seq": "2"
+    },
+    {
+     "code": "B0301870",
+     "day": 1,
+     "start": 10,
+     "end": 11,
+     "lane": 0,
+     "lanes": 1,
+     "conflict": false,
+     "ghost": false,
+     "seq": "1"
+    }
+   ],
+   "2": [],
+   "3": [],
+   "4": [],
+   "5": [
+    {
+     "code": "B0390090",
+     "day": 5,
+     "start": 1,
+     "end": 4,
+     "lane": 0,
+     "lanes": 1,
+     "conflict": false,
+     "ghost": false,
+     "seq": "2"
+    }
+   ],
+   "6": [],
+   "7": []
+  },
+  "days": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "unplaced": [
+   "B0280080",
+   "B0480090",
+   "B0780020",
+   "B1302670"
+  ],
+  "credits": 22.25,
+  "maxWeek": 16
+ },
+ "autoArrange": {
+  "B0280080": "1",
+  "B0480090": "1",
+  "B0780020": "1",
+  "B1302670": "1"
+ },
+ "finderSlot": {
+  "day": 3,
+  "period": 6,
+  "groups": [
+   [
+    "培养方案",
+    [
+     {
+      "code": "B2490074",
+      "sections": [
+       "44"
+      ],
+      "note": "原计划在2027 秋"
+     }
+    ]
+   ],
+   [
+    "通识选修",
+    [
+     {
+      "code": "B0680780",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0680730",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580500",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0780050",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0280430",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0680740",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580480",
+      "sections": [
+       "6"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1980070",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580330",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1080430",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2380110",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2280010",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0680270",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580370",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580150",
+      "sections": [
+       "5"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0780160",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580360",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0780040",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0780190",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0280340",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580030",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1580230",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1280030",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0680010",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     }
+    ]
+   ],
+   [
+    "经法管融通",
+    [
+     {
+      "code": "B0401790",
+      "sections": [
+       "2",
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0780030",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1000960",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0680150",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     }
+    ]
+   ],
+   [
+    "其他专业课",
+    [
+     {
+      "code": "B2302640",
+      "sections": [
+       "3",
+       "5",
+       "7",
+       "10"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601012",
+      "sections": [
+       "4",
+       "7",
+       "8"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0901284",
+      "sections": [
+       "4",
+       "6",
+       "15"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0801520",
+      "sections": [
+       "3",
+       "5",
+       "7"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601293",
+      "sections": [
+       "1",
+       "2",
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0402380",
+      "sections": [
+       "4",
+       "7"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0800250",
+      "sections": [
+       "8",
+       "10"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400814",
+      "sections": [
+       "4",
+       "7"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2300020",
+      "sections": [
+       "13",
+       "14"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302840",
+      "sections": [
+       "5",
+       "8"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0600263",
+      "sections": [
+       "5",
+       "8"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0700600",
+      "sections": [
+       "1",
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1104320",
+      "sections": [
+       "4",
+       "6"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302650",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302830",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1001810",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1201010",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0401870",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601332",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0800390",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1104070",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0802090",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "L2300640",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0900840",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1401900",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1102900",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1301130",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "WL320390",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0603760",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2301173",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302330",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2300240",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302940",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400492",
+      "sections": [
+       "5"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0402440",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1000790",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1402140",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0603332",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0603390",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0603120",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0402580",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400302",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0402600",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601930",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1302500",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903010",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0800334",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0800310",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1101030",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1401142",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601970",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1101082",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302322",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1102570",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1700120",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1700140",
+      "sections": [
+       "补1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0402030",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0801740",
+      "sections": [
+       "5"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0700540",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1203420",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1203560",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302900",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0603870",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1401710",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1100860",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0801610",
+      "sections": [
+       "6"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0801830",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1700100",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903340",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "L2300340",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1101620",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400113",
+      "sections": [
+       "5"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1100300",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1101460",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0500362",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400752",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1390140",
+      "sections": [
+       "5"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0502080",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0400422",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1203490",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1001880",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1102351",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1301700",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1301284",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1700130",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "WL090043",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0901334",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1401642",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2302570",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1104040",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1101260",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0902330",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B2301073",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0201100",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300882",
+      "sections": [
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0700680",
+      "sections": [
+       "4"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1100670",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300482",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0401580",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1202880",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1400960",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     }
+    ]
+   ]
+  ]
+ },
+ "finderSearch": {
+  "q": "金融",
+  "groups": [
+   [
+    "培养方案",
+    [
+     {
+      "code": "B0300500",
+      "sections": [
+       "1",
+       "2"
+      ],
+      "note": "待安排"
+     },
+     {
+      "code": "B0300560",
+      "sections": [
+       "1"
+      ],
+      "note": "原计划在2027 春"
+     },
+     {
+      "code": "B0300470",
+      "sections": [
+       "1"
+      ],
+      "note": "原计划在2027 春"
+     },
+     {
+      "code": "B0300350",
+      "sections": [
+       "1",
+       "2"
+      ],
+      "note": "待安排"
+     }
+    ]
+   ],
+   [
+    "通识选修",
+    [
+     {
+      "code": "B0280330",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1180780",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     }
+    ]
+   ],
+   [
+    "经法管融通",
+    [
+     {
+      "code": "B0300342",
+      "sections": [
+       "1",
+       "2",
+       "3"
+      ],
+      "note": null
+     }
+    ]
+   ],
+   [
+    "其他专业课",
+    [
+     {
+      "code": "B0400440",
+      "sections": [
+       "1",
+       "2",
+       "3"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300483",
+      "sections": [
+       "1",
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0502220",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300482",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300540",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "WL030090",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0502240",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300530",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903190",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903170",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903150",
+      "sections": [
+       "2"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0300403",
+      "sections": [
+       "1",
+       "4",
+       "5",
+       "6",
+       "7",
+       "9",
+       "10",
+       "11"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903200",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0502210",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "WL320390",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0601470",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1302190",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "WL320320",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0201170",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B1300770",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     },
+     {
+      "code": "B0903140",
+      "sections": [
+       "1"
+      ],
+      "note": null
+     }
+    ]
+   ]
+  ]
+ },
+ "referenceIds": {
+  "2026-2027-1": "2026-2027-1",
+  "2026-2027-2": "2025-2026-2",
+  "2027-2028-1": "2026-2027-1",
+  "2027-2028-2": "2025-2026-2",
+  "2023-2024-1": null
+ }
+}

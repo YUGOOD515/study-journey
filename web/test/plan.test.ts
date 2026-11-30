@@ -1,0 +1,137 @@
+import { expect, it, vi } from "vitest";
+import {
+  addCourse, checkAdd, checkMove, checkRecord, chooseSections, clearSections, defaultTerm, isLocked,
+  itemsOf, movedTo, moveCourse, recordCourse, removeCourse, restoreCourse, sectionChoices,
+} from "../src/domain/plan";
+import { MoveError } from "../src/domain/types";
+import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
+
+const { readFileSync } = await vi.importActual<{ readFileSync(file: URL, encoding: "utf8"): string }>("node:fs");
+const state: PlanState = JSON.parse(readFileSync(new URL("./golden/plan-state.json", import.meta.url), "utf8"));
+const cal = { enrollmentYear: 2024, currentTerm: 5 };
+const micro = state.program.courses.B0200193!;
+const custom: Course = { ...micro, code: "X0000001", name: "电影赏析", inProgram: false };
+const item: PlanItem = { course: micro, term: 1, status: "已修读", score: 97 };
+
+/** 每次写入都独立检查原状态，包括输入中嵌套的记录和教学班。 */
+function change(before: PlanState, action: (s: PlanState) => PlanState): PlanState {
+  const snapshot = structuredClone(before);
+  const after = action(before);
+  expect(before).toEqual(snapshot);
+  expect(after).not.toBe(before);
+  return after;
+}
+
+it("全部方案课和自选课的学期、状态、成绩与 Python 一致", () => {
+  const expected = JSON.parse(readFileSync(new URL("./golden/plan-expected.json", import.meta.url), "utf8"));
+  const snapshot = structuredClone(state);
+  const got = itemsOf(state, cal).map(({ course, term, status, score }) => ({ code: course.code, term, status, score }));
+  expect(got.map(i => i.code)).toEqual([...Object.keys(state.program.courses), ...Object.keys(state.custom)]);
+  expect(got.sort((a, b) => a.code.localeCompare(b.code))).toEqual(expected.items);
+  expect(state).toEqual(snapshot);
+});
+
+it("无记录时只默认安排未来的必修课，并过滤无对应课程的记录、自选重复项和软删除项", () => {
+  const courses = ["3", "5", "6-8", "A", "6"].map((offeredTerm, i): Course => ({
+    ...micro, code: "A100000" + i, offeredTerm, nature: i === 4 ? "选修" : "必修",
+  }));
+  const first = courses[0]!;
+  const base: PlanState = { ...state, program: { ...state.program, courses: Object.fromEntries(courses.map(c => [c.code, c])) },
+    custom: { [first.code]: first, X0000001: custom, X0000002: { ...custom, code: "X0000002" } },
+    records: { orphan: { term: 1, status: "已修读", score: 90 } }, removed: [first.code, "X0000001"] };
+  expect(courses.map(c => defaultTerm(c, cal))).toEqual([null, 5, 6, null, null]);
+  expect(itemsOf(base, cal).map(i => [i.course.code, i.term, i.status, i.score])).toEqual([
+    ["A1000000", null, "未修读", null], ["A1000001", null, "未修读", null], ["A1000002", 6, "计划修读", null],
+    ["A1000003", null, "未修读", null], ["A1000004", null, "未修读", null], ["X0000002", null, "未修读", null],
+  ]);
+});
+
+it.each([
+  ["已修读", 3, true, "已修读", 75], ["未通过", 2, true, "未通过", 49],
+  ["正在修读", 2, true, "已修读", null], ["计划修读", 3, false, "已修读", null],
+  ["已修读", 5, true, "正在修读", null], ["未修读", 5, false, "计划修读", null],
+  ["已修读", 7, true, "计划修读", null], ["未通过", null, true, "未修读", null],
+] as const)("%s 移到 %s 后的锁定、状态和成绩", (status, term, locked, after, score) => {
+  const before = { ...item, status, score: status === "未通过" ? 49 : status === "已修读" ? 75 : null };
+  const snapshot = structuredClone(before);
+  expect(isLocked(before)).toBe(locked);
+  expect(movedTo(before, term, 5)).toEqual({ ...before, term, status: after, score });
+  expect(before).toEqual(snapshot);
+});
+
+it("移动和编辑记录后可原样写回", () => {
+  const moved = change(state, s => moveCourse(s, cal, micro.code, 2));
+  expect(moved.records[micro.code]).toEqual({ term: 2, status: "已修读", score: 97 });
+  const future = change(moved, s => moveCourse(s, cal, micro.code, 7));
+  expect(future.records[micro.code]).toEqual({ term: 7, status: "计划修读", score: null });
+  const recorded = change(future, s => recordCourse(s, cal, micro.code, 3, "未通过", 49));
+  const original = state.records[micro.code]!;
+  const restored = change(recorded, s => recordCourse(s, cal, micro.code, original.term, original.status, original.score));
+  expect(restored).toEqual(state);
+});
+
+it.each([
+  [null, "计划修读", null, "待安排的课只能是：未修读。"],
+  [2, "正在修读", null, "大一下的课只能是：已修读、未通过。"],
+  [5, "已修读", null, "大三上的课只能是：正在修读、计划修读。"],
+  [7, "已修读", 90, "大四上的课只能是：计划修读。"],
+  [1, "已修读", 120, "成绩要在 0–100 之间，而且只有已经修完的课才有成绩。"],
+  [1, "已修读", NaN, "成绩要在 0–100 之间，而且只有已经修完的课才有成绩。"],
+  [5, "正在修读", 90, "成绩要在 0–100 之间，而且只有已经修完的课才有成绩。"],
+] satisfies [number | null, Status, number | null, string][])("校验写入 %s、%s、%s", (term, status, score, message) => {
+  expect(() => checkRecord(item, term, status, score, cal)).toThrow(new MoveError(message));
+});
+
+it("找不到课程、学期无效和加课冲突都给出对应错误", () => {
+  expect(() => checkMove(undefined, 9)).toThrow(new MoveError("找不到这门课程。"));
+  expect(() => checkMove(item, 9)).toThrow(new MoveError("学期不对。"));
+  expect(() => removeCourse(state, cal, "不存在")).toThrow(new MoveError("找不到这门课程。"));
+  expect(() => checkAdd(item, micro, 7, cal)).toThrow(new MoveError(`「${micro.name}」已经安排在大一上。`));
+  expect(() => checkAdd(undefined, micro, 4, cal)).toThrow(new MoveError("新加的课只能安排到大三上及以后。"));
+});
+
+it.each(["已修读", "正在修读"] as const)("可以删除%s的自选课，恢复原记录或重新加课", status => {
+  const course = { ...custom, inProgram: true };
+  const original = structuredClone(course);
+  const added = change(state, s => addCourse(s, cal, course, 6));
+  expect(added.custom[course.code]?.inProgram).toBe(false);
+  expect(course).toEqual(original);
+  expect(() => addCourse(added, cal, course, 7)).toThrow(MoveError);
+  const term = status === "已修读" ? 3 : 5;
+  const score = status === "已修读" ? 88 : null;
+  const recorded = change(added, s => recordCourse(s, cal, course.code, term, status, score));
+  const chosen = { ...recorded, sections: { "5": { [course.code]: "3", keep: "4" }, "6": { [course.code]: "7" } } };
+  const removed = change(chosen, s => removeCourse(s, cal, course.code));
+  expect(removed.sections).toEqual({ "5": { keep: "4" }, "6": {} });
+  expect(removed.records[course.code]).toBeUndefined();
+  expect(removed.custom[course.code]).toEqual(added.custom[course.code]);
+  expect(itemsOf(removed, cal).some(i => i.course.code === course.code)).toBe(false);
+  const back = change(removed, s => restoreCourse(s, cal, course.code, term, status, score));
+  expect(back.records[course.code]).toEqual({ term, status, score });
+  expect(back.removed).not.toContain(course.code);
+  const again = change(removed, s => addCourse(s, cal, course, 6));
+  expect(again.records[course.code]).toEqual({ term: 6, status: "计划修读", score: null });
+});
+
+it("方案课删除后回到待安排，可重新安排", () => {
+  const removed = change(state, s => removeCourse(s, cal, micro.code));
+  expect(removed.records[micro.code]).toEqual({ term: null, status: "未修读", score: null });
+  const added = change(removed, s => addCourse(s, cal, micro, 6));
+  expect(added.records[micro.code]?.term).toBe(6);
+  expect(added.custom[micro.code]).toBeUndefined();
+});
+
+it("教学班区分从未选过和清空，查询给出独立副本", () => {
+  expect(sectionChoices(state, 5)).toBeNull();
+  const picks = { A: "1", B: "2" };
+  const snapshot = structuredClone(picks);
+  const chosen = change(state, s => chooseSections(s, 5, picks));
+  expect(picks).toEqual(snapshot);
+  const choices = sectionChoices(chosen, 5)!;
+  delete choices.A;
+  expect(chosen.sections["5"]).toEqual(picks);
+  const next = change(chosen, s => chooseSections(s, 5, { B: null, C: "3" }));
+  expect(sectionChoices(next, 5)).toEqual({ A: "1", C: "3" });
+  expect(sectionChoices(change(next, s => clearSections(s, 5)), 5)).toEqual({});
+  expect(sectionChoices(change(state, s => chooseSections(s, 6, {})), 6)).toEqual({});
+});

@@ -4,9 +4,38 @@
     {
       "name": "demo",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "flask", "--app", "study_journey", "--debug", "run", "--port", "5050"],
-      "env": { "STUDY_JOURNEY_MODE": "demo" },
+      "runtimeArgs": [
+        "run",
+        "flask",
+        "--app",
+        "study_journey",
+        "--debug",
+        "run",
+        "--port",
+        "5050"
+      ],
+      "env": {
+        "STUDY_JOURNEY_MODE": "demo"
+      },
       "port": 5050
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev",
+        "--",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173,
+      "url": "http://127.0.0.1:5173"
     }
   ]
 }
