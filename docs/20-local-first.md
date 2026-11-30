@@ -38,8 +38,16 @@
 - Claude：类型契约、`calendar.ts` / `order.ts` / `format.ts`、存储、全部界面、书签、审查联调。
 - Codex：`program.ts`、`plan.ts`、`progress.ts`、`timeline.ts`、`jwxt.ts`（核心）和 `offerings.ts`、`timetable.ts`（课表），对照 `scripts/build_web_golden.py` 用 Python 实现生成的 golden 数据验收。
 
+## 部署（2026-11-30 起正式地址跑这个版本）
+
+```bash
+cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jsonc：纯静态资源 + SPA 回退
+```
+
+- Worker 名字仍是 `study-journey`，正式地址不变；不再有服务器代码，服务器上没有任何个人数据。
+- 回滚到旧 Flask 版：`wrangler rollback ab3ce266-de46-485a-a1a7-489a29266a9c`（仓库根目录的 wrangler.jsonc 仍是 Flask 版配置）。
+
 ## 还没做
 
-- 部署：Cloudflare 改成纯静态资源（SPA 回退）+ 一个很小的 JS Worker 只处理问卷 `POST /feedback`（D1 `study-journey-feedback`）。
-- 问卷入口和「反馈」按钮。
+- 问卷：加一个很小的 JS Worker 只处理 `POST /feedback`（D1 `study-journey-feedback`），再加「反馈」入口。
 - 旧 Flask 版下线前，已经用 cookie 导入过的同学：引导他们重新导入一次（cookie 里的数据没法自动搬进 IndexedDB 之外再保留）。

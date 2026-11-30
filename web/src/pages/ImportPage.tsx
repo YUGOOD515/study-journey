@@ -207,7 +207,7 @@ function Preview({ plan, onConfirm, onCancel }: { plan: ImportPlan; onConfirm(pl
       {errors.length > 0 && (
         <div role="alert" class="mt-4 rounded-md border border-danger/30 px-3 py-2 text-sm text-danger">
           {errors.map((i) => <p key={i.code} class="flex gap-2"><Icon name="triangle-alert" size={14} class="mt-1 shrink-0" />{i.message}</p>)}
-          <p class="mt-1 text-xs text-ink-2">这种情况先不导入。可以在教务系统里打开「培养方案」页面确认能看到课程表后，再点一次书签；还不行的话，请点右上角「反馈」告诉我们你的专业和年级。</p>
+          <p class="mt-1 text-xs text-ink-2">这种情况先不导入。可以在教务系统里打开「培养方案」页面确认能看到课程表后，再点一次书签；还不行的话，请把你的专业和年级告诉学旅的作者。</p>
         </div>
       )}
 

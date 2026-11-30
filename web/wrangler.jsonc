@@ -1,0 +1,17 @@
+{
+  // Study Journey local-first version: static assets only (no server code, no user data on the server).
+  // Same Worker name as the old Flask version, so it serves study-journey.ccpcudati.workers.dev.
+  // Build first: npm run build (output in ./dist, which also contains ../public: offerings JSON, icons).
+  // Keep this file ASCII-only.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "study-journey",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    // /timetable, /import?from=jwxt ... all load index.html; the app routes on the client
+    "not_found_handling": "single-page-application"
+  },
+  "observability": { "enabled": true },
+  "preview_urls": true,
+  "workers_dev": true
+}
