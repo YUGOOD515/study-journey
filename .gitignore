@@ -54,3 +54,11 @@ pylock.toml
 # 个人数据：培养方案（含成绩）、个人课表导出
 src_data/培养方案*.xlsx
 src_data/*有课表课程*
+
+# 本机工具状态（不进 Git）
+.claude/worktrees/
+.workbuddy/
+.wbapp_*.genie
+
+# WorkBuddy 分享版：site/ 是 web/dist 的副本（node web/publish/sync.mjs 生成）
+web/publish/site/

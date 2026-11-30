@@ -40,14 +40,33 @@
 
 ## 部署（2026-11-30 起正式地址跑这个版本）
 
+### 正式站：Cloudflare（https://study-journey.ccpcudati.workers.dev）
+
 ```bash
-cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jsonc：纯静态资源 + SPA 回退
+cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jsonc：静态资源 + SPA 回退 + 问卷 Worker
 ```
 
-- Worker 名字仍是 `study-journey`，正式地址不变；不再有服务器代码，服务器上没有任何个人数据。
+- Worker 名字仍是 `study-journey`，正式地址不变。服务器代码只有 `web/worker/index.ts`，`run_worker_first` 只匹配 `/feedback`，其余请求直接走静态资源；服务器上没有同学的规划数据。
+- 2026-11-30 当前线上版本 `14814e78`（含问卷、经法管自选归属、书签逐学期读课表）。
 - 回滚到旧 Flask 版：`wrangler rollback ab3ce266-de46-485a-a1a7-489a29266a9c`（仓库根目录的 wrangler.jsonc 仍是 Flask 版配置）。
+
+### 分享版：WorkBuddy（https://study-journey-planner.app.workbuddy.host）
+
+2026-11-30 另外用 WorkBuddy 发布了一份，和正式站并存、互不影响（没有动 Cloudflare）。
+
+- 适配层在 `web/publish/`：`server.mjs` 只用 Node 内置模块，做静态托管、History 路由回退到 `index.html`、`POST /feedback`（校验和限流规则抄自 `web/src/feedback/survey.ts`，写到容器里的 `data/feedback.jsonl`，`mode` 记为 `workbuddy`）；`sync.mjs` 把 `web/dist` 复制到 `web/publish/site/`。
+- 发布参数：目录 `web/publish`，语言 node，启动命令 `node server.mjs`，端口 3000，域名前缀 `study-journey-planner`。
+- 更新：`cd web && npm run build && node publish/sync.mjs`，再在 WorkBuddy 里重新发布同一目录（链接不变）。**正式站更新后分享版不会自动跟上**，要手动再发一次。
+- 访问要带分享码（`?sharecode=…`，在 WorkBuddy 里看，不要写进这个公开仓库）。不带分享码直接打开会得到 403「链接不完整」；用分享链接打开过一次后浏览器会记住，书签跳回 `/import?from=jwxt` 时不带分享码也能打开（2026-11-30 实测）。如果这个 cookie 过期，书签导入会打不开，需要先重新点一次分享链接。
+
+注意：
+
+- **数据按网址隔离**：两个地址的 IndexedDB 互不相通，在正式站导入的规划在分享版看不到，反之亦然；书签里写死了生成它的那个网址，所以要在哪个站用，就在哪个站的导入页拖书签。可以用「下载备份 / 用备份文件恢复」在两站之间搬数据。
+- **问卷分两处存**：正式站在 D1，分享版在 WorkBuddy 容器的文件里（重新发布或容器重建时会不会保留，还没确认）。统计问卷时两边都要导出。
+- **问卷校验有两份**：`survey.ts` 改了题目或选项，`server.mjs` 也要同步改，否则分享版会把新选项判成 400。
 
 ## 还没做
 
 - ~~问卷：加一个很小的 JS Worker 只处理 `POST /feedback`（D1 `study-journey-feedback`），再加「反馈」入口。~~ 已完成（2026-11-30）：`web/worker/index.ts` + `web/src/feedback/`。
 - 旧 Flask 版下线前，已经用 cookie 导入过的同学：引导他们重新导入一次（cookie 里的数据没法自动搬进 IndexedDB 之外再保留）。
+- 分享版：确认 `data/feedback.jsonl` 在重新发布后是否保留；考虑让 `server.mjs` 直接复用 `survey.ts` 的校验（或把问卷转发到正式站的 `/feedback`），免得两份规则不一致。
