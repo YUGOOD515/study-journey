@@ -8,10 +8,10 @@
   {% endif %}
 
   <div class="mt-8 grid items-start gap-8 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
-    {# ---------- 课程库：大类 › 课程。「全部」里排好的课也在，整张卡变灰并写上学期；「未安排」只剩还没排的课。
+    {# ---------- 课程库：大类 › 小组 › 课程，待安排的在前、已安排的在后。
          整个侧栏也是“待安排”的放置区；窄屏变成底部抽屉。 ---------- #}
     {% set ns = namespace(pending=0) %}{% for section in library %}{% for g in section.groups %}{% set ns.pending = ns.pending + g.pending|length %}{% endfor %}{% endfor %}{% set pending_total = ns.pending %}
-    <aside id="library" aria-labelledby="library-title" data-filter="all" data-open="false"
+    <aside id="library" aria-labelledby="library-title" data-open="false"
            data-dropzone data-term="pending" data-accept="true" data-drop-label="松开，移回待安排"
            class="library order-2 lg:sticky lg:order-1 lg:top-4 lg:max-h-[calc(100dvh-32px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
       <button type="button" data-library-toggle aria-controls="library-body" aria-expanded="false"
@@ -22,62 +22,77 @@
         {{ icon('chevron-up', 18, 'library-caret text-ink-2') }}
       </button>
       <div id="library-body" class="library-body">
-      <div class="z-10 bg-bg pb-3 lg:sticky lg:top-0">
-        <div class="flex h-8 items-center justify-between gap-2 max-lg:hidden">
-          <h2 id="library-title" class="text-base font-semibold">课程库</h2>
-          <span class="num text-xs text-ink-2">待安排 {{ pending_total }} 门</span>
+      <div class="z-10 bg-bg pb-4 lg:sticky lg:top-0">
+        <div class="flex h-8 items-baseline justify-between gap-2 max-lg:hidden">
+          <h2 id="library-title" class="font-serif text-lg font-semibold">课程库</h2>
+          <span class="num text-xs text-ink-2">待安排 <b class="font-semibold text-ink">{{ pending_total }}</b> 门</span>
         </div>
-        <label class="relative mt-2 block max-lg:mt-0">
+        <label class="relative mt-3 block max-lg:mt-0">
           <span class="sr-only">搜索课程</span>
           <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-2">{{ icon('search') }}</span>
-          <input type="search" data-search placeholder="搜课程名或课程号" autocomplete="off"
+          <input type="search" data-search placeholder="搜课程名或课程号，也能搜开课表" autocomplete="off"
                  class="h-9 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm transition-colors placeholder:text-ink-2 focus:border-blue focus:outline-none">
         </label>
-        <div class="mt-2 flex gap-1 rounded-md bg-fill p-1" role="group" aria-label="筛选">
-          {% for value, label in [('all', '全部'), ('pending', '未安排'), ('required', '必修')] %}
-          <button type="button" data-filter-chip="{{ value }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}"
-                  class="seg h-7 flex-1 rounded-sm px-3 text-xs text-ink-2 transition-colors duration-150 hover:text-ink">{{ label }}</button>
-          {% endfor %}
-        </div>
       </div>
 
       <div data-search-results aria-live="polite"></div>
 
-      <div class="flex flex-col gap-6 pb-2" data-library>
+      {# 每类毕业要求一节，默认收起；标题行一眼看到还有几门没排、学分够不够。
+         对齐线：左边色块、搜索框、分隔线、课程卡都从同一条线起；右边的「还差 / 已排够」和小组标题的状态右对齐在箭头左边。
+         展开后每个小组里：先是待安排的课（完整课程卡，可以拖进学期），再是已经安排的课（一行一门，灰字写在哪个学期）。 #}
+      <div class="lib-sections pb-2" data-library>
         {% for section in library %}
-        {% set section_pending = section.groups|map(attribute='pending')|select|list %}
+        {% set ns2 = namespace(pending=0, placed=0) %}
+        {% for g in section.groups %}{% set ns2.pending = ns2.pending + g.pending|length %}{% set ns2.placed = ns2.placed + g.cards|length - g.pending|length %}{% endfor %}
         {% set multi = section.groups|length > 1 %}
-        <section data-lib-section data-cat="{{ section.category }}"{% if section_pending %} data-has-pending{% endif %}>
-          <h3 class="flex items-center justify-between gap-2 pb-1">
-            <span class="flex items-center gap-2 text-sm font-semibold"><span class="size-2 rounded-sm bg-cat" aria-hidden="true"></span>{{ section.name }}</span>
-            {% if section.missing %}
-            <span class="num text-xs font-medium text-gold">还差 {{ section.missing|credits }} 学分</span>
-            {% else %}
-            <span class="num text-xs text-ink-2">{{ section.required|credits }} 学分 · 已排够</span>
-            {% endif %}
+        <section class="lib-section" data-lib-section data-cat="{{ section.category }}"{% if ns2.pending %} data-has-pending{% endif %}>
+          <h3>
+            <button type="button" data-lib-toggle aria-expanded="false" aria-controls="lib-{{ section.category }}"
+                    class="lib-head grid w-full grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-x-2 py-3 text-left">
+              <span class="flex min-w-0 items-center gap-[5px]">
+                <span class="size-2 shrink-0 rounded-sm bg-cat" aria-hidden="true"></span>
+                <span class="truncate text-sm font-semibold text-ink">{{ section.name }}</span>
+                {% if ns2.pending %}<span class="lib-count num ml-1.5" title="待安排 {{ ns2.pending }} 门">{{ ns2.pending }}</span>{% endif %}
+              </span>
+              {% if section.missing %}
+              <span class="num text-xs font-medium text-gold">还差 {{ section.missing|credits }} 学分</span>
+              {% else %}
+              <span class="num text-xs text-ink-2">已排够</span>
+              {% endif %}
+              {{ icon('chevron-down', 16, 'lib-caret text-ink-2') }}
+            </button>
           </h3>
-          {% for g in section.groups %}
-          <div class="mt-2" data-lib-group data-nature="{{ g.name }}"{% if g.pending %} data-has-pending{% endif %}>
-            {% if multi %}
-            <div class="flex items-baseline justify-between gap-2 py-1 text-xs text-ink-2">
-              <span>{{ g.name }}{% if g.name == '经法管融通' %} · 最多计 6 学分{% endif %}</span>
-              <span class="num {{ 'font-medium text-gold' if g.missing }}">{% if g.missing %}还差 {{ g.missing|credits }}{% else %}已排够{% endif %}</span>
+          <div class="lib-body" id="lib-{{ section.category }}">
+            <div><div class="flex flex-col gap-4 pb-4">{# 外层收起时高度为 0，内边距放在里层才会一起收掉 #}
+            {# 有待安排课程的小组排在前面，全部排好的小组放到后面 #}
+            {% for g in (section.groups|selectattr('pending')|list) + (section.groups|rejectattr('pending')|list) %}
+            {% set placed_cards = g.cards|rejectattr('item.term', 'none')|list %}
+            <div data-lib-group data-nature="{{ g.name }}"{% if g.pending %} data-has-pending{% endif %}>
+              {% if multi %}
+              <div class="grid grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-2 pb-2 pl-[13px] text-xs text-ink-2">
+                <span class="font-medium text-ink">{{ g.name }}{% if g.name == '经法管融通' %}<span class="font-normal text-ink-2"> · 最多计 6 学分</span>{% endif %}</span>
+                <span class="num {{ 'font-medium text-gold' if g.missing }}">{% if g.missing %}还差 {{ g.missing|credits }}{% else %}已排够{% endif %}</span>
+              </div>
+              {% endif %}
+              {% if g.pending %}
+              <div class="grid gap-1.5" data-list>
+                {% for card in g.cards if card.item.term is none %}{{ course_card(card, 'library') }}{% endfor %}
+              </div>
+              {% elif g.missing %}
+              <p class="pl-[13px] text-xs text-ink-2" data-lib-empty>{% if g.name == '经法管融通' or (g.name == '选修' and section.category in ('general_education', 'quality_education')) %}在上方搜索开课表里的课程来补{% else %}培养方案里没有这类课程{% endif %}</p>
+              {% endif %}
+              {% if placed_cards %}
+              <div class="lib-placed {{ 'mt-2' if g.pending or g.missing }}" data-list>
+                {% for card in placed_cards %}{{ course_card(card, 'placed') }}{% endfor %}
+              </div>
+              {% endif %}
             </div>
-            {% endif %}
-            {% if g.cards %}
-            <div class="grid gap-1.5" data-list>
-              {% for card in g.cards %}{{ course_card(card, 'placed' if card.item.term is not none else 'library') }}{% endfor %}
-            </div>
-            {% endif %}
-            {% if g.missing and not g.pending %}
-            <p class="mt-1 text-xs text-ink-2" data-lib-empty>{% if g.name == '经法管融通' or (g.name == '选修' and section.category in ('general_education', 'quality_education')) %}在上方搜索开课表里的课程来补{% else %}培养方案里没有这类课程{% endif %}</p>
-            {% endif %}
+            {% endfor %}
+            </div></div>
           </div>
-          {% endfor %}
         </section>
         {% endfor %}
-        <p class="hidden text-xs text-ink-2" data-no-match>课程库里没有匹配的课程。</p>
-        <p class="hidden text-xs text-ink-2" data-all-placed>培养方案里的课程都已经安排好了。</p>
+        <p class="hidden pt-3 text-xs text-ink-2" data-no-match>课程库里没有匹配的课程。</p>
       </div>
       </div>
     </aside>
@@ -89,7 +104,6 @@
       <div class="toolbar flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-md px-1 py-1.5" data-toolbar>
         <div class="btn-group flex items-center" role="group" aria-label="翻看学期">
           <button type="button" data-board-scroll="-1" class="btn-group-item w-8" aria-label="往前看">{{ icon('chevron-left') }}</button>
-          <button type="button" data-board-jump class="btn-group-item px-3">本学期</button>
           <button type="button" data-board-scroll="1" class="btn-group-item w-8" aria-label="往后看">{{ icon('chevron-right') }}</button>
         </div>
         <div class="when-viewing flex items-center gap-2">

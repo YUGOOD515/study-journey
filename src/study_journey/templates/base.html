@@ -13,7 +13,7 @@
       try {
         const prefs = JSON.parse(localStorage.getItem("sj-card-prefs") || "{}");
         if (prefs.credits === false) root.classList.add("hide-credits");
-        if (prefs.score === false) root.classList.add("hide-score");
+        if (prefs.score !== true) root.classList.add("hide-score"); // 成绩默认不显示，在「卡片显示」里打开
         root.dataset.editing = sessionStorage.getItem("sj-editing") === "true" ? "true" : "false";
       } catch { root.dataset.editing = "false"; }
     })();

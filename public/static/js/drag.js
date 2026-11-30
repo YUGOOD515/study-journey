@@ -106,7 +106,7 @@
     const notify = () => document.dispatchEvent(new CustomEvent("plan:drop", { detail: { code: before.code, term: zone.dataset.term, before } }));
     if (!zone.querySelector("[data-list]") || zone.dataset.term === "pending") {
       // 放回课程库：副本淡出，课程在服务器返回的新片段里回到它的分组
-      d.card.hidden = true;
+      (d.card.closest("[data-card-wrap]") || d.card).hidden = true;
       d.ghost.classList.add("is-vanishing");
       setTimeout(() => { cleanup(); notify(); }, reduced.matches ? 0 : 160);
       return;
@@ -114,7 +114,7 @@
     // 先在页面上把卡片放进去（服务器返回新片段前就能看到结果），再通知服务器
     const list = zone.querySelector("[data-list]");
     list.querySelector("[data-empty]")?.remove();
-    list.append(d.card);
+    list.append(d.card.closest("[data-card-wrap]") || d.card); // 学期列里的卡片连同外层（编辑时的叉叉）一起搬
     d.card.scrollIntoView({ block: "nearest", inline: "nearest" });
     flyTo(d.ghost, d.card.getBoundingClientRect(), () => { cleanup(); notify(); });
   }

@@ -129,9 +129,6 @@
 @media (prefers-color-scheme: dark) {
   .course-card { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
 }
-/* 课程库里已经排好的课：去掉类别色，整张变灰，只留名字和学期 */
-.course-card.is-placed { background: transparent; border-color: var(--line); color: var(--ink-2); padding-block: 6px; }
-.course-card.is-placed:hover { background: var(--surface); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); color: var(--ink); }
 /* 卡片信息之间用「·」隔开。每项左边留 13px、点画在这段空白里，整行再往左挪 13px 并裁掉——
    于是每一行开头那项的点正好被裁掉，换行、隐藏学分后都不会出现行首的点。成绩靠右，不加点。 */
 .card-meta-row { margin-left: -13px; row-gap: 0; }
@@ -146,6 +143,23 @@
 [data-editing="true"] .course-card[data-drag] { cursor: grab; }
 [data-editing="true"] [data-column] .drop-area { outline: 1px dashed var(--line); outline-offset: 4px; }
 [data-editing="false"] .when-editing, [data-editing="true"] .when-viewing { display: none !important; }
+/* 编辑模式：学期列里每张卡右上角的叉叉，点了移出（自选课直接删除，方案课回课程库）。
+   看得见的圆是 20px，热区用伪元素扩到 36px，手机上也好点 */
+.card-remove {
+  position: absolute; top: -7px; right: -7px; z-index: 2;
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+  transition: color 120ms, background-color 120ms, border-color 120ms, transform 120ms;
+  animation: pop-in 160ms cubic-bezier(.2, .8, .2, 1);
+}
+.card-remove::after { content: ""; position: absolute; inset: -8px; }
+@media (hover: hover) { .card-remove:hover { color: #fff; background: var(--danger); border-color: var(--danger); } }
+.card-remove:active { transform: scale(.9); }
+.card-remove:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.is-dragging .card-remove { visibility: hidden; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .card-remove { animation: none; } }
 [data-editing="true"] #course-dialog [data-show="score"] { display: none !important; } /* 编辑时成绩在修读记录里改，不重复显示 */
 /* 编辑时工具栏变成淡蓝底的编辑栏，一眼看出现在能改 */
 .toolbar { transition: background-color 150ms; }
@@ -195,13 +209,30 @@
 .disclosure::details-content { height: 0; overflow: clip; transition: height 200ms, content-visibility 200ms allow-discrete; }
 .disclosure[open]::details-content { height: auto; }
 
-/* 课程库筛选：「全部」都显示（排好的变灰）；「未安排」只剩没排的；「必修」只看必修 */
-#library[data-filter="pending"] [data-placed],
-#library[data-filter="pending"] [data-lib-group]:not([data-has-pending]),
-#library[data-filter="pending"] [data-lib-section]:not([data-has-pending]),
-#library[data-filter="required"] [data-lib-group]:not([data-nature="必修"]),
-#library[data-filter="required"] [data-lib-section]:not(:has([data-nature="必修"])) { display: none; }
-#library[data-filter="pending"] [data-library]:not(:has([data-has-pending])) [data-all-placed] { display: block; }
+/* 课程库：每类一节，节与节之间一条细线；标题行点开 / 收起，内容高度过渡。
+   搜索时（#library[data-searching]）有匹配的节自动展开，没匹配的整节隐藏。 */
+.lib-section { border-top: 1px solid var(--line); }
+.lib-section:last-of-type { border-bottom: 1px solid var(--line); }
+.lib-head { cursor: pointer; border-radius: var(--radius-sm); transition: color 150ms; }
+.lib-head:hover .lib-caret { color: var(--ink); }
+.lib-caret { transition: transform 200ms cubic-bezier(.2, .8, .2, 1), color 150ms; }
+.lib-section[data-expanded] .lib-caret { transform: rotate(180deg); }
+.lib-count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; text-align: center;
+  font-size: 11px; line-height: 18px; font-weight: 600; color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+}
+.lib-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1); }
+.lib-body > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 220ms; }
+.lib-section[data-expanded] .lib-body { grid-template-rows: 1fr; }
+.lib-section[data-expanded] .lib-body > div { visibility: visible; }
+/* 课程卡在展开的内容里有 1px 描边，overflow 裁切时给它留出余量 */
+.lib-body > div { padding-inline: 1px; margin-inline: -1px; }
+/* 已经安排的课：不要描边和底色，一行一门，名字和卡片里的字对齐；比待安排的课弱一级 */
+.lib-placed { display: grid; }
+/* 右边留 23px（加 1px 描边 = 24px）：学期文字和上面「还差 / 已排够」那一列右对齐（箭头占 16px + 间距 8px） */
+.course-card.is-placed { border-color: transparent; background: transparent; color: var(--ink-2); padding-block: 5px; padding-right: 23px; }
+.course-card.is-placed:hover { background: var(--fill); border-color: transparent; color: var(--ink); }
 
 /* 课程库：宽屏是左侧栏；窄屏变成底部抽屉，收起时露出一条把手（和学期课表一样） */
 .library-caret { transition: transform 200ms; }
@@ -254,6 +285,18 @@ dialog[open]::backdrop { background: rgb(0 0 0 / .32); animation: fade-in 160ms;
 .tt-cell:hover, .tt-cell.is-active { background: color-mix(in srgb, var(--blue) 8%, transparent); }
 .tt-cell.is-active { box-shadow: inset 0 0 0 1.5px var(--blue); }
 .tt-weekend { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+
+/* 课表侧栏的课：和四年规划的课程卡一样，类别色描边 + 淡底色；选中时蓝色描边浮起 */
+.tt-course {
+  border-color: color-mix(in srgb, var(--cat) 32%, var(--line));
+  background: color-mix(in srgb, var(--cat) 7%, var(--surface));
+}
+.tt-course:hover { border-color: color-mix(in srgb, var(--cat) 60%, var(--line)); }
+.tt-course[data-state="none"] { background: var(--surface); }
+.tt-course.is-open { border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 1px var(--blue), 0 4px 16px rgb(0 0 0 / .06); }
+@media (prefers-color-scheme: dark) {
+  .tt-course { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
+}
 
 /* 课表侧栏：宽屏在左边；窄屏变成底部抽屉，收起时露出一条把手 */
 .tt-sheet-caret { transition: transform 200ms; }

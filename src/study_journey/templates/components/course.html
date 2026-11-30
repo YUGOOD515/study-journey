@@ -1,5 +1,5 @@
 {# 课程卡。card: models.timeline.Card；show_offered: 显示建议学期（课程库里待安排的课）
-   卡片用类别色的描边 + 淡底色区分归类；名称一定显示，学分、成绩可以在「显示」里关掉（html.hide-credits / html.hide-score）。 #}
+   卡片用类别色的描边 + 淡底色区分归类；名称一定显示，学分、成绩可以在「卡片显示」里开关（html.hide-credits / html.hide-score，成绩默认不显示）。 #}
 {% from "components/ui.html" import icon %}
 {% macro course_attrs(card) %}
 {% set item = card.item %}{% set c = item.course %}
@@ -16,6 +16,8 @@ data-card data-cat="{{ c.category }}" data-code="{{ c.code }}"
 {% macro course_card(card, where='board') %}
 {% set item = card.item %}{% set c = item.course %}{% set allowed = c.allowed_terms %}
 {% set placed = where == 'placed' %}
+{# 学期列里的卡片外面包一层：编辑模式下右上角出现叉叉（卡片本身是 button，叉叉不能放在里面）。拖动、筛选时整层一起移动 / 隐藏 #}
+{% if where == 'board' %}<div class="card-wrap relative" data-card-wrap>{% endif %}
 <button type="button" class="course-card w-full rounded-md border px-3 py-2 text-left{{ ' is-placed' if placed }}"
   {{ course_attrs(card) }} data-drag{% if placed %} data-placed{% else %} style="view-transition-name: c-{{ c.code }}"{% endif %}
   aria-label="{{ c.name }}，{{ c.credits|credits }} 学分，{% if placed %}{{ item.term|stage }}，{% endif %}{{ item.status }}{% if item.score is not none %}，成绩 {{ item.score|round(1)|credits }}{% endif %}">
@@ -40,4 +42,10 @@ data-card data-cat="{{ c.category }}" data-code="{{ c.code }}"
   </span>
   {% endif %}
 </button>
+{% if where == 'board' %}
+<button type="button" class="card-remove when-editing" data-remove-card="{{ c.code }}"
+  aria-label="{{ ('删除「' ~ c.name ~ '」') if not c.in_program else ('把「' ~ c.name ~ '」移出学期，放回课程库') }}"
+  title="{{ '删除这门自选课' if not c.in_program else '移出学期，放回课程库' }}">{{ icon('x', 12) }}</button>
+</div>
+{% endif %}
 {% endmacro %}

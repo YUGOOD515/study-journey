@@ -6,7 +6,6 @@
   const root = document.documentElement;
   const dialog = document.getElementById("course-dialog");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let filter = "all";
   let query = "";
   let libraryOpen = false; // 窄屏：课程库抽屉是否展开
 
@@ -60,7 +59,11 @@
     return change({ kind: "move", code: d.code, name: d.name, before: snapshot(d), after: `${stageOf(d.term)} → ${stageOf(t)}` }, urls.move, { code: d.code, term });
   };
   const add = (d, term) => change({ kind: "add", code: d.code, name: d.name, after: `加入${stageOf(term)}` }, urls.add, { code: d.code, term });
-  const remove = (d) => change({ kind: "remove", code: d.code, name: d.name, before: snapshot(d), after: "移出规划" }, urls.remove, { code: d.code });
+  // 自选课：整门删除；培养方案里的课：移回待安排（课程库）
+  const remove = (d) => change(
+    { kind: "remove", code: d.code, name: d.name, before: snapshot(d), after: "custom" in d ? "删除" : "移回课程库" },
+    urls.remove, { code: d.code },
+  );
   const record = (d, status, score) => change(
     { kind: "record", code: d.code, name: d.name, before: snapshot(d), after: `${status}${score === null ? "" : `，成绩 ${score}`}` },
     urls.record, { code: d.code, term: d.term || null, status, score },
@@ -71,10 +74,8 @@
     if (!last) return;
     store.set("sj-history", history);
     if (last.kind === "add") await post(urls.remove, { code: last.code });
-    else if (last.kind === "remove") {
-      await post(urls.add, { code: last.code, term: last.before.term ?? current });
-      if (last.before.term === null) await post(urls.move, { code: last.code, term: "pending" });
-    } else await post(urls.record, { code: last.code, ...last.before });
+    else if (last.kind === "remove") await post(urls.restore, { code: last.code, ...last.before }); // 删掉的自选课放回来，成绩原样
+    else await post(urls.record, { code: last.code, ...last.before });
     renderHistory();
   }
 
@@ -93,7 +94,11 @@
     }) : [Object.assign(document.createElement("li"), { className: "px-3 py-1.5 text-xs text-ink-2", textContent: "还没有改动。" })]));
   }
 
-  document.addEventListener("plan:drop", (e) => move(e.detail.before, e.detail.term));
+  document.addEventListener("plan:drop", (e) => {
+    // 拖回课程库：展开它所在的那一类，能看到它回来了
+    if (e.detail.term === "pending" && e.detail.before.cat) setExpanded(e.detail.before.cat, true);
+    move(e.detail.before, e.detail.term);
+  });
 
   // ---------- 编辑模式 ----------
   function setEditing(on) {
@@ -105,9 +110,10 @@
     if (root.dataset.editing !== "true") $$("[data-history]").forEach((d) => (d.open = false));
   }
 
-  // ---------- 卡片显示偏好（存在 localStorage，名称一定显示） ----------
+  // ---------- 卡片显示偏好（存在 localStorage，名称一定显示；学分默认显示，成绩默认不显示，和 base.html 里一致） ----------
+  const PREF_DEFAULTS = { credits: true, score: false };
   function prefs() {
-    try { return JSON.parse(localStorage.getItem("sj-card-prefs") || "{}"); } catch { return {}; }
+    try { return { ...PREF_DEFAULTS, ...JSON.parse(localStorage.getItem("sj-card-prefs") || "{}") }; } catch { return { ...PREF_DEFAULTS }; }
   }
   function syncPrefs() {
     const p = prefs();
@@ -121,12 +127,27 @@
     root.classList.toggle(`hide-${box.dataset.pref}`, !box.checked);
   });
 
-  // ---------- 课程库：搜索、筛选 ----------
+  // ---------- 课程库：分类展开 / 收起（默认全部收起；展开了哪几类记在 sessionStorage，换片段后恢复） ----------
+  let expanded = new Set(store.get("sj-lib-open", []));
+  function setExpanded(cat, on) {
+    if (on) expanded.add(cat); else expanded.delete(cat);
+    store.set("sj-lib-open", [...expanded]);
+    syncSections();
+  }
+  function syncSections() {
+    for (const section of $$("[data-lib-section]")) {
+      // 搜索时有匹配的节临时展开，不改记住的状态
+      const on = query ? !section.hidden : expanded.has(section.dataset.cat);
+      section.toggleAttribute("data-expanded", on);
+      $("[data-lib-toggle]", section).setAttribute("aria-expanded", String(on));
+    }
+  }
+
+  // ---------- 课程库：搜索 ----------
   function applyFilter() {
     const library = $("#library");
     if (!library) return;
-    library.dataset.filter = filter;
-    $$("[data-filter-chip]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.filterChip === filter)));
+    library.toggleAttribute("data-searching", Boolean(query));
     const q = query.toLowerCase();
     const matches = (card) => !q || card.dataset.name.toLowerCase().includes(q) || card.dataset.code.toLowerCase().includes(q);
     let any = false;
@@ -143,6 +164,7 @@
       any ||= sectionHit;
     }
     $("[data-no-match]").classList.toggle("hidden", !q || any);
+    syncSections();
   }
 
   let searchTimer = 0, searchId = 0;
@@ -245,7 +267,9 @@
     const canMove = editing || adding;
     show("move", canMove);
     show("view-hint", !canMove);
-    show("remove", editing && "custom" in d && !("locked" in d));
+    // 编辑模式：排了学期的课都能移出（自选课删除，方案课回课程库）；待安排的自选课也能删
+    show("remove", editing && !adding && (Boolean(d.term) || "custom" in d));
+    field("remove-label").textContent = "custom" in d ? "删除这门自选课" : "移出学期，放回课程库";
     // 过去学期的课：编辑模式里可以改修读结果和成绩
     const past = t !== null && t < current;
     show("record", editing && past);
@@ -300,14 +324,19 @@
     if (e.target.closest("[data-edit-toggle]")) return setEditing(root.dataset.editing !== "true");
     if (e.target.closest("[data-library-toggle]")) return setLibrary(!libraryOpen);
     if (e.target.closest("[data-undo]")) return undo();
-    const chip = e.target.closest("[data-filter-chip]");
-    if (chip) { filter = chip.dataset.filterChip; applyFilter(); return; }
+    const head = e.target.closest("[data-lib-toggle]");
+    if (head && !query) {
+      const cat = head.closest("[data-lib-section]").dataset.cat;
+      return setExpanded(cat, !expanded.has(cat));
+    }
     const scroll = e.target.closest("[data-board-scroll]");
     if (scroll) {
       board().scrollBy({ left: Number(scroll.dataset.boardScroll) * columnWidth() * 2, behavior: reduced.matches ? "instant" : "smooth" });
       return;
     }
-    if (e.target.closest("[data-board-jump]")) return jumpToCurrent(true);
+    // 编辑模式里卡片右上角的叉叉
+    const x = e.target.closest("[data-remove-card]");
+    if (x) return remove({ ...x.closest("[data-card-wrap]").querySelector("[data-card]").dataset });
     const card = e.target.closest("[data-card]");
     if (card && !dialog.contains(card)) open(card);
   });

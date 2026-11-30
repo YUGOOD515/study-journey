@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS custom_courses (
     credits     REAL NOT NULL,
     subcategory TEXT
 );
+-- 删掉的自选课（软删除：custom_courses 里的信息留着，撤销时放回来）
+CREATE TABLE IF NOT EXISTS removed_courses (
+    code TEXT PRIMARY KEY
+);
 CREATE TABLE IF NOT EXISTS section_terms (
     term INTEGER PRIMARY KEY  -- 设置过课表的学期（区分「没选」和「选完又清空」）
 );
@@ -44,7 +48,7 @@ CREATE TABLE IF NOT EXISTS import_backup (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 """
-TABLES = ("plan_items", "section_choices", "custom_courses", "section_terms")
+TABLES = ("plan_items", "section_choices", "custom_courses", "section_terms", "removed_courses")
 
 
 class SqliteRepository:
@@ -60,7 +64,7 @@ class SqliteRepository:
 
     def courses(self) -> dict[str, Course]:
         found = dict(self.catalog.courses)
-        for r in self.db.execute("SELECT * FROM custom_courses"):
+        for r in self.db.execute("SELECT * FROM custom_courses WHERE code NOT IN (SELECT code FROM removed_courses)"):
             found.setdefault(r["code"], Course(
                 code=r["code"], name=r["name"], category=r["category"], nature=r["nature"],
                 credits=r["credits"], subcategory=r["subcategory"], in_program=False,
@@ -134,6 +138,8 @@ class SqliteRepository:
             self.db.execute("DELETE FROM section_choices WHERE term = ?", (term,))
 
     def add(self, course: Course, term: int) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM removed_courses WHERE code = ?", (course.code,))
         current = {i.course.code: i for i in self.items()}
         check_add(current.get(course.code), course, term, self.calendar)
         if course.code in self.catalog.courses:
@@ -156,12 +162,15 @@ class SqliteRepository:
         item = next((i for i in self.items() if i.course.code == code), None)
         if item is None:
             raise MoveError("找不到这门课程。")
-        if item.locked:
-            raise MoveError(f"「{item.course.name}」{item.status}，不能移除。")
         with self.db:
-            self.db.execute("DELETE FROM custom_courses WHERE code = ?", (code,))
+            self.db.execute("INSERT OR IGNORE INTO removed_courses(code) VALUES (?)", (code,))
             self.db.execute("DELETE FROM plan_items WHERE code = ?", (code,))
             self.db.execute("DELETE FROM section_choices WHERE code = ?", (code,))
+
+    def restore(self, code: str, term: int | None, status: str, score: float | None) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM removed_courses WHERE code = ?", (code,))
+        self.record(code, term, status, score)
 
     # ---------- 导入教务数据 ----------
     def _dump(self) -> str:
@@ -191,6 +200,7 @@ class SqliteRepository:
                         self.db.execute(f"DELETE FROM {table} WHERE code = ?", (r["code"],))
             for rec in records:
                 c = rec.course
+                self.db.execute("DELETE FROM removed_courses WHERE code = ?", (c.code,))
                 if not c.in_program:
                     self.db.execute(
                         """INSERT OR REPLACE INTO custom_courses(code, name, category, nature, credits, subcategory)

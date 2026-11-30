@@ -7,14 +7,15 @@ from dataclasses import replace
 from datetime import date
 
 from .catalog import DATA_DIR, Catalog, Course
-from .plan import Calendar, MoveError, PlanItem, check_add, check_move, check_record, default_term
+from .plan import Calendar, PlanItem, check_add, check_move, check_record, default_term
 
 SESSION_KEY = "demo_moves"
 SECTIONS_KEY = "demo_sections"
 CUSTOM_KEY = "demo_custom"  # 访客自己加的课程 {课程号: 课程字段}
 IMPORTED_KEY = "demo_imported"  # 导入过自己的教务数据：底稿不再用演示同学，而用培养方案的默认安排
 BACKUP_KEY = "demo_import_backup"  # 导入前的会话数据（撤销导入用）
-STATE_KEYS = (SESSION_KEY, SECTIONS_KEY, CUSTOM_KEY, IMPORTED_KEY)
+REMOVED_KEY = "demo_removed"  # 删掉的自选课（演示自带的和访客加的都算）的课程号；撤销时放回来
+STATE_KEYS = (SESSION_KEY, SECTIONS_KEY, CUSTOM_KEY, IMPORTED_KEY, REMOVED_KEY)
 
 
 def demo_calendar(today: date | None = None) -> Calendar:
@@ -66,6 +67,8 @@ class DemoRepository:
         for code, fields in self.session.get(CUSTOM_KEY, {}).items():
             if code not in items:
                 items[code] = PlanItem(Course(code=code, in_program=False, **fields), None, "未修读")
+        for code in self.session.get(REMOVED_KEY, []):
+            items.pop(code, None)
         # 访客的改动：{课程号: {"term", "status", "score"}}（旧版只存了学期号）
         for code, saved in self.session.get(SESSION_KEY, {}).items():
             if code not in items:
@@ -96,7 +99,13 @@ class DemoRepository:
         for key in (*STATE_KEYS, BACKUP_KEY):
             self.session.pop(key, None)
 
+    def _unremove(self, code: str) -> None:
+        removed = self.session.get(REMOVED_KEY, [])
+        if code in removed:
+            self.session[REMOVED_KEY] = [c for c in removed if c != code]
+
     def add(self, course: Course, term: int) -> None:
+        self._unremove(course.code)
         current = {i.course.code: i for i in self.items()}
         check_add(current.get(course.code), course, term, self.calendar)
         if course.code not in current:
@@ -109,17 +118,19 @@ class DemoRepository:
         self.move(course.code, term)
 
     def remove(self, code: str) -> None:
-        custom = dict(self.session.get(CUSTOM_KEY, {}))
-        if code not in custom:
-            return self.move(code, None)  # 培养方案里的课程（或演示自带的课程）移回待安排
-        current = {i.course.code: i for i in self.items()}
-        if current[code].locked:
-            raise MoveError(f"「{current[code].course.name}」{current[code].status}，不能移除。")
-        custom.pop(code)
-        self.session[CUSTOM_KEY] = custom
+        item = {i.course.code: i for i in self.items()}.get(code)
+        check_move(item, None)
+        if item.course.in_program:
+            return self.move(code, None)  # 培养方案里的课程移回待安排
+        # 自选课：记进删除名单（课程信息还在，撤销时放回来），改动记录不用再存
+        self.session[REMOVED_KEY] = [*self.session.get(REMOVED_KEY, []), code]
         moves = dict(self.session.get(SESSION_KEY, {}))
         moves.pop(code, None)
         self.session[SESSION_KEY] = moves
+
+    def restore(self, code: str, term: int | None, status: str, score: float | None) -> None:
+        self._unremove(code)
+        self.record(code, term, status, score)
 
     def choices(self, term: int) -> dict[str, str] | None:
         found = self.session.get(SECTIONS_KEY, {}).get(str(term))
@@ -164,6 +175,7 @@ class DemoRepository:
         if sections:
             all_sections[str(current)] = dict(sections)
         self.session[IMPORTED_KEY] = True
+        self.session.pop(REMOVED_KEY, None)
         self.session[SESSION_KEY] = moves
         self.session[CUSTOM_KEY] = custom
         self.session[SECTIONS_KEY] = all_sections

@@ -134,3 +134,24 @@ def test_add_and_remove_custom_course(catalog, tmp_path):
         assert {i.course.code: i.term for i in repo.items()}[pending.code] == 6
         repo.remove(pending.code)
         assert {i.course.code: i.term for i in repo.items()}[pending.code] is None
+        # 已修读的自选课在编辑模式里也能删；撤销时连成绩一起放回来
+        repo.add(course, 5)
+        repo.record("X0000001", 3, "已修读", 88)
+        repo.remove("X0000001")
+        assert "X0000001" not in {i.course.code for i in repo.items()}
+        repo.restore("X0000001", 3, "已修读", 88)
+        back = {i.course.code: i for i in repo.items()}["X0000001"]
+        assert (back.term, back.status, back.score) == (3, "已修读", 88)
+        repo.remove("X0000001")
+        repo.add(course, 6)  # 删掉以后还能从开课表重新加
+        assert {i.course.code: i.term for i in repo.items()}["X0000001"] == 6
+
+
+def test_demo_bundled_custom_course_can_be_removed(catalog):
+    repo = DemoRepository(catalog, {})
+    bundled = next(i for i in repo.items() if not i.course.in_program and i.term is not None)
+    repo.remove(bundled.course.code)
+    assert bundled.course.code not in {i.course.code for i in repo.items()}  # 不是回到课程库，是真的删掉
+    repo.restore(bundled.course.code, bundled.term, bundled.status, bundled.score)
+    back = {i.course.code: i for i in repo.items()}[bundled.course.code]
+    assert (back.term, back.status, back.score) == (bundled.term, bundled.status, bundled.score)

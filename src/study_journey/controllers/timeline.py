@@ -126,6 +126,19 @@ def remove():
     return workspace()
 
 
+@bp.post("/plan/restore")
+def restore():
+    """撤销移除：把课程放回原来的学期，状态、成绩原样写回。"""
+    data = request.get_json(silent=True) or request.form
+    raw_score = data.get("score")
+    try:
+        score = None if raw_score in (None, "") else float(raw_score)
+        repository().restore(str(data.get("code", "")), term_value(data.get("term")), str(data.get("status", "")), score)
+    except (TypeError, ValueError, MoveError) as e:
+        return workspace(str(e) if isinstance(e, MoveError) else "成绩要填 0–100 的数字。", 409)
+    return workspace()
+
+
 @bp.get("/courses/search")
 def search():
     """在开课表里搜培养方案以外的课程（通识选修、经法管融通、跨专业……）。"""

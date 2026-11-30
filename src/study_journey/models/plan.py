@@ -96,7 +96,12 @@ class PlanRepository(Protocol):
         ...
 
     def remove(self, code: str) -> None:
-        """移除自选课程；培养方案里的课程只能移回待安排。"""
+        """移除自选课程（编辑模式里已修读的也能删）；培养方案里的课程只能移回待安排。
+        自选课是软删除：课程信息留着，撤销时用 restore 放回来。"""
+        ...
+
+    def restore(self, code: str, term: int | None, status: str, score: float | None) -> None:
+        """撤销移除：把删掉的自选课放回来，并写回原来的学期、状态、成绩（方案课就是 record）。"""
         ...
 
     def import_records(self, records: list, sections: dict[str, str]) -> None:
