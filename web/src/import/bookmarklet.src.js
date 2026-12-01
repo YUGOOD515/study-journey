@@ -72,6 +72,17 @@ function sjExtract(docs, history) {
     courses.push({ code: cells[1], name: cells[2], group, done: cells[3], nature: cells[4], attr: cells[5], credits: cells[6], term: cells[cells.length - 1] });
   });
 
+  // 同一页下方的培养方案原文：「培养环节与学分安排」表（各类必修 / 选修学分、总学分）和「全程教学计划表」（通识选修的各个板块）。
+  // 上面的执行表只列有具体课程的分组，通识选修、素质教育选修这类要求只有原文里有。原样交出单元格，怎么读在 program.ts。
+  const plan = { summary: [], schedule: [] };
+  docs.program.querySelectorAll("table").forEach((t) => {
+    if (t.querySelector("table")) return;
+    const rows = sjRows(t);
+    const head = (rows[0] || []).join(" ");
+    if (head.includes("课程类别") && head.includes("类型")) plan.summary = rows;
+    else if (head.includes("课程号") && head.includes("先修条件")) plan.schedule.push(...rows.slice(1));
+  });
+
   // 全部成绩：按表头取列。表格一般是 #dataList；找不到时找表头里同时有「课程编号」和「成绩」的表
   const CODE = ["课程编号", "课程号", "课程代码"];
   const gradeTable = docs.grades.querySelector("#dataList") || sjFindTable(docs.grades, (rows) =>
@@ -109,7 +120,7 @@ function sjExtract(docs, history) {
     v: 1,
     student: { enrollment_year: Number.isFinite(year) ? year : null, major: info["专业"] || "", class: info["班级"] || "" },
     semester: sjSemester(docs.timetable),
-    program: { groups, courses },
+    program: { groups, courses, plan },
     grades, completion, sections, history,
     blocked: ["grades", "completion"].filter((k) => docs[k].sjBlocked),
   };

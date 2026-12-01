@@ -44,12 +44,21 @@ export interface Course {
   inProgram: boolean;
 }
 
+/** 培养方案原文里选修下面的板块，如通识选修的「读懂中国与“五史”教育 ≥2」。 */
+export interface RequirementModule {
+  name: string;
+  /** 原文写的最低学分（≥2 → 2），没写为 null。目前学校各板块互相打通，只做展示、不强制；以后要强制时再用。 */
+  min: number | null;
+}
+
 export interface Requirement {
   category: CategoryCode;
   type: RequirementType;
   /** 显示名：必修 / 选修 / 经法管融通，或 other 分组的原名 */
   name: string;
   credits: number;
+  /** 原文列出的板块（只有选修可能有）；课程按 Course.subcategory 归到板块 */
+  modules?: RequirementModule[];
 }
 
 /** 一位同学自己的培养方案（导入时从教务执行计划生成）。 */
@@ -62,6 +71,8 @@ export interface Program {
   categoryOrder: CategoryCode[];
   requirements: Requirement[];
   courses: Record<string, Course>;
+  /** 培养方案原文的总学分（如 160）；没读到原文时没有这一项 */
+  totalCredits?: number;
 }
 
 export interface Calendar {
