@@ -5,7 +5,7 @@
 ## 现在的状态（2026-11-30）
 
 - **主干是 `gpt-branch`**（GitHub 默认分支）；`main` 停在 2026-05 的 v0.4，已经不用了。新功能从 `gpt-branch` 开分支、用 PR 合回去（用 merge commit，不要 squash）。
-- **线上跑的是本地优先版 `web/`**：数据只存在同学自己浏览器的 IndexedDB 里，培养方案从同学自己的教务数据生成，服务器只收问卷。设计见 [docs/20-local-first.md](docs/20-local-first.md)。
+- **线上跑的是本地优先版 `web/`**：数据只存在同学自己浏览器的 IndexedDB 里，培养方案从同学自己的教务数据生成，服务器只收问卷，以及转发导入预览里的「AI 补录」（DeepSeek，不保存内容）。设计见 [docs/20-local-first.md](docs/20-local-first.md)。
 - 仓库里还并存两套旧代码：Flask 版（`src/`、`public/`、`assets/`、`tests/`、根目录 `wrangler.jsonc`，下面「Flask 版」各节）和更早的 TypeScript 多用户版（`app/`、`d1/`，文末「旧版说明」）。
 
 ### 线上地址

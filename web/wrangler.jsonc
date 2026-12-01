@@ -1,5 +1,5 @@
 {
-  // Study Journey local-first version: static assets + a tiny Worker that only handles the survey (POST /feedback).
+  // Study Journey local-first version: static assets + a tiny Worker that handles the survey (POST /feedback) and the AI import helper (/ai/*).
   // No user plan data on the server; the survey goes to D1 study-journey-feedback (same table as the Flask version).
   // Same Worker name as the old Flask version, so it serves study-journey.ccpcudati.workers.dev.
   // Build first: npm run build (output in ./dist, which also contains ../public: offerings JSON, icons).
@@ -13,9 +13,12 @@
     "binding": "ASSETS",
     // /timetable, /import?from=jwxt ... all load index.html; the app routes on the client
     "not_found_handling": "single-page-application",
-    // only the survey endpoint runs code; every other request is served straight from static assets
-    "run_worker_first": ["/feedback"]
+    // only the survey and AI endpoints run code; every other request is served straight from static assets
+    "run_worker_first": ["/feedback", "/ai/*"]
   },
+  // AI import helper (worker/ai.ts). Secrets (wrangler secret put): DEEPSEEK_API_KEY, TURNSTILE_SECRET, AI_TOKEN_SECRET.
+  // AI_ENABLED = "false" turns it off; limits are calls per device / for the whole site per Beijing-time day.
+  "vars": { "AI_ENABLED": "true", "AI_DEVICE_DAILY": "20", "AI_GLOBAL_DAILY": "1000" },
   "d1_databases": [
     { "binding": "FEEDBACK_DB", "database_name": "study-journey-feedback", "database_id": "53ebc569-6c59-4f58-b6df-7ea36933cceb" }
   ],

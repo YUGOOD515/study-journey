@@ -4,12 +4,14 @@
 //   3. 书签以同学自己的身份读培养方案执行计划、成绩、学业完成情况、课表、学籍，用 postMessage 交回这个页面（只认 jwxt.zuel.edu.cn 发来的），
 //      然后关掉教务标签，浏览器回到这里；不是从这里打开的教务页面，书签会新开一个 /import?from=jwxt 来接收（见 bookmarklet.src.js 的 sjConnect）；
 //   4. 这里在浏览器里生成培养方案和修读记录，先给同学看预览（培养方案有问题时说明怎么办），确认后存进 IndexedDB。
-// 数据从头到尾不经过学旅的服务器。另外可以用之前下载的备份文件恢复。
+// 教务数据从头到尾不经过学旅的服务器。另外可以用之前下载的备份文件恢复。
 // 培养方案外的课，学分按课程号查学旅自己的开课库（courses.json），不从教务网页上猜；查不到的列出来让同学手填。
+// 教务页面读不到的课（微专业、辅修、学分认定……）可以在预览里用 AI 补录（import/AiSupplement.tsx），只有这一步会经过学旅的服务器。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { moduleVersion, stage } from "../domain/calendar";
 import { formatCredits } from "../domain/format";
 import { applyImport, buildImportPlan, countStatus, NOTE_PENDING, type ImportPlan, type ImportedRecord, type UnresolvedCourse } from "../domain/jwxt";
+import { withAiRecords } from "../domain/ai-import";
 import { courseFinder } from "../domain/offerings";
 import type { Course, Term } from "../domain/types";
 import { loadCourseIndex } from "../app/offerings";
@@ -19,6 +21,7 @@ import { navigate } from "../app/router";
 import { useStore } from "../app/store";
 import { parseBackup } from "../storage/db";
 import { buttonClass, Icon } from "../ui/ui";
+import { AiSupplement } from "./import/AiSupplement";
 
 type Phase =
   | { kind: "idle" }
@@ -162,7 +165,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
               <span>书签有新版：在「重新导入」页把「导入教务数据」重新拖到书签栏，以后导完会自动回到原来的页面。</span>
             </p>
           )}
-          <Preview plan={phase.plan} onConfirm={confirmImport}
+          <Preview plan={phase.plan} onConfirm={confirmImport} onPlan={(plan) => setPhase({ kind: "preview", plan })}
             onCancel={() => { setPhase({ kind: "idle" }); navigate("/", true); }} />
         </>
       )}
@@ -227,8 +230,11 @@ function Step({ n, id, title, hint, children }: { n: number; id: string; title: 
 }
 
 /** 导入预览：先给同学看培养方案和会写进哪些课，确认后才保存。培养方案有 error 级问题时不能导入。 */
-function Preview({ plan, onConfirm, onCancel }: {
-  plan: ImportPlan; onConfirm(plan: ImportPlan, credits: Record<string, number>): void; onCancel(): void;
+function Preview({ plan, onConfirm, onPlan, onCancel }: {
+  plan: ImportPlan; onConfirm(plan: ImportPlan, credits: Record<string, number>): void;
+  /** AI 补录加了课以后的新预览 */
+  onPlan(plan: ImportPlan): void;
+  onCancel(): void;
 }) {
   const [busy, setBusy] = useState(false);
   // 查不到学分的课：同学手填的学分（文本框原样存，确认时再转数字；不填 = 跳过）
@@ -343,6 +349,8 @@ function Preview({ plan, onConfirm, onCancel }: {
           </ul>
         </div>
       )}
+
+      <AiSupplement plan={plan} onAdd={(records) => onPlan(withAiRecords(plan, records))} />
 
       {(plan.warnings.length > 0 || warnings.length > 0) && (
         <ul class="mt-4 grid gap-1 rounded-md bg-gold/10 px-3 py-2 text-xs text-gold">

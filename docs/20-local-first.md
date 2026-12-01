@@ -40,6 +40,17 @@
 - **学分按课程号查学旅自己的开课库**，不从教务网页上猜：`public/static/data/offerings/courses.json` 是全部学期开课表按课程号合并的索引（`cd web && npm run build:courses` 生成，开课数据更新后要重新跑）。培养方案里有的课仍以方案为准。开课库里也查不到的课（比如微专业 W 开头的课）列在预览里，让同学手填学分或者跳过。
 - `ewmck?id=…` 只是课表格子悬停时的二维码图片，id 是「通知单编号」，不用抓。
 
+## AI 补录（2026-12-01）
+
+教务页面读不到的课（微专业、辅修、交换、学分认定……）在**导入预览**里补：「还有课没导进来？」→「用 AI 补录」，同学粘贴文字或添加截图（最多 3 张，Ctrl + V 也行），AI 认出课程号、名称、学期、学分、成绩，同学在候选列表里勾选、改学期或学分，「加入这次导入」后和书签读到的课一起确认、一起撤销。入口只放在导入预览里（用户定）。
+
+- **只有这一步经过学旅的服务器**：用学旅自己的 DeepSeek Key，浏览器拿不到 Key。Worker（`web/worker/ai.ts`）只转发这一次请求，不写日志、不存内容；D1 `ai_usage` 表只记每天的次数和 token 数（第一次用到时自动建表）。
+- **只做课表识别**：模型 `deepseek-flash`（能看图）、系统提示词、JSON 输出格式、`max_tokens` 都写死在 Worker 里；同学只能传文字（≤ 6000 字）和截图（前端压到最长边 2000 像素的 JPEG），令牌被拿走也没法拿来随便聊天。
+- **授权和限额**（用户定：人机验证 + 每台设备限额）：Cloudflare Turnstile 通过后发一个 30 天的设备令牌（HMAC 签名，存在 localStorage）；每台设备每天 20 次、全站每天 1000 次（北京时间按天，`wrangler.jsonc` 的 `vars` 可改），`AI_ENABLED = "false"` 是总开关。DeepSeek 出错不扣次数。
+- **AI 只负责读**：学分优先按培养方案、开课库（`courses.json`，按课程号或课程名，名称比较忽略括号、空格和「（一）/Ⅰ/1」写法），都查不到才用 AI 读到的学分；状态按学期和成绩判断（本学期 = 在修，以后的学期不收，等级制 A–D / P 算通过）。没有课程号又对不上的课，学旅课程号记成 `X-课程名`。领域逻辑在 `web/src/domain/ai-import.ts`，界面在 `web/src/pages/import/AiSupplement.tsx`。
+- **开发**：`web/.dev.vars`（不进 Git）放 `DEEPSEEK_API_KEY`、`TURNSTILE_SECRET`（本地用 Cloudflare 测试密钥 `1x0000000000000000000000000000000AA`）、`AI_TOKEN_SECRET`；`.claude/launch.json` 的 `web-worker` 起 `wrangler dev`（8787），`web` 的 Vite 把 `/ai` 代理过去。前端开发时自动用 Turnstile 测试站点密钥。
+- **上线要做**：在 Cloudflare 后台建 Turnstile 小组件（域名 `study-journey.ccpcudati.workers.dev`）；`wrangler secret put` 三个密钥（`DEEPSEEK_API_KEY`、`TURNSTILE_SECRET`、随机的 `AI_TOKEN_SECRET`）；构建时带 `VITE_TURNSTILE_SITEKEY=<站点密钥>`。没配齐时面板显示「AI 补录还没开通」。WorkBuddy 分享版没有 `/ai`，面板会提示这个网址不支持。
+
 ## 数据可靠性
 
 - 第一次导入后申请持久存储（`navigator.storage.persist()`）。

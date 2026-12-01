@@ -166,6 +166,29 @@ export class CourseIndex {
   get(code: string): OfferedCourse | null { return this.courses.get(code) ?? null; }
 
   get size(): number { return this.courses.size; }
+
+  private names?: Map<string, OfferedCourse[]>;
+
+  /** 按课程名找（忽略空格、全半角括号差别）；AI 补录时同学给的内容常常没有课程号。 */
+  byName(name: string): OfferedCourse[] {
+    if (!this.names) {
+      this.names = new Map();
+      for (const course of this.courses.values()) {
+        const key = courseNameKey(course.name);
+        this.names.set(key, [...(this.names.get(key) ?? []), course]);
+      }
+    }
+    return this.names.get(courseNameKey(name)) ?? [];
+  }
+}
+
+const NUMERALS: Record<string, string> = { I: "1", II: "2", III: "3", IV: "4", 一: "1", 二: "2", 三: "3", 四: "4" };
+
+/** 课程名比较用：去空白、括号和连接符，结尾的「一 / Ⅰ / (1)」统一成数字，英文字母小写。
+ *  「微积分（一）」「微积分Ⅰ」「微积分 1」都算同一个名字。 */
+export function courseNameKey(name: string): string {
+  return name.normalize("NFKC").replace(/[\s()[\]（）【】·•\-—–_]/g, "")
+    .replace(/(III|II|IV|I|一|二|三|四)$/, (m) => NUMERALS[m]!).toLowerCase();
 }
 
 export class Semester {
@@ -290,5 +313,14 @@ export function courseFinder(index: CourseIndex, moduleVersion: string): (code: 
   return code => {
     const offered = index.get(code);
     return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion) : null;
+  };
+}
+
+/** 按课程名在开课库里找，只有唯一一门（学分大于 0）时才算找到。 */
+export function courseNameFinder(index: CourseIndex, moduleVersion: string): (name: string) => Course | null {
+  return name => {
+    const found = index.byName(name).filter(c => c.credits > 0);
+    const codes = new Set(found.map(c => c.code));
+    return codes.size === 1 ? courseFromOffering(found[0]!, moduleVersion) : null;
   };
 }

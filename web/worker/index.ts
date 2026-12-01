@@ -1,20 +1,17 @@
-// 学旅线上唯一的服务器代码：只处理站内问卷 POST /feedback，写进 D1 study-journey-feedback。
-// 其他请求全部交给静态资源（wrangler.jsonc 里 run_worker_first 只匹配 /feedback，别的路径根本不会进这里）。
-// 同学的规划数据仍然只在浏览器里；这里只收他们主动提交的问卷。
+// 学旅线上唯一的服务器代码：站内问卷 POST /feedback（写进 D1 study-journey-feedback），
+// 和导入预览里的 AI 补录 /ai/*（见 ai.ts：人机验证、限次数、转发给 DeepSeek，不保存内容）。
+// 其他请求全部交给静态资源（wrangler.jsonc 里 run_worker_first 只匹配这两处，别的路径根本不会进这里）。
+// 同学的规划数据仍然只在浏览器里。
 import {
   COLUMNS, FORMAT_ERROR, LIMIT_ERROR, RATE_LIMIT, STORAGE_ERROR, SurveyError,
   buildRecord, isSpam, utcString, validate,
 } from "../src/feedback/survey";
+import { handleAi, type AiEnv, type D1 } from "./ai";
 
-// 只声明用到的那一点 D1 / 静态资源接口，省得引入整套 workers-types
-interface D1Statement {
-  bind(...values: unknown[]): D1Statement;
-  first(column: string): Promise<unknown>;
-  run(): Promise<{ meta?: { changes?: number } }>;
-}
-interface Env {
+// 只声明用到的那一点 D1 / 静态资源接口（D1 的见 ai.ts），省得引入整套 workers-types
+interface Env extends AiEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
-  FEEDBACK_DB?: { prepare(sql: string): D1Statement };
+  FEEDBACK_DB?: D1;
   /** 给 IP 加盐做哈希；没设置时用固定盐（只用于限流，D1 里不存原始 IP） */
   SECRET_KEY?: string;
 }
@@ -67,10 +64,12 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname === "/feedback") {
+    const path = new URL(request.url).pathname;
+    if (path === "/feedback") {
       if (request.method !== "POST") return fail(405, "只接受 POST");
       return handleFeedback(request, env);
     }
+    if (path.startsWith("/ai/")) return handleAi(request, env, path);
     return env.ASSETS.fetch(request);
   },
 };

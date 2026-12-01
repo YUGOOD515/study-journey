@@ -130,7 +130,7 @@ function inProgress(term: Term, previous?: Result, note: string | null = null): 
 export const NOTE_PENDING = "成绩页没读到这门课，按课表记为已修，成绩待确认";
 export const NOTE_EXEMPT = "成绩单和每学期课表里都没有这门课（可能是免修或学分认定），学期按培养方案估的";
 
-function makeCustomCourse(code: string, name: string, attr: string, credits: number, interdisciplinary = false): Course {
+export function makeCustomCourse(code: string, name: string, attr: string, credits: number, interdisciplinary = false): Course {
   return {
     code, name, category: interdisciplinary ? "major_platform" : "general_education",
     nature: interdisciplinary ? "经法管融通" : attr === "通选" ? "选修" : "跨专业",
