@@ -59,22 +59,19 @@ export function buildTimeline(
     term, label: termLabel(calendar, term), stage: stage(term), cards: [],
     isCurrent: term === calendar.currentTerm, isPast: term < calendar.currentTerm, credits: 0,
   }));
-  const sorted = [...items].sort((a, b) => compareItems(a, b, program.categoryOrder));
-  for (const item of sorted) {
-    if (item.term === null) continue;
-    const column = columns[item.term - 1];
+  // 重修前的那一次也是它那个学期的一张卡，和别的课按同样的顺序混排，不单独放到列尾（不刻意突出）
+  const cards: Card[] = items.flatMap(item => [
+    ...(item.term === null ? [] : [{ item, warning: warningFor(item, terms, names, offerings) }]),
+    ...(item.failed ?? []).map(attempt => ({
+      item: { ...item, term: attempt.term, status: "未通过" as const, score: attempt.score }, warning: null, attempt,
+    })),
+  ]);
+  cards.sort((a, b) => compareItems(a.item, b.item, program.categoryOrder));
+  for (const card of cards) {
+    const column = columns[card.item.term! - 1];
     if (!column) continue;
-    column.cards.push({ item, warning: warningFor(item, terms, names, offerings) });
-    if (item.status !== "未通过") column.credits += item.course.credits;
-  }
-  // 先放主要记录，再按相同的课程顺序放过去的挂科记录。
-  for (const item of sorted) {
-    for (const attempt of item.failed ?? []) {
-      columns[attempt.term - 1]?.cards.push({
-        item: { ...item, term: attempt.term, status: "未通过", score: attempt.score },
-        warning: null, attempt,
-      });
-    }
+    column.cards.push(card);
+    if (card.item.status !== "未通过") column.credits += card.item.course.credits;
   }
   return columns;
 }

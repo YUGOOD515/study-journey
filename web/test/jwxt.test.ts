@@ -293,7 +293,7 @@ it("评教拦截时用开课库给历史课表里的方案外课程补学分，�
   const state = applyImport(null, plan, today);
   const item = itemsOf(state, plan.calendar).find(i => i.course.code === code)!;
   expect(computeProgress([item], state.program).earned).toBe(2);
-  expect(plan.warnings[0]).toBe("教务系统提示本学期还没评教，成绩页暂时读不到：以前学期课表里的课先按已修计入，成绩待确认；挂科只能从培养方案执行表看出来，读不到分数。评教后重新导入一次就能补上。");
+  expect(plan.warnings[0]).toBe("教务系统提示本学期还没评教，成绩页暂时读不到：以前学期课表里的课先按已修计入，成绩待确认。评教后重新导入一次就能补上成绩。");
   expect(plan.warnings[1]).toContain("教务系统的当前学期");
   expect(plan.warnings.join("")).not.toContain("请点顶栏「反馈」");
 });
@@ -395,7 +395,7 @@ it("培养方案说不及格，成绩页和课表都找不到时提示无法定�
   const plan = buildImportPlan(raw, options);
   expect(plan.records).toEqual([]);
   expect(plan.unresolved).toEqual([]);
-  expect(plan.warnings).toEqual(["「宏观经济学」教务显示不及格，但成绩单和每学期课表里都找不到是哪个学期，没有导入。"]);
+  expect(plan.warnings).toEqual(["「宏观经济学」在成绩单和每学期课表里都找不到是哪个学期，没有导入。"]);
 });
 
 it("课程资料依次使用培养方案、开课库和成绩页，缺的名称从课表补", () => {
