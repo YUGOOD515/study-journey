@@ -17,6 +17,7 @@ import { navigate, useLocation } from "../app/router";
 import { useStore } from "../app/store";
 import { Badge, buttonClass, Icon } from "../ui/ui";
 import { semesterId } from "../domain/calendar";
+import { isPlanOnly } from "../domain/program";
 
 const anchors = new Map<string, HTMLElement>(); // 虚线块 id → 按钮元素（定位卡片用）
 const y = (p: number) => (p - 1) * 40 + (p > 5 ? 8 : 0) + (p > 9 ? 8 : 0);
@@ -213,7 +214,7 @@ export function TimetablePage() {
                             </span>
                             <span class={`num mt-0.5 flex gap-2 text-xs ${st === "conflict" ? "text-gold" : "text-ink-2"}`}>
                               <span class="min-w-0 flex-1 truncate">
-                                {st === "none" ? `开课表里没有${c.category === "practice_education" ? "（实践类）" : ""}`
+                                {st === "none" ? (isPlanOnly(c) ? "不在选课系统里" : `开课表里没有${c.category === "practice_education" ? "（实践类）" : ""}`)
                                   : st === "conflict" ? `和「${r.conflicts.join("」「")}」冲突`
                                   : st === "done" ? `${r.chosen!.teacherLabel} · ${times || r.chosen!.platform || "不排时间"}`
                                   : `${r.sections.length} 个教学班可选${r.mine.length ? "，有本班" : ""}`}
@@ -225,7 +226,8 @@ export function TimetablePage() {
                         {active && pick && (
                           <div class="tt-pick mx-2.5 border-t border-line py-2 text-xs text-ink-2">
                             {!r.sections.length ? (
-                              <p>{table.semester?.label ?? ""}的开课表里没有这门课{c.category === "practice_education" ? "（实践类课程不在选课系统里）" : ""}。</p>
+                              <p>{isPlanOnly(c) ? "培养方案只规定了这项的学分，没有课程号，不在选课系统里。"
+                                : `${table.semester?.label ?? ""}的开课表里没有这门课${c.category === "practice_education" ? "（实践类课程不在选课系统里）" : ""}。`}</p>
                             ) : (
                               <>
                                 <p class="num">{pick.groups.length} 种上课时间 · {pick.count} 个班{pick.groups.some((g) => g.conflicts.length) ? <> · <span class="text-gold">{pick.groups.filter((g) => g.conflicts.length).length} 种会冲突</span></> : null}</p>

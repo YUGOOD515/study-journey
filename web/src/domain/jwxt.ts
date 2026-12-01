@@ -1,5 +1,5 @@
 import { allowedTerms, calendarFor, stage, termOfSemester, TERMS } from "./calendar";
-import { buildProgram, COURSE_CODE, isRow, JwxtImportError, num, rows, text } from "./program";
+import { buildProgram, COURSE_CODE, isPlanOnly, isRow, JwxtImportError, num, rows, text } from "./program";
 import type { ProgramIssue } from "./program";
 import type { Calendar, Course, FailedAttempt, PlanState, Profile, Program, Term } from "./types";
 
@@ -316,7 +316,9 @@ export function applyImport(prev: PlanState | null, plan: ImportPlan, now: Date,
     const { importBackup: _older, ...backup } = prev;
     importBackup = backup;
     for (const [code, record] of Object.entries(prev.records)) {
-      if (record.term === null || record.term <= plan.term) continue;
+      // 过去和本学期以教务为准；课外素质教育这类原文课教务里没有，同学自己排的学期和状态照旧保留
+      const keepPast = isPlanOnly({ code }) && Object.hasOwn(plan.program.courses, code);
+      if (record.term === null || (record.term <= plan.term && !keepPast)) continue;
       records[code] = record;
       const course = prev.custom[code];
       if (course) custom[code] = course;

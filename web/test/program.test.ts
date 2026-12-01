@@ -124,7 +124,19 @@ it("原文读出五类学分和通识选修六个板块", () => {
       { category: "practice_education", name: "实践教学", required: 16, elective: null },
     ],
     modules: generalModules.map(module => ({ category: "general_education", module })),
+    courses: [{ category: "quality_education", name: "课外素质教育", credits: 6 }],
   });
+});
+
+it("原文里没有课程号、只写名称和学分的选修课变成一门方案课，放在课程库待安排", () => {
+  const { program } = buildProgram({ ...executionTable(), plan: originalPlan }, student, prerequisites);
+  expect(program.courses["P-课外素质教育"]).toEqual({
+    code: "P-课外素质教育", name: "课外素质教育", category: "quality_education", nature: "选修", credits: 6,
+    offeredTerm: null, subcategory: null, prerequisiteCode: null, creditCountTo: null, inProgram: true,
+  });
+  // 必修部分没有课程号的行、通识选修的「≥2」板块都不算课
+  const schedule = [["必修", "某个说明", "2"], ["通识教育必修学分合计"], ["选 修", "板块一", "≥2"], ["通识教育选修学分合计"]];
+  expect(readPlan({ ...originalPlan, schedule })?.courses).toEqual([]);
 });
 
 it("原文格式无效或没有类别学分时回退", () => {
