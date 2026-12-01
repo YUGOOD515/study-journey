@@ -1,6 +1,14 @@
 import { COUNT_TO_INTERDISCIPLINARY } from "./plan";
 import type { CategoryCode, PlanItem, Program, RequirementType } from "./types";
 
+export interface ModuleProgress {
+  name: string;
+  min: number | null;
+  earned: number;
+  inProgress: number;
+  planned: number;
+}
+
 export interface Bucket {
   category: CategoryCode;
   type: RequirementType;
@@ -10,6 +18,7 @@ export interface Bucket {
   inProgress: number;
   planned: number;
   items: PlanItem[];
+  modules?: ModuleProgress[];
 }
 
 export interface CategoryProgress {
@@ -33,6 +42,7 @@ export interface Progress {
 
 /** 各项毕业要求分别截断，超修的学分不能抵另一项的缺口。 */
 export function bucketLayers(b: Bucket): [number, number, number] {
+  // 学校目前各板块互相打通，min 只展示，以后要强制最低学分时在这里加。
   const earned = Math.min(b.earned, b.required);
   const studying = Math.min(b.earned + b.inProgress, b.required);
   const scheduled = Math.min(b.earned + b.inProgress + b.planned, b.required);
@@ -50,7 +60,13 @@ function add(bucket: Bucket | undefined, item: PlanItem): void {
   if (!bucket) return;
   bucket.items.push(item);
   const kind = creditKind(item);
-  if (kind) bucket[kind] += item.course.credits;
+  if (!kind) return;
+  const { credits, subcategory } = item.course;
+  bucket[kind] += credits;
+  if (subcategory === null) return;
+  const name = subcategory.replace(/\s/g, "");
+  const module = bucket.modules?.find(m => m.name.replace(/\s/g, "") === name);
+  if (module) module[kind] += credits;
 }
 
 export function computeProgress(items: PlanItem[], program: Program): Progress {
@@ -59,6 +75,7 @@ export function computeProgress(items: PlanItem[], program: Program): Progress {
     buckets.set(`${r.category}|${r.type}`, {
       category: r.category, type: r.type, name: r.name, required: r.credits,
       earned: 0, inProgress: 0, planned: 0, items: [],
+      ...(r.modules && { modules: r.modules.map(m => ({ ...m, earned: 0, inProgress: 0, planned: 0 })) }),
     });
   }
   // 学分要求都是「至少修读」：经法管课属于大类平台选修，同学自己选每门计入「大类平台·选修」（默认）还是「经法管融通」，

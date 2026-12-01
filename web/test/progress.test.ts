@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { COUNT_TO_INTERDISCIPLINARY, itemsOf, setInterdisciplinary } from "../src/domain/plan";
 import { bucketLayers, computeProgress, creditKind } from "../src/domain/progress";
+import { buildLibrary } from "../src/domain/timeline";
 import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
 import type expectedPlan from "./golden/plan-expected.json";
 
@@ -92,4 +93,44 @@ it("学分归属及截断：已安排的未修读按计划计，待安排和未�
   expect(creditKind({ ...base, status: "未修读" })).toBe("planned");
   expect(bucketLayers({ category: "other:课", type: "elective", name: "选修", required: 4, earned: 2.5,
     inProgress: 1, planned: 3, items: [] })).toEqual([2.5, 1, 0.5]);
+});
+
+
+it("通选按板块累计三层学分，跨专业只累计通识选修总分", () => {
+  const modules = [{ name: "创新创业与就业实践", min: 2 }, { name: "劳动教育与劳动体验", min: 2 }];
+  const withModules = {
+    ...program,
+    requirements: program.requirements.map(r => r.category === "general_education" && r.type === "elective"
+      ? { ...r, credits: 16, modules } : r),
+  };
+  const seed = interdisciplinary("通选", 1);
+  const base: PlanItem = {
+    ...seed,
+    course: { ...seed.course, category: "general_education", nature: "选修",
+      subcategory: " 创新创业 \t与就业实践 " },
+  };
+  const cross: PlanItem = {
+    ...base, course: { ...base.course, code: "跨专业", credits: 13, category: "professional_education",
+      subcategory: null, nature: "跨专业" },
+  };
+  const items: PlanItem[] = [
+    base, cross,
+    { ...base, course: { ...base.course, code: "在修" }, status: "正在修读" },
+    { ...base, course: { ...base.course, code: "计划" }, status: "计划修读" },
+    { ...base, course: { ...base.course, code: "挂科" }, status: "未通过" },
+    { ...base, course: { ...base.course, code: "待安排" }, term: null },
+  ];
+  const progress = computeProgress(items, withModules);
+  const general = progress.categories.find(c => c.code === "general_education")!;
+  const elective = bucketOf(progress, "general_education", "elective");
+  expect(general.missing).toBe(general.required - 16);
+  expect(elective).toMatchObject({ earned: 14, inProgress: 1, planned: 1 });
+  expect(elective.modules).toEqual([
+    { ...modules[0], earned: 1, inProgress: 1, planned: 1 },
+    { ...modules[1], earned: 0, inProgress: 0, planned: 0 },
+  ]);
+  expect(bucketOf(progress, "general_education", "required")).not.toHaveProperty("modules");
+  const group = buildLibrary(progress, withModules).find(s => s.category === "general_education")?.groups.find(g => g.name === "选修");
+  expect(group?.modules).toBe(elective.modules);
+  expect(group?.missing).toBe(0);
 });

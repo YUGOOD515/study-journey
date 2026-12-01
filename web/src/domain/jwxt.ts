@@ -161,7 +161,7 @@ export function buildImportPlan(raw: unknown, options: {
   const student = { enrollmentYear: year, major: text(profile.major, 40), className: text(profile.class, 20) || null };
   const table = isRow(raw.program) ? raw.program : {};
   const courseRows = rows(table.courses);
-  const { program, issues } = buildProgram({ groups: table.groups, courses: courseRows }, student, options.prerequisites);
+  const { program, issues } = buildProgram({ groups: table.groups, courses: courseRows, plan: table.plan }, student, options.prerequisites);
   const calendar = calendarFor(year, options.today);
   const current = calendar.currentTerm;
   const warnings: string[] = [];
