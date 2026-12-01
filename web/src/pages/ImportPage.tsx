@@ -1,8 +1,9 @@
 // 导入页（也是还没有数据时的首页）。流程（移植自 Flask 版 import.html + import.js + _import_preview.html）：
-//   1. 同学把「导入教务数据」拖到书签栏，登录教务系统，在教务页面上点书签；
-//   2. 书签以同学自己的身份读培养方案执行计划、成绩、学业完成情况、课表、学籍，打开 /import?from=jwxt，
-//      用 postMessage 把数据交给这个页面（只认 jwxt.zuel.edu.cn 发来的）；
-//   3. 这里在浏览器里生成培养方案和修读记录，先给同学看预览（培养方案有问题时说明怎么办），确认后存进 IndexedDB。
+//   1. 同学把「导入教务数据」拖到书签栏（只需一次）；
+//   2. 点「去教务系统登录」：这个页面自己打开教务标签（保留 opener），同学登录后在教务页面上点书签；
+//   3. 书签以同学自己的身份读培养方案执行计划、成绩、学业完成情况、课表、学籍，用 postMessage 交回这个页面（只认 jwxt.zuel.edu.cn 发来的），
+//      然后关掉教务标签，浏览器回到这里；不是从这里打开的教务页面，书签会新开一个 /import?from=jwxt 来接收（见 bookmarklet.src.js 的 sjConnect）；
+//   4. 这里在浏览器里生成培养方案和修读记录，先给同学看预览（培养方案有问题时说明怎么办），确认后存进 IndexedDB。
 // 数据从头到尾不经过学旅的服务器。另外可以用之前下载的备份文件恢复。
 // 培养方案外的课，学分按课程号查学旅自己的开课库（courses.json），不从教务网页上猜；查不到的列出来让同学手填。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -21,7 +22,8 @@ import { buttonClass, Icon } from "../ui/ui";
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "waiting" }
+  | { kind: "login" } // 已经打开教务系统，等同学登录后点书签
+  | { kind: "reading" } // 书签正在读教务页面
   | { kind: "preview"; plan: ImportPlan }
   | { kind: "error"; message: string };
 
@@ -41,8 +43,12 @@ async function planFrom(payload: unknown): Promise<ImportPlan> {
 
 export function ImportPage({ welcome }: { welcome: boolean }) {
   const { state, replace, setFlash } = useStore();
+  // 书签新开的接收页（同学不是从学旅打开的教务页面，或者用的是旧书签）
   const fromJwxt = useMemo(() => new URLSearchParams(location.search).has("from") && Boolean(window.opener), []);
-  const [phase, setPhase] = useState<Phase>(fromJwxt ? { kind: "waiting" } : { kind: "idle" });
+  const [phase, setPhase] = useState<Phase>(fromJwxt ? { kind: "reading" } : { kind: "idle" });
+  // 旧书签（没有 bv）导完会多开一个学旅页面，提醒同学重新拖一次
+  const [oldBookmark, setOldBookmark] = useState(false);
+  const [dragHint, setDragHint] = useState(false);
   const href = useMemo(() => bookmarkletHref(location.origin), []);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -56,23 +62,32 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
       .catch((err) => setPhase({ kind: "error", message: String(err) }));
   }, []);
 
-  // 从教务页面点书签打开时：告诉对方「准备好了」，等它把数据发过来
+  // 接收教务页面上的书签发来的消息（只认 jwxt.zuel.edu.cn）：
+  // sj-hello → 回 sj-ready，表示数据交给这里；sj-start → 开始读取；sj-jwxt / sj-jwxt-error → 结果
   useEffect(() => {
-    if (!fromJwxt) return;
     let received = false;
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== JWXT_ORIGIN || e.source !== window.opener || !e.data || received) return;
-      if (e.data.type === "sj-jwxt") {
+      const data = e.data as { type?: unknown; bv?: unknown; payload?: unknown; message?: unknown } | null;
+      if (e.origin !== JWXT_ORIGIN || !data || typeof data !== "object") return;
+      if (data.type === "sj-hello") {
+        (e.source as Window | null)?.postMessage({ type: "sj-ready" }, JWXT_ORIGIN);
+      } else if (data.type === "sj-start") {
+        setPhase({ kind: "reading" });
+      } else if (data.type === "sj-jwxt") {
         received = true;
-        planFrom(e.data.payload)
+        setOldBookmark(data.bv === undefined);
+        planFrom(data.payload)
           .then((plan) => setPhase({ kind: "preview", plan }))
           .catch((err) => setPhase({ kind: "error", message: err instanceof Error ? err.message : "读取教务数据失败。" }));
-      } else if (e.data.type === "sj-jwxt-error") {
+      } else if (data.type === "sj-jwxt-error") {
         received = true;
-        setPhase({ kind: "error", message: String(e.data.message || "读取教务数据失败。") });
+        setPhase({ kind: "error", message: String(data.message || "读取教务数据失败。") });
       }
     };
     addEventListener("message", onMessage);
+    if (!fromJwxt) return () => removeEventListener("message", onMessage);
+
+    // 书签新开的接收页：一直告诉教务页面「准备好了」，直到收到数据（旧书签也靠这个）
     let tries = 0;
     const ping = setInterval(() => {
       if (received || ++tries > 120) {
@@ -115,74 +130,96 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
     }
   }
 
+  const receiving = fromJwxt && phase.kind === "reading";
+
   return (
-    <div class="mx-auto mt-10 max-w-[720px]">
+    <div class="mx-auto mt-10 max-w-[640px]">
       {welcome ? (
         <>
-          <p class="text-xs text-ink-2">中南财经政法大学本科生 · 四年选课规划</p>
-          <h1 class="mt-2 font-serif text-2xl font-semibold tracking-wide">把四年的课，<span class="inline-block">排明白</span></h1>
-          <p class="mt-3 max-w-[560px] text-base text-ink-2">
-            先导入你的教务数据：学旅按你自己的培养方案，填好已经修完、正在修读的课和成绩，算出离毕业还差多少学分，再帮你排好剩下的学期、挑好这学期的教学班。
-          </p>
+          <hgroup>
+            <p class="text-xs text-ink-2">中南财经政法大学 · 本科四年选课规划</p>
+            <h1 class="mt-2 font-serif text-2xl font-semibold tracking-wide">把四年的课，<span class="inline-block">排明白</span></h1>
+          </hgroup>
+          <p class="mt-3 text-base text-ink-2">导入教务数据，算清离毕业还差多少学分，排好剩下的学期。</p>
         </>
       ) : (
+        <hgroup>
+          <h1 class="font-serif text-2xl font-semibold tracking-wide">重新导入教务数据</h1>
+          <p class="mt-2 text-sm text-ink-2">过去和本学期以教务为准，以后学期的计划不变。</p>
+        </hgroup>
+      )}
+
+      {phase.kind === "error" && (
+        <p role="alert" class="mt-8 flex gap-2 rounded-lg border border-danger/30 bg-surface px-4 py-3 text-sm text-danger">
+          <Icon name="triangle-alert" size={14} class="mt-1 shrink-0" />{phase.message}
+        </p>
+      )}
+      {phase.kind === "preview" && (
         <>
-          <h1 class="font-serif text-2xl font-semibold tracking-wide">导入教务数据</h1>
-          <p class="mt-2 text-sm text-ink-2">从教务系统重新读你的培养方案、各门课成绩和本学期课表。过去和本学期以教务为准，以后学期的计划不动。</p>
+          {oldBookmark && (
+            <p class="mt-8 flex gap-2 text-xs text-gold">
+              <Icon name="info" size={14} class="mt-0.5 shrink-0" />
+              <span>书签有新版：在「重新导入」页把「导入教务数据」重新拖到书签栏，以后导完会自动回到原来的页面。</span>
+            </p>
+          )}
+          <Preview plan={phase.plan} onConfirm={confirmImport}
+            onCancel={() => { setPhase({ kind: "idle" }); navigate("/", true); }} />
         </>
       )}
 
-      {phase.kind === "waiting" && (
-        <section class="mt-8 rounded-lg border border-line bg-surface p-5" aria-live="polite">
-          <p class="flex items-center gap-2 text-sm text-ink-2"><Icon name="refresh-cw" class="animate-spin" />正在从教务系统接收数据…</p>
-        </section>
+      {receiving && (
+        <p role="status" class="mt-8 flex items-center gap-2 rounded-lg border border-line bg-surface p-5 text-sm text-ink-2">
+          <Icon name="refresh-cw" class="animate-spin" />正在从教务系统接收数据…
+        </p>
       )}
-      {phase.kind === "error" && (
-        <section class="mt-8 rounded-lg border border-danger/30 bg-surface p-5 text-sm text-danger" role="alert">
-          <p>{phase.message}</p>
-        </section>
-      )}
-      {phase.kind === "preview" && <Preview plan={phase.plan} onConfirm={confirmImport} onCancel={() => navigate("/", true)} />}
 
-      {phase.kind !== "preview" && phase.kind !== "waiting" && (
-        <section class="mt-8 rounded-lg border border-line bg-surface p-6">
+      {phase.kind !== "preview" && !receiving && (
+        <section aria-labelledby="import-steps" class="mt-8 rounded-lg border border-line bg-surface p-6">
+          <h2 id="import-steps" class="sr-only">导入步骤</h2>
           <ol class="grid gap-6">
-            <Step n={1} title="把下面这个按钮拖到浏览器的书签栏" hint="只需要做一次。看不到书签栏的话，按 Ctrl + Shift + B（Mac 是 ⌘ + Shift + B）打开。手机浏览器不方便用书签，请在电脑上导入。">
-              <a href={href} draggable class={`${buttonClass("primary")} mt-3 cursor-grab active:cursor-grabbing`}
-                onClick={(e) => { e.preventDefault(); alert("请把这个按钮拖到浏览器的书签栏，然后在教务系统的页面上点它。"); }}>
+            <Step n={1} id="step-bookmark" title="把「导入教务数据」拖到书签栏"
+              hint="只需一次。看不到书签栏时按 Ctrl + Shift + B（Mac 为 ⌘ + Shift + B）。">
+              <a href={href} draggable aria-describedby="step-bookmark-hint"
+                class={`${buttonClass("secondary")} mt-3 cursor-grab active:cursor-grabbing`}
+                onClick={(e) => { e.preventDefault(); setDragHint(true); }}>
                 <Icon name="graduation-cap" />导入教务数据
               </a>
+              {dragHint && <p role="status" class="mt-2 text-xs text-gold">请按住它拖到书签栏，不要直接点。</p>}
             </Step>
-            <Step n={2} title="打开教务系统，自己登录" hint="走学校的统一身份认证，企业微信扫码、短信、密码都可以。">
-              <a href={JWXT_LOGIN} target="_blank" rel="noopener" class={`${buttonClass("secondary")} mt-3`}>打开教务系统<Icon name="arrow-right" size={14} /></a>
+            <Step n={2} id="step-login" title="登录教务系统，点书签"
+              hint="导完后教务页面会自动关闭，回到这里确认。">
+              <a href={JWXT_LOGIN} target="sj-jwxt" rel="opener" aria-describedby="step-login-hint"
+                class={`${buttonClass("primary")} mt-3`} onClick={() => setPhase({ kind: "login" })}>
+                {phase.kind === "login" ? "重新打开教务系统" : "去教务系统登录"}<Icon name="arrow-right" size={14} />
+              </a>
+              <p role="status" class="mt-2 flex items-center gap-2 text-xs text-ink-2 empty:hidden">
+                {phase.kind === "login" && "已打开教务系统。登录后，点书签栏里的「导入教务数据」。"}
+                {phase.kind === "reading" && <><Icon name="refresh-cw" size={14} class="animate-spin" />正在从教务系统读取…</>}
+              </p>
             </Step>
-            <Step n={3} title="在教务系统的页面上，点书签栏里的「导入教务数据」" hint="学旅会弹出一个新窗口，先给你看会导入哪些课，确认后才保存。" />
           </ol>
         </section>
       )}
 
-      <section class="mt-6 grid gap-3 text-xs text-ink-2 sm:grid-cols-2">
-        <p class="flex gap-2"><Icon name="lock" size={14} class="mt-0.5 shrink-0" /><span>学旅拿不到你的账号、密码和登录状态：书签只在你自己的浏览器里读你本来就能看到的页面。</span></p>
-        <p class="flex gap-2"><Icon name="info" size={14} class="mt-0.5 shrink-0" /><span>培养方案、成绩和课表只存在你这个浏览器里，不上传到任何服务器；不读取姓名、学号，只用到年级、专业和班级。</span></p>
-      </section>
-
-      <p class="mt-6 text-xs text-ink-2">
-        换了浏览器或电脑？
-        <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>用备份文件恢复</button>
-        <input ref={fileInput} type="file" accept=".json,application/json" class="hidden"
-          onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void restore(f); e.currentTarget.value = ""; }} />
-      </p>
+      <ul class="mt-6 grid gap-2 text-xs text-ink-2">
+        <li class="flex gap-2"><Icon name="lock" size={14} class="mt-0.5 shrink-0" /><span>学旅拿不到你的账号、密码和登录状态；数据只存在这个浏览器里，不读取姓名和学号。</span></li>
+        <li class="flex gap-2"><Icon name="info" size={14} class="mt-0.5 shrink-0" />
+          <span>请在电脑上导入，手机浏览器不方便用书签。换了浏览器？<button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>用备份文件恢复</button></span>
+        </li>
+      </ul>
+      <input ref={fileInput} type="file" accept=".json,application/json" class="hidden" aria-label="选择备份文件"
+        onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void restore(f); e.currentTarget.value = ""; }} />
     </div>
   );
 }
 
-function Step({ n, title, hint, children }: { n: number; title: string; hint: string; children?: preact.ComponentChildren }) {
+function Step({ n, id, title, hint, children }: { n: number; id: string; title: string; hint: string; children?: preact.ComponentChildren }) {
   return (
     <li class="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
-      <span class="num flex size-7 items-center justify-center rounded-full bg-fill text-sm font-semibold">{n}</span>
+      <span class="num flex size-7 items-center justify-center rounded-full bg-fill text-sm font-semibold" aria-hidden="true">{n}</span>
       <div>
-        <p class="font-medium">{title}</p>
-        <p class="mt-1 text-xs text-ink-2">{hint}</p>
+        <h3 id={id} class="font-medium">{title}</h3>
+        <p id={`${id}-hint`} class="mt-1 text-xs text-ink-2">{hint}</p>
         {children}
       </div>
     </li>
