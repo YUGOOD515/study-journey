@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { moduleVersion, stage } from "../domain/calendar";
 import { formatCredits } from "../domain/format";
-import { applyImport, buildImportPlan, countStatus, type ImportPlan, type ImportedRecord, type UnresolvedCourse } from "../domain/jwxt";
+import { applyImport, buildImportPlan, countStatus, NOTE_PENDING, type ImportPlan, type ImportedRecord, type UnresolvedCourse } from "../domain/jwxt";
 import { courseFinder } from "../domain/offerings";
 import type { Course, Term } from "../domain/types";
 import { loadCourseIndex } from "../app/offerings";
@@ -271,7 +271,7 @@ function Preview({ plan, onConfirm, onCancel }: {
                   <span class={`min-w-0 flex-1 break-words${r.attempt ? " text-ink-2" : ""}`}>
                     {r.course.name}
                     {!r.course.inProgram && <span class="ml-1.5 text-xs text-ink-2">自选 · {r.course.nature}</span>}
-                    {r.note && <span class={`ml-1.5 text-xs ${r.attempt ? "text-ink-2" : "text-gold"}`}>{r.note}</span>}
+                    {r.note && <span class={`ml-1.5 text-xs ${r.attempt ? "text-ink-2" : "text-gold"}`} title={r.note}>{r.note === NOTE_PENDING ? "成绩待确认" : r.note}</span>}
                   </span>
                   <span class="num shrink-0 text-xs text-ink-2">{formatCredits(r.course.credits)} 学分</span>
                   <span class={`num w-16 shrink-0 text-right text-xs ${r.status === "未通过" ? "font-medium text-danger" : "text-ink-2"}`}>
