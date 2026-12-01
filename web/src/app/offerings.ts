@@ -3,7 +3,7 @@
 // 交给同步的 OfferingStore（领域模块 offerings.ts）。浏览器 HTTP 缓存会复用已下载的文件。
 import { useEffect, useState } from "preact/hooks";
 import { semesterId } from "../domain/calendar";
-import { memoryLoader, OfferingStore, type Semester } from "../domain/offerings";
+import { CourseIndex, memoryLoader, OfferingStore, type Semester } from "../domain/offerings";
 import type { Calendar, Term } from "../domain/types";
 
 const BASE = "/static/data/offerings/";
@@ -80,4 +80,18 @@ export function useOfferings(calendar: Calendar | null, terms: Term[]): { ready:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendar?.enrollmentYear, calendar?.currentTerm, key]);
   return { ready, version };
+}
+
+/** 课程索引（courses.json：全部学期开课表按课程号合并，只有名称、学分、类别）：导入教务数据时按课程号查学分用。
+ *  只下载一次；拿不到（没网、还没生成）时返回 null，导入照样进行，查不到学分的课会让同学手填。 */
+let courseIndex: Promise<CourseIndex | null> | null = null;
+export function loadCourseIndex(): Promise<CourseIndex | null> {
+  courseIndex ??= fetch(BASE + "courses.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((raw) => CourseIndex.fromJson(raw))
+    .catch(() => {
+      courseIndex = null; // 下次再试
+      return null;
+    });
+  return courseIndex;
 }

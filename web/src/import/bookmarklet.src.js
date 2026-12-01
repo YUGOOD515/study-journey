@@ -35,7 +35,7 @@ function sjSections(doc) {
     const h = rows[1] || [];
     rows.slice(2).forEach((r) => {
       const code = sjCol(h, r, ["课程编号", "课程号"]);
-      if (code) sections.push({ code, name: sjCol(h, r, ["课程名称"]), seq: sjCol(h, r, ["课序号"]) });
+      if (code) sections.push({ code, name: sjCol(h, r, ["课程名称"]), seq: sjCol(h, r, ["课序号"]), attr: sjCol(h, r, ["课程属性"]) });
     });
   });
   return sections;
@@ -47,8 +47,13 @@ function sjSemester(doc) {
   return sel ? sel.value : "";
 }
 
-// docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document
-// history: 之前每个学期的课表 [{semester, codes}]，用来确定成绩单上没有的课是哪个学期上的
+// 评教没完成时，教务系统的成绩页、学业完成情况页只返回一句 alert（HTTP 200，也没有登录表单），表格是空的
+function sjBlocked(html) {
+  return /alert\(\s*['"][^'"]*评教[^'"]*['"]\s*\)/.test(html);
+}
+
+// docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document（被评教拦截的带 sjBlocked 标记）
+// history: 之前每个学期的课表 [{semester, codes, courses}]，用来确定成绩单上没有的课是哪个学期上的
 function sjExtract(docs, history) {
   // 培养方案执行表：分组行「01通识教育必修 (应修 32 / 已修 31)」+ 每门课
   const groups = [];
@@ -106,6 +111,7 @@ function sjExtract(docs, history) {
     semester: sjSemester(docs.timetable),
     program: { groups, courses },
     grades, completion, sections, history,
+    blocked: ["grades", "completion"].filter((k) => docs[k].sjBlocked),
   };
 }
 
@@ -165,15 +171,21 @@ function sjRun() {
     const r = await fetch("/jsxsd" + path, form
       ? { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form }
       : { credentials: "include" });
-    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
     if (!r.ok || doc.querySelector("#loginForm, #userAccount")) throw new Error("login");
+    doc.sjBlocked = sjBlocked(html);
     return doc;
   };
   // 之前某个学期的课表：和课表页「查询」按钮提交的表单一样（全部周次、显示无课表课程）；
   // 返回页面选中的学期对不上就当没查到，单个学期失败不影响整体导入
   const pastTimetable = (semester) =>
     page("/xskb/xskb_list.do", "xnxq01id=" + encodeURIComponent(semester) + "&zc=&sfFD=1&wkbkc=1")
-      .then((doc) => sjSemester(doc) === semester ? { semester, codes: sjSections(doc).map((s) => s.code) } : null)
+      .then((doc) => {
+        if (sjSemester(doc) !== semester) return null;
+        const courses = sjSections(doc);
+        return { semester, codes: courses.map((s) => s.code), courses };
+      })
       .catch(() => null);
   Promise.all([
     page("/pyfa/topyfamx"),

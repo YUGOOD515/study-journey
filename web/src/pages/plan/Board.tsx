@@ -119,7 +119,10 @@ export function Board({ columns, editing, setEditing, prefs, setPref, history, o
               </div>
             </div>
             <div class="drop-area mt-3 flex flex-1 flex-col gap-2 rounded-md">
-              {col.cards.map((c) => <CourseCard key={c.item.course.code} item={c.item} warning={c.warning} where="board" onOpen={onOpen} onRemove={onRemove} />)}
+              {col.cards.map((c) => (
+                <CourseCard key={c.item.course.code + (c.attempt ? "-failed" : "")} item={c.item} warning={c.warning}
+                  where="board" attempt={Boolean(c.attempt)} onOpen={onOpen} onRemove={onRemove} />
+              ))}
               {!col.cards.length && (
                 <p class="rounded-md border border-dashed border-line px-3 py-8 text-center text-xs text-ink-2">
                   <span class="when-viewing">还没有安排课程</span><span class="when-editing">把课程拖到这里</span>
