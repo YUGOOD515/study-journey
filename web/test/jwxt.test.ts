@@ -39,6 +39,15 @@ it("导入原有字段与 Python 一致，并补上以往挂科和待补学分�
   expect(raw).toEqual(snapshot);
 });
 
+it("导入时将培养方案原文交给毕业要求计算", () => {
+  const raw = payload();
+  const plan = JSON.parse(readFileSync(new URL("./golden/program-plan.json", import.meta.url), "utf8"));
+  const { program, issues } = buildImportPlan({ ...raw, program: { ...raw.program, plan } }, options);
+  expect(program.totalCredits).toBe(160);
+  expect(program.requirements.reduce((sum, r) => sum + r.credits, 0)).toBe(160);
+  expect(issues.map(i => i.code)).not.toContain("plan-missing");
+});
+
 it("成绩、在修、课表和免修依次合并；显式状态和备注使用学校记录", () => {
   const plan = buildImportPlan(payload(), options);
   const byCode = Object.fromEntries(plan.records.map(r => [r.course.code, r]));
@@ -142,7 +151,7 @@ it("2025 级法学从自己的三个分组生成方案，导入后能计算完�
     semester: "2026-2027-1", grades: [{ code: "L1000000", semester: "2025-2026-1", score: "85" }],
     completion: [{ code: "L1000002", score: "修读中" }], sections: [] };
   const plan = buildImportPlan(raw, { today });
-  expect(plan.issues).toEqual([]);
+  expect(plan.issues.map(i => [i.level, i.code])).toEqual([["warning", "plan-missing"]]);
   expect(plan.term).toBe(3);
   const state = applyImport(null, plan, today);
   expect(state.profile).toEqual({ enrollmentYear: 2025, major: "法学", className: null });

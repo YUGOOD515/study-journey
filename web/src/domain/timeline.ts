@@ -2,7 +2,7 @@ import { allowedTerms, stage, stageRange, termLabel, TERMS } from "./calendar";
 import { compareItems } from "./order";
 import { isLocked } from "./plan";
 import { bucketLayers } from "./progress";
-import type { Progress } from "./progress";
+import type { ModuleProgress, Progress } from "./progress";
 import type { Calendar, CategoryCode, FailedAttempt, PlanItem, Program, Term } from "./types";
 
 /** 已发布的开课表只需提供学期名和按课程号查询的能力。 */
@@ -87,6 +87,7 @@ export interface LibraryGroup {
   missing: number;
   cards: Card[];
   pending: Card[];
+  modules?: ModuleProgress[];
 }
 
 export interface LibrarySection {
@@ -114,6 +115,7 @@ export function buildLibrary(progress: Progress, program: Program): LibrarySecti
       return {
         category: cat.code, name: b.name, required: b.required, counted, missing: Math.max(b.required - counted, 0),
         cards, pending: cards.filter(c => c.item.term === null),
+        ...(b.modules && { modules: b.modules }),
       };
     });
     const counted = cat.earned + cat.inProgress + cat.planned;

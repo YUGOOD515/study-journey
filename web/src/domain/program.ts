@@ -1,5 +1,5 @@
 import { formatCredits } from "./format";
-import type { CategoryCode, Nature, Program, Requirement, RequirementType } from "./types";
+import type { CategoryCode, Nature, Program, Requirement, RequirementModule, RequirementType } from "./types";
 
 export interface JwxtProgramGroup {
   no: string;
@@ -21,7 +21,8 @@ export interface JwxtProgramCourse {
 
 export type ProgramIssueCode =
   | "no-groups" | "too-few-courses" | "unknown-group" | "course-without-group"
-  | "duplicate-course" | "required-credits-mismatch";
+  | "duplicate-course" | "required-credits-mismatch"
+  | "plan-missing" | "plan-credits-mismatch" | "plan-total-mismatch";
 
 export interface ProgramIssue {
   level: "error" | "warning";
@@ -74,20 +75,101 @@ const natureOf: Record<RequirementType, Nature> = {
 };
 const typeOrder: RequirementType[] = ["required", "elective", "interdisciplinary"];
 
+function categoryOf(name: string, fallback = name): CategoryCode {
+  return keywords.find(([word]) => name.includes(word))?.[1] ?? `other:${fallback}`;
+}
+
 export function classifyGroup(name: string, natures: string[]): {
   category: CategoryCode; type: RequirementType; baseName: string;
 } {
   const baseName = name.replace(/^\d+/, "").trim();
   if (baseName.includes("经法管融通")) return { category: "major_platform", type: "interdisciplinary", baseName };
   const base = baseName.replace(/必修|选修|限选|任选/g, "").trim() || baseName;
-  const category = keywords.find(([word]) => baseName.includes(word))?.[1] ?? `other:${base}`;
+  const category = categoryOf(baseName, base);
   const required = baseName.includes("必修") ||
     (!/选修|限选|任选/.test(baseName) && natures.length > 0 && natures.every(n => n === "必修"));
   return { category, type: required ? "required" : "elective", baseName };
 }
 
+export interface PlanSummary {
+  total: number | null;
+  parts: { category: CategoryCode; name: string; required: number | null; elective: number | null }[];
+  modules: { category: CategoryCode; module: RequirementModule }[];
+}
+
+function isPlanTable(value: unknown): value is string[][] {
+  if (!Array.isArray(value) || value.length > 400) return false;
+  for (const row of value) {
+    if (!Array.isArray(row)) return false;
+    for (const cell of row) {
+      if (typeof cell !== "string" || cell.length > 200) return false;
+    }
+  }
+  return true;
+}
+
+export function readPlan(raw: unknown): PlanSummary | null {
+  if (!isRow(raw) || !isPlanTable(raw.summary) || !isPlanTable(raw.schedule)) return null;
+
+  let total: number | null = null;
+  const byCategory = new Map<CategoryCode, PlanSummary["parts"][number]>();
+  let part: PlanSummary["parts"][number] | undefined;
+  for (const row of raw.summary) {
+    const cells = row.map(cell => cell.trim()).filter(Boolean);
+    for (const [i, name] of cells.entries()) {
+      const credits = num(cells[i + 1]);
+      if (credits === null || credits < 0 || num(name) !== null) continue;
+      const label = name.replace(/\s/g, "");
+      if (label === "总学分合计") {
+        total = credits;
+      } else if (label === "必修" || label === "选修") {
+        if (part) part[label === "必修" ? "required" : "elective"] = credits;
+      } else {
+        const category = categoryOf(name);
+        part = byCategory.get(category) ?? { category, name, required: null, elective: null };
+        byCategory.set(category, part);
+      }
+    }
+  }
+  const parts = [...byCategory.values()].filter(p => p.required !== null || p.elective !== null);
+  if (!parts.length) return null;
+
+  const modules: PlanSummary["modules"] = [];
+  const seen = new Set<string>();
+  let pending: RequirementModule[] = [];
+  for (const row of raw.schedule) {
+    const cells = row.map(cell => cell.trim()).filter(Boolean);
+    const first = cells[0] ?? "";
+    if (first.includes("学分合计")) {
+      const elective = /^(.+?)选修学分合计/.exec(first);
+      if (elective) {
+        const category = categoryOf(elective[1]!.trim());
+        for (const module of pending) {
+          const key = module.name.replace(/\s/g, "");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          modules.push({ category, module });
+        }
+      }
+      pending = [];
+      continue;
+    }
+    let name = "";
+    for (const cell of cells) {
+      const minimum = /^≥\s*([\d.]+)$/.exec(cell);
+      if (minimum) {
+        const min = num(minimum[1]);
+        if (name && min !== null) pending.push({ name, min });
+        break;
+      }
+      if (!/^(选修|必修)$/.test(cell.replace(/\s/g, "")) && !cell.includes("学分合计")) name = cell;
+    }
+  }
+  return { total, parts, modules };
+}
+
 export function buildProgram(
-  raw: { groups: unknown; courses: unknown },
+  raw: { groups: unknown; courses: unknown; plan?: unknown },
   student: { enrollmentYear: number; major: string },
   prerequisites: Record<string, string> = {},
 ): { program: Program; issues: ProgramIssue[] } {
@@ -158,6 +240,43 @@ export function buildProgram(
   if (listed.length < 5) issues.push({ level: "error", code: "too-few-courses",
     message: `培养方案里只读到 ${listed.length} 门课，不太对，请确认教务系统里能打开培养方案页面。` });
 
+  const plan = readPlan(raw.plan);
+  if (plan) {
+    const interdisciplinaryCredits = merged.get("major_platform|interdisciplinary")?.credits ?? 0;
+    for (const part of plan.parts) {
+      const { category } = part;
+      categories.add(category);
+      if (category.startsWith("other:")) categoryNames[category] = part.name;
+      for (const type of ["required", "elective"] as const) {
+        const credits = part[type];
+        if (credits === null) continue;
+        const key = `${category}|${type}`;
+        const execution = merged.get(key);
+        // 原文的大类平台选修含经法管融通；执行表拆成两组时，两组加起来再和原文比
+        const listedCredits = (execution?.credits ?? 0) +
+          (category === "major_platform" && type === "elective" ? interdisciplinaryCredits : 0);
+        if (execution && Math.abs(listedCredits - credits) > 1e-8) issues.push({
+          level: "warning", code: "plan-credits-mismatch",
+          message: `${categoryNames[category]}${natureOf[type]}：完成情况表写应修 ${formatCredits(listedCredits)} 学分，培养方案原文是 ${formatCredits(credits)} 学分，按原文算。`,
+        });
+        if (type === "elective" && credits === 0) {
+          merged.delete(key);
+          continue;
+        }
+        const modules = type === "elective" ? plan.modules.filter(m => m.category === category).map(m => m.module) : [];
+        // 原文的大类平台选修已包含经法管融通，拆列时只计一次。
+        const finalCredits = category === "major_platform" && type === "elective"
+          ? Math.max(0, credits - interdisciplinaryCredits) : credits;
+        merged.set(key, { category, type, name: natureOf[type], credits: finalCredits, ...(modules.length ? { modules } : {}) });
+      }
+    }
+  } else {
+    issues.push({
+      level: "warning", code: "plan-missing",
+      message: "没读到培养方案原文的学分安排，毕业要求按完成情况表算，可能少了通识选修这类不列具体课程的要求。重新拖一次书签再导入可以补上。",
+    });
+  }
+
   const categoryOrder = [
     ...(Object.keys(standardNames) as CategoryCode[]).filter(c => categories.has(c)),
     ...Array.from(categories).filter(c => c.startsWith("other:")),
@@ -172,6 +291,18 @@ export function buildProgram(
       message: `${categoryNames[r.category]}必修：培养方案要求 ${formatCredits(r.credits)} 学分，列出的必修课一共 ${formatCredits(total)} 学分。`,
     });
   }
+  const totalCredits = plan?.total ?? null;
+  if (totalCredits !== null) {
+    const sum = requirements.reduce((total, r) => total + r.credits, 0);
+    if (Math.abs(sum - totalCredits) > 1e-8) issues.push({
+      level: "warning", code: "plan-total-mismatch",
+      message: `培养方案原文总学分 ${formatCredits(totalCredits)}，各类要求加起来是 ${formatCredits(sum)}。`,
+    });
+  }
   const name = `${student.major || "我的专业"} · ${student.enrollmentYear} 级`;
-  return { program: { name, enrollmentYear: student.enrollmentYear, categoryNames, categoryOrder, requirements, courses }, issues };
+  const program = {
+    name, enrollmentYear: student.enrollmentYear, categoryNames, categoryOrder, requirements, courses,
+    ...(totalCredits !== null ? { totalCredits } : {}),
+  };
+  return { program, issues };
 }

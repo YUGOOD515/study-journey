@@ -1,18 +1,27 @@
 import { expect, it, vi } from "vitest";
-import { buildProgram, classifyGroup, JwxtImportError } from "../src/domain/program";
+import { buildProgram, classifyGroup, JwxtImportError, readPlan } from "../src/domain/program";
 import prerequisites from "../src/data/prerequisites.json";
+import type rawPayload from "./golden/jwxt-payload.json";
 
 const { readFileSync } = await vi.importActual<{ readFileSync(file: URL, encoding: "utf8"): string }>("node:fs");
+const originalPlan = JSON.parse(readFileSync(new URL("./golden/program-plan.json", import.meta.url), "utf8"));
+const planMissing = {
+  level: "warning", code: "plan-missing",
+  message: "没读到培养方案原文的学分安排，毕业要求按完成情况表算，可能少了通识选修这类不列具体课程的要求。重新拖一次书签再导入可以补上。",
+};
+function executionTable(): typeof rawPayload.program {
+  return JSON.parse(readFileSync(new URL("./golden/jwxt-payload.json", import.meta.url), "utf8")).program;
+}
 const student = { enrollmentYear: 2024, major: "金融学（数字金融实验班）" };
 const group = { no: "01", name: "通识教育必修", required: 2, earned: 0 };
 const row = { code: "A1000000", name: "写作", group: "01", credits: "2", term: "2" };
 
 it("从教务执行计划重建完整培养方案，所有字段与 Python 对照答案一致", () => {
-  const raw = JSON.parse(readFileSync(new URL("./golden/jwxt-payload.json", import.meta.url), "utf8"));
+  const table = executionTable();
   const expected = JSON.parse(readFileSync(new URL("./golden/program-expected.json", import.meta.url), "utf8"));
-  const before = structuredClone(raw.program);
-  expect(buildProgram(raw.program, student, prerequisites)).toEqual({ program: expected, issues: [] });
-  expect(raw.program).toEqual(before);
+  const before = structuredClone(table);
+  expect(buildProgram(table, student, prerequisites)).toEqual({ program: expected, issues: [planMissing] });
+  expect(table).toEqual(before);
 });
 
 it.each([
@@ -34,6 +43,7 @@ it("分组与课程都没读到时返回两条阻断问题", () => {
   expect(buildProgram({ groups: [], courses: [] }, student).issues).toEqual([
     { level: "error", code: "no-groups", message: "没读到培养方案的分组（应修学分），请确认教务系统里能打开培养方案页面。" },
     { level: "error", code: "too-few-courses", message: "培养方案里只读到 0 门课，不太对，请确认教务系统里能打开培养方案页面。" },
+    planMissing,
   ]);
 });
 
@@ -95,4 +105,102 @@ it("保留教务原始的小数学分，不用应修总额反推课程学分", (
   expect(program.courses.A1000001?.credits).toBeCloseTo(0.25, 6);
   expect(issues).toContainEqual({ level: "warning", code: "required-credits-mismatch",
     message: "通识教育必修：培养方案要求 0.5 学分，列出的必修课一共 0.45 学分。" });
+});
+
+
+const generalModules = [
+  "读懂中国与“五史”教育", "科学思维与人文精神", "创新创业与就业实践",
+  "美学素养与艺术鉴赏", "劳动教育与劳动体验", "交叉融通与全面发展",
+].map(name => ({ name, min: 2 }));
+
+it("原文读出五类学分和通识选修六个板块", () => {
+  expect(readPlan(originalPlan)).toEqual({
+    total: 160,
+    parts: [
+      { category: "general_education", name: "通识教育", required: 32, elective: 16 },
+      { category: "major_platform", name: "大类平台", required: 30, elective: 16 },
+      { category: "professional_education", name: "专业方向", required: 18, elective: 20 },
+      { category: "quality_education", name: "素质教育", required: 6, elective: 6 },
+      { category: "practice_education", name: "实践教学", required: 16, elective: null },
+    ],
+    modules: generalModules.map(module => ({ category: "general_education", module })),
+  });
+});
+
+it("原文格式无效或没有类别学分时回退", () => {
+  const badTables = ["", [{}], Array.from({ length: 401 }, () => []), [[123]], [["长".repeat(201)]]];
+  expect(readPlan(null)).toBeNull();
+  expect(readPlan({ summary: [["总学分合计", "160"]], schedule: [] })).toBeNull();
+  for (const table of badTables) {
+    expect(readPlan({ ...originalPlan, summary: table })).toBeNull();
+    expect(readPlan({ ...originalPlan, schedule: table })).toBeNull();
+  }
+});
+
+it("空列不改变解析，板块以学分合计行分段并保留同名第一条", () => {
+  const addBlanks = (rows: string[][]) => rows.map(row => row.flatMap(cell => ["", cell]));
+  expect(readPlan({ summary: addBlanks(originalPlan.summary), schedule: addBlanks(originalPlan.schedule) }))
+    .toEqual(readPlan(originalPlan));
+  const schedule = [
+    ["选 修", "不归入选修", "≥1"], ["通识教育必修学分合计"],
+    ["板块一", "≥ 2"], ["选 修", "板块一", "≥3"], ["通识教育选修学分合计"],
+    ["板块二", "≥1.5"], ["专业方向选修学分合计"],
+  ];
+  expect(readPlan({ ...originalPlan, schedule })?.modules).toEqual([
+    { category: "general_education", module: { name: "板块一", min: 2 } },
+    { category: "professional_education", module: { name: "板块二", min: 1.5 } },
+  ]);
+});
+
+it("按原文补齐选修要求并提示执行表应修学分差异", () => {
+  const table = executionTable();
+  const omitted = ["02", "05", "09"];
+  const groups = table.groups.filter(g => !omitted.includes(g.no))
+    .map(g => g.no === "04" ? { ...g, required: 17 } : g);
+  const courses = table.courses.filter(c => !omitted.includes(c.group));
+  const { program, issues } = buildProgram({ groups, courses, plan: originalPlan }, student, prerequisites);
+  const elective = (category: string) => program.requirements.find(r => r.category === category && r.type === "elective");
+  expect(elective("general_education")).toEqual({
+    category: "general_education", type: "elective", name: "选修", credits: 16, modules: generalModules,
+  });
+  expect(elective("quality_education")).toEqual({
+    category: "quality_education", type: "elective", name: "选修", credits: 6,
+  });
+  expect(elective("major_platform")?.credits).toBe(16);
+  expect(program.totalCredits).toBe(160);
+  expect(program.requirements.reduce((sum, r) => sum + r.credits, 0)).toBe(160);
+  expect(issues.filter(i => i.code === "plan-credits-mismatch")).toEqual([{
+    level: "warning", code: "plan-credits-mismatch",
+    message: "大类平台选修：完成情况表写应修 17 学分，培养方案原文是 16 学分，按原文算。",
+  }]);
+  expect(issues.map(i => i.code)).not.toContain("plan-total-mismatch");
+});
+
+it("经法管融通保留执行表学分，从同一原文选修额度扣除", () => {
+  const table = executionTable();
+  const groups = table.groups.map(g => g.no === "05" ? { ...g, required: 4 } : g);
+  const { program } = buildProgram({ ...table, groups, plan: originalPlan }, student);
+  expect(program.requirements.filter(r => r.category === "major_platform").map(r => [r.type, r.credits]))
+    .toEqual([["required", 30], ["elective", 12], ["interdisciplinary", 4]]);
+});
+
+it("执行表把经法管融通单列时，大类平台选修和经法管融通加起来再和原文比", () => {
+  const table = executionTable();
+  const groups = table.groups.map(g => g.no === "04" ? { ...g, required: 12 } : g.no === "05" ? { ...g, required: 4 } : g);
+  const { issues } = buildProgram({ ...table, groups, plan: originalPlan }, student);
+  expect(issues.filter(i => i.code === "plan-credits-mismatch" && i.message.startsWith("大类平台"))).toEqual([]);
+});
+
+it("保留执行表独有的要求和分组警告，并检查原文独有类别与总学分", () => {
+  const plan = { summary: [["通识教育", "3", "必修", "3"], ["校本课程", "1", "选修", "1"], ["总学分合计", "4"]], schedule: [] };
+  const groups = [group, { ...group, no: "02", name: "书院选修" }];
+  const { program, issues } = buildProgram({ groups, courses: [row], plan }, student);
+  expect(program.categoryOrder).toEqual(["general_education", "other:书院", "other:校本课程"]);
+  expect(program.categoryNames["other:校本课程"]).toBe("校本课程");
+  expect(program.requirements.map(r => [r.name, r.credits])).toEqual([["必修", 3], ["书院选修", 2], ["选修", 1]]);
+  expect(issues.map(i => i.code)).toContain("unknown-group");
+  expect(issues).toContainEqual({ level: "warning", code: "required-credits-mismatch",
+    message: "通识教育必修：培养方案要求 3 学分，列出的必修课一共 2 学分。" });
+  expect(issues).toContainEqual({ level: "warning", code: "plan-total-mismatch",
+    message: "培养方案原文总学分 4，各类要求加起来是 6。" });
 });
