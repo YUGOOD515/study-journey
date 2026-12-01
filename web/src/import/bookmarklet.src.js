@@ -1,6 +1,8 @@
 // 学旅「导入教务数据」书签脚本。
 // 同学自己登录教务系统（jwxt.zuel.edu.cn）后，在教务页面上点书签：脚本以同学自己的身份、只读地打开
-// 培养方案、成绩、学业完成情况、课表（本学期 + 之前每个学期）、学籍几页，把表格变成行，用 postMessage 交给学旅的 /import 页。
+// 培养方案、成绩、学业完成情况、课表（本学期 + 之前每个学期）、学籍几页，把表格变成行，用 postMessage 交给学旅的导入页。
+// 教务标签是从学旅「去教务系统登录」打开的，就直接交回原来的学旅标签，然后关掉教务标签；否则新开一个学旅导入页（见 sjConnect）。
+// 消息：书签发 sj-hello / sj-start / sj-jwxt / sj-jwxt-error，学旅回 sj-ready；bv 是书签版本（旧书签没有）。
 // 学旅拿不到账号、密码或 cookie；这里也不做任何业务判断（都在 web/src/domain/jwxt.ts 和 program.ts）。
 // 学旅页面生成书签时（web/src/import/bookmarklet.ts）会去掉整行注释、填入 __STUDY_JOURNEY_ORIGIN__；书签最后调用 sjRun()。
 // 读到的数据只交给同学自己浏览器里的学旅页面，存进 IndexedDB，不经过学旅的服务器。
@@ -144,39 +146,80 @@ function sjPastSemesters(timetable, year) {
     .sort();
 }
 
+// 教务页面右下角的悬浮框。action: {label, run} 时带一个按钮（比如「打开学旅」，需要同学再点一下，浏览器才不会拦截新窗口）
+function sjTip(text, action) {
+  let box = document.getElementById("sj-tip");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "sj-tip";
+    box.setAttribute("role", "status");
+    box.style.cssText = "position:fixed;z-index:2147483647;right:20px;bottom:20px;display:flex;align-items:center;gap:12px;max-width:360px;padding:12px 12px 12px 16px;border-radius:10px;background:#1f2933;color:#fff;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+    document.body.appendChild(box);
+  }
+  box.textContent = "";
+  const msg = document.createElement("span");
+  msg.textContent = "学旅：" + text;
+  msg.style.flex = "1";
+  box.appendChild(msg);
+  const button = (label, onClick, primary) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText = "flex:none;border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;" + (primary ? "background:#fff;color:#1f2933;font-weight:600" : "background:transparent;color:#cbd2d9");
+    b.onclick = onClick;
+    box.appendChild(b);
+  };
+  if (action) button(action.label, action.run, true);
+  button(action ? "取消" : "关闭", () => box.remove(), false);
+  return box;
+}
+
+// 找到接收数据的学旅页面：
+//   1. 同学在学旅里点「去教务系统登录」打开的这个标签：window.opener 就是那个学旅页面，问一声，它回 sj-ready；
+//   2. 否则（自己打开的教务页面，或者学旅页面已经关了）：新开一个学旅 /import 页，它打开后会一直回 sj-ready。
+// 第 2 种在没有 opener 时当场打开（点书签的同时，不会被拦截）；有 opener 但没人回应时，要同学在悬浮框里再点一下。
+function sjConnect(ORIGIN) {
+  return new Promise((resolve) => {
+    let popup = null;
+    let done = false;
+    const onMessage = (e) => {
+      if (done || e.origin !== ORIGIN || !e.data || e.data.type !== "sj-ready") return;
+      if (e.source !== window.opener && e.source !== popup) return;
+      done = true;
+      removeEventListener("message", onMessage);
+      resolve({ win: e.source, back: e.source === window.opener });
+    };
+    addEventListener("message", onMessage);
+    const openNew = () => {
+      popup = window.open(ORIGIN + "/import?from=jwxt", "study-journey-import");
+      if (!popup) sjTip("浏览器拦截了新窗口。请允许教务网站弹出窗口，再点一次书签。");
+      else sjTip("正在打开学旅…");
+    };
+    if (window.opener) {
+      try {
+        window.opener.postMessage({ type: "sj-hello" }, ORIGIN);
+      } catch (_) {
+        // opener 已经关了
+      }
+      setTimeout(() => {
+        if (!done && !popup) sjTip("没找到原来的学旅页面。", { label: "打开学旅", run: openNew });
+      }, 1500);
+    } else {
+      openNew();
+    }
+  });
+}
+
 function sjRun() {
   const ORIGIN = "__STUDY_JOURNEY_ORIGIN__";
   if (location.hostname !== "jwxt.zuel.edu.cn") {
-    alert("学旅：请先打开并登录教务系统（jwxt.zuel.edu.cn），再在教务页面上点这个书签。");
+    sjTip("这里还不是教务系统。请先登录教务系统（jwxt.zuel.edu.cn），进入教务页面后再点这个书签。");
     return;
   }
-  // 窗口要在点击的当下打开，否则会被浏览器当成弹窗拦截
-  const win = window.open(ORIGIN + "/import?from=jwxt", "study-journey-import");
-  if (!win) {
-    alert("学旅：浏览器拦截了新窗口。请允许教务网站弹出窗口，再点一次书签。");
+  if (document.querySelector("#loginForm, #userAccount")) {
+    sjTip("请先登录教务系统，登录后再点一次书签。");
     return;
   }
-  const tip = document.createElement("div");
-  tip.style.cssText = "position:fixed;z-index:2147483647;right:20px;bottom:20px;max-width:320px;padding:12px 16px;border-radius:8px;background:#1f2933;color:#fff;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)";
-  tip.textContent = "学旅：正在读取培养方案、成绩和课表…";
-  document.body.appendChild(tip);
-
-  let message = null;
-  let ready = false;
-  let sent = false;
-  const send = () => {
-    if (!message || !ready || sent) return;
-    sent = true;
-    win.postMessage(message, ORIGIN);
-    tip.textContent = message.type === "sj-jwxt" ? "学旅：已发送，请到学旅窗口确认导入。" : "学旅：" + message.message;
-    setTimeout(() => tip.remove(), 6000);
-  };
-  window.addEventListener("message", (e) => {
-    if (e.origin === ORIGIN && e.source === win && e.data && e.data.type === "sj-ready") {
-      ready = true;
-      send();
-    }
-  });
 
   const page = async (path, form) => {
     const r = await fetch("/jsxsd" + path, form
@@ -198,7 +241,10 @@ function sjRun() {
         return { semester, codes: courses.map((s) => s.code), courses };
       })
       .catch(() => null);
-  Promise.all([
+
+  // 读取和找学旅页面同时进行；两边都好了再发
+  sjTip("正在读取培养方案、成绩和课表…");
+  const reading = Promise.all([
     page("/pyfa/topyfamx"),
     page("/kscj/cjcx_list", "kksj=&kcxz=&kcmc=&xsfs=all"),
     page("/xxwcqk/xxwcqkOnkcxz.do?ndzydm=&jx0301zxjhid=&resource=gotoXxwcqkqr"),
@@ -206,12 +252,37 @@ function sjRun() {
     page("/grxx/xsxx"),
   ]).then(async ([program, grades, completion, timetable, student]) => {
     const year = sjYear(student);
-    tip.textContent = "学旅：正在读取之前每个学期的课表…";
+    sjTip("正在读取之前每个学期的课表…");
     const past = year ? await Promise.all(sjPastSemesters(timetable, year).map(pastTimetable)) : [];
-    message = { type: "sj-jwxt", payload: sjExtract({ program, grades, completion, timetable, student }, past.filter(Boolean)) };
-  }).catch((err) => {
-    message = { type: "sj-jwxt-error", message: err && err.message === "login"
-      ? "教务系统登录已过期，请重新登录教务系统后再点一次书签。"
-      : "读取教务数据失败，请稍后再试。（" + (err && err.message) + "）" };
-  }).finally(send);
+    return { type: "sj-jwxt", bv: 2, payload: sjExtract({ program, grades, completion, timetable, student }, past.filter(Boolean)) };
+  }).catch((err) => ({ type: "sj-jwxt-error", bv: 2, message: err && (err.message === "login" || err instanceof TypeError)
+    ? "教务系统还没登录或登录已过期。请登录教务系统后再点一次书签。"
+    : "读取教务数据失败，请稍后再试。（" + (err && err.message) + "）" }));
+
+  sjConnect(ORIGIN).then(({ win, back }) => {
+    win.postMessage({ type: "sj-start" }, ORIGIN);
+    return reading.then((message) => {
+      win.postMessage(message, ORIGIN);
+      if (message.type !== "sj-jwxt") {
+        sjTip(message.message);
+        return;
+      }
+      if (!back) {
+        sjTip("已交给学旅，请到学旅窗口确认导入。");
+        return;
+      }
+      // 这个教务标签是学旅打开的：关掉它，浏览器会回到原来的学旅标签（那边已经在显示导入预览）
+      sjTip("读取完成，正在回到学旅…");
+      setTimeout(() => {
+        try {
+          win.focus();
+        } catch (_) {
+          // 有的浏览器不让切换标签，不影响
+        }
+        window.close();
+        // 关不掉（比如同学自己在这个标签里又开过别的页面）时，留一句话
+        setTimeout(() => sjTip("已交给学旅。可以关掉这个页面，回到学旅确认导入。"), 300);
+      }, 600);
+    });
+  });
 }

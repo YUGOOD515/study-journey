@@ -59,6 +59,11 @@ export function num(value: unknown): number | null {
 }
 
 export const COURSE_CODE = /^[A-Z]\d{6,8}$/;
+
+/** 培养方案原文里没有课程号、只写了名称和学分的选修课（如素质教育选修的「课外素质教育」6 学分）在学旅里的课程号。
+ *  不像教务课程号，所以导入时不会和成绩、课表里的课对上，也不在开课表里。 */
+export const PLAN_ONLY_PREFIX = "P-";
+export const isPlanOnly = (course: { code: string }) => course.code.startsWith(PLAN_ONLY_PREFIX);
 const standardNames = {
   general_education: "通识教育",
   major_platform: "大类平台",
@@ -95,6 +100,8 @@ export interface PlanSummary {
   total: number | null;
   parts: { category: CategoryCode; name: string; required: number | null; elective: number | null }[];
   modules: { category: CategoryCode; module: RequirementModule }[];
+  /** 选修下面没有课程号、只有名称和学分的一行（不是「≥2」那种板块），当成一门课放进课程库 */
+  courses: { category: CategoryCode; name: string; credits: number }[];
 }
 
 function isPlanTable(value: unknown): value is string[][] {
@@ -135,8 +142,10 @@ export function readPlan(raw: unknown): PlanSummary | null {
   if (!parts.length) return null;
 
   const modules: PlanSummary["modules"] = [];
+  const courses: PlanSummary["courses"] = [];
   const seen = new Set<string>();
   let pending: RequirementModule[] = [];
+  let pendingCourses: { name: string; credits: number }[] = [];
   for (const row of raw.schedule) {
     const cells = row.map(cell => cell.trim()).filter(Boolean);
     const first = cells[0] ?? "";
@@ -150,8 +159,20 @@ export function readPlan(raw: unknown): PlanSummary | null {
           seen.add(key);
           modules.push({ category, module });
         }
+        for (const course of pendingCourses) {
+          if (!courses.some(c => c.name === course.name)) courses.push({ category, ...course });
+        }
       }
       pending = [];
+      pendingCourses = [];
+      continue;
+    }
+    // 没有课程号、也没有「≥」：第一个文字格是名称，后面第一个数字是学分（再往后是学时）
+    if (!cells.some(cell => COURSE_CODE.test(cell) || cell.startsWith("≥"))) {
+      const labels = cells.filter(cell => !/^(选修|必修)$/.test(cell.replace(/\s/g, "")));
+      const name = labels[0]?.replace(/\s/g, "") ?? "";
+      const credits = num(labels[1]);
+      if (name && num(name) === null && credits !== null && credits > 0) pendingCourses.push({ name, credits });
       continue;
     }
     let name = "";
@@ -165,7 +186,7 @@ export function readPlan(raw: unknown): PlanSummary | null {
       if (!/^(选修|必修)$/.test(cell.replace(/\s/g, "")) && !cell.includes("学分合计")) name = cell;
     }
   }
-  return { total, parts, modules };
+  return { total, parts, modules, courses };
 }
 
 export function buildProgram(
@@ -269,6 +290,16 @@ export function buildProgram(
           ? Math.max(0, credits - interdisciplinaryCredits) : credits;
         merged.set(key, { category, type, name: natureOf[type], credits: finalCredits, ...(modules.length ? { modules } : {}) });
       }
+    }
+    // 原文里只写了名称和学分的选修课（课外素质教育）：放进课程库，待安排，同学自己拖到学期里
+    for (const extra of plan.courses) {
+      if (!merged.has(`${extra.category}|elective`)) continue;
+      const code = PLAN_ONLY_PREFIX + extra.name;
+      if (courses[code]) continue;
+      courses[code] = {
+        code, name: extra.name, category: extra.category, nature: "选修", credits: extra.credits,
+        offeredTerm: null, subcategory: null, prerequisiteCode: null, creditCountTo: null, inProgram: true,
+      };
     }
   } else {
     issues.push({

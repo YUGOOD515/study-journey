@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { allowedTerms, stage, stageRange, termLabel, TERMS } from "../../domain/calendar";
 import { formatCredits } from "../../domain/format";
 import { COUNT_TO_INTERDISCIPLINARY } from "../../domain/plan";
+import { isPlanOnly } from "../../domain/program";
 import type { Calendar, Course, PlanItem, Status, Term } from "../../domain/types";
 import { semesterOf } from "../../app/offerings";
 import { buttonClass, Icon, iconButtonClass } from "../../ui/ui";
@@ -177,6 +178,9 @@ function Sections({ calendar, term, course, moduleVersion }: { calendar: Calenda
   const wanted = termLabel(calendar, term);
   const sections = semester?.sections.get(course.code) ?? [];
   const module = semester?.courses.get(course.code)?.module(moduleVersion) ?? null;
+  if (isPlanOnly(course)) {
+    return <p class="mt-6 border-t border-line pt-4 text-xs leading-[1.7] text-ink-2">培养方案只规定了这项的学分，没有课程号，不在选课系统里。排到哪个学期都可以，修完后把状态改成「已修读」。</p>;
+  }
   return (
     <section class="mt-6" aria-labelledby="sections-title">
       <div class="flex items-baseline justify-between gap-4 border-t border-line pt-4">

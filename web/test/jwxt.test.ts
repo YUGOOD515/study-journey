@@ -209,6 +209,17 @@ it("重新导入替换当前和过去的记录，保留未来记录、自选课�
   expect(result).toEqual(after);
 });
 
+it("重新导入保留同学自己排在过去学期的原文课（课外素质教育），方案里没有了就不留", () => {
+  const plan = buildImportPlan(payload(), options);
+  const extra: Course = { code: "P-课外素质教育", name: "课外素质教育", category: "quality_education", nature: "选修", credits: 6,
+    offeredTerm: null, subcategory: null, prerequisiteCode: null, creditCountTo: null, inProgram: true };
+  const withExtra = { ...plan, program: { ...plan.program, courses: { ...plan.program.courses, [extra.code]: extra } } };
+  const done = { term: 2, status: "已修读" as const, score: null };
+  const previous: PlanState = { ...applyImport(null, withExtra, today), records: { [extra.code]: done } };
+  expect(applyImport(previous, withExtra, today).records[extra.code]).toEqual(done);
+  expect(applyImport(previous, plan, today).records[extra.code]).toBeUndefined();
+});
+
 it("第一学期没有可估的过去学期，跳过仅在执行计划中认定的课", () => {
   const raw = payload();
   const plan = buildImportPlan(raw, { today: new Date(2024, 8, 1) });
