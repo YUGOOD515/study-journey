@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  Meeting, OfferedCourse, OfferingStore, Section, Semester, compress, courseFromOffering, memoryLoader, semesterLabel,
+  CourseIndex, Meeting, OfferedCourse, OfferingStore, Section, Semester, compress, courseFinder, courseFromOffering, memoryLoader, semesterLabel,
 } from "../src/domain/offerings";
 import { semesterFor } from "../src/domain/timetable";
 
@@ -146,4 +146,22 @@ describe("开课数据和来源选择", () => {
     expect(semesterFor(store, "2026-2027-1", "数金2401班")).toEqual([store.get(fall), true, "数金2301班"]);
     expect(semesterFor(store, "2024-2025-1", "数金2401班")).toEqual([null, false, "数金2401班"]);
   });
+});
+
+it("课程索引用课程号查课程，按方案版本转换并跳过零学分", () => {
+  const index = CourseIndex.fromJson({ schema_version: 1, courses: {
+    B0900190: { name: "操作系统", credits: 3, attribute: "必修",
+      modules: { "2024": "大类平台（经法管融通）", default: "专业基础" } },
+    B0000000: { name: "零学分课", credits: 0 },
+  } });
+  expect(index.size).toBe(2);
+  expect(index.get("B0900190")).toBeInstanceOf(OfferedCourse);
+  expect(index.get("B0900190")).toMatchObject({ credits: 3, hours: 0, department: null, attribute: "必修" });
+  expect(index.get("MISSING")).toBeNull();
+  const find = courseFinder(index, "2024");
+  expect(find("B0900190")).toEqual(courseFromOffering(index.get("B0900190")!, "2024"));
+  expect(find("B0900190")).toMatchObject({ credits: 3, nature: "经法管融通", category: "major_platform", inProgram: false });
+  expect(find("MISSING")).toBeNull();
+  expect(find("B0000000")).toBeNull();
+  expect(() => CourseIndex.fromJson({ schema_version: 2 })).toThrow("开课数据格式版本不支持：2");
 });

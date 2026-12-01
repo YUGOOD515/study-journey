@@ -3,7 +3,7 @@ import { compareItems } from "./order";
 import { isLocked } from "./plan";
 import { bucketLayers } from "./progress";
 import type { Progress } from "./progress";
-import type { Calendar, CategoryCode, PlanItem, Program, Term } from "./types";
+import type { Calendar, CategoryCode, FailedAttempt, PlanItem, Program, Term } from "./types";
 
 /** 已发布的开课表只需提供学期名和按课程号查询的能力。 */
 export interface OfferingsLike {
@@ -14,6 +14,7 @@ export interface OfferingsLike {
 export interface Card {
   item: PlanItem;
   warning: string | null;
+  attempt?: FailedAttempt;
 }
 
 export interface TermColumn {
@@ -58,12 +59,22 @@ export function buildTimeline(
     term, label: termLabel(calendar, term), stage: stage(term), cards: [],
     isCurrent: term === calendar.currentTerm, isPast: term < calendar.currentTerm, credits: 0,
   }));
-  for (const item of [...items].sort((a, b) => compareItems(a, b, program.categoryOrder))) {
+  const sorted = [...items].sort((a, b) => compareItems(a, b, program.categoryOrder));
+  for (const item of sorted) {
     if (item.term === null) continue;
     const column = columns[item.term - 1];
     if (!column) continue;
     column.cards.push({ item, warning: warningFor(item, terms, names, offerings) });
     if (item.status !== "未通过") column.credits += item.course.credits;
+  }
+  // 先放主要记录，再按相同的课程顺序放过去的挂科记录。
+  for (const item of sorted) {
+    for (const attempt of item.failed ?? []) {
+      columns[attempt.term - 1]?.cards.push({
+        item: { ...item, term: attempt.term, status: "未通过", score: attempt.score },
+        warning: null, attempt,
+      });
+    }
   }
   return columns;
 }
