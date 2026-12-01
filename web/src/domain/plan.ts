@@ -82,7 +82,9 @@ function findItem(state: PlanState, calendar: Calendar, code: string): PlanItem 
 }
 
 function withRecord(state: PlanState, code: string, { term, status, score }: ItemRecord): PlanState {
-  return { ...state, records: { ...state.records, [code]: { term, status, score } } };
+  const failed = term === null ? [] : state.records[code]?.failed?.filter(attempt => attempt.term < term) ?? [];
+  const record = failed.length ? { term, status, score, failed } : { term, status, score };
+  return { ...state, records: { ...state.records, [code]: record } };
 }
 
 export function moveCourse(state: PlanState, calendar: Calendar, code: string, term: Term | null): PlanState {

@@ -49,3 +49,15 @@ describe("备份文件", () => {
     expect(isPlanState({ ...state, removed: "x" })).toBe(false);
   });
 });
+
+it("带挂科记录和旧格式记录可以同时读回、从备份恢复", async () => {
+  const idb = new IDBFactory();
+  const withAttempts: PlanState = { ...state, records: { ...state.records,
+    B0200133: { term: 5, status: "正在修读", score: null, failed: [{ term: 2, score: null }] },
+  } };
+  await saveState(withAttempts, idb);
+  expect(await loadState(idb)).toEqual(withAttempts);
+  expect(parseBackup(backupJson(withAttempts))).toEqual(withAttempts);
+  expect(withAttempts.records.B0200193).toBeDefined();
+  expect(withAttempts.records.B0200193).not.toHaveProperty("failed");
+});
