@@ -142,6 +142,10 @@
 .hide-credits.hide-score .card-meta:not(:has([data-meta="extra"])) { display: none; }
 /* 编辑模式：只有这时卡片才能拖；学期列显示可放置的虚线边 */
 [data-editing="true"] .course-card[data-drag] { cursor: grab; }
+/* 不在编辑模式时，课程库里还没安排的课也能直接拖到学期列（本学期及以后） */
+#library .course-card[data-drag][data-term=""] { cursor: grab; }
+.is-dragging.is-quick-drag [data-column][data-past] .drop-area { background: transparent; }
+.is-quick-drag [data-column][data-past] { opacity: .45; }
 [data-editing="true"] [data-column] .drop-area { outline: 1px dashed var(--line); outline-offset: 4px; }
 [data-editing="false"] .when-editing, [data-editing="true"] .when-viewing { display: none !important; }
 /* 编辑模式：学期列里每张卡右上角的叉叉，点了移出（自选课直接删除，方案课回课程库）。
