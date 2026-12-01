@@ -97,7 +97,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
     const added = plan.unresolved.filter((u) => (credits[u.code] ?? 0) > 0);
     const count = (status: ImportedRecord["status"]) => countStatus(plan, status) + added.filter((u) => u.status === status).length;
     setFlash({
-      message: `已导入教务数据：已修读 ${count("已修读")} 门、未通过 ${count("未通过")} 门、正在修读 ${count("正在修读")} 门。以后学期的计划没有改动。`,
+      message: `已导入教务数据：已修读 ${count("已修读")} 门、正在修读 ${count("正在修读")} 门。以后学期的计划没有改动。`,
       undoImport: true,
     });
     navigate("/", true);
@@ -208,15 +208,14 @@ function Preview({ plan, onConfirm, onCancel }: {
     note: "note" in r ? r.note : null, attempt: false }));
   // 之前没通过的那几次也列在各自学期里（不计学分）
   const attempts: Row[] = records.flatMap((r) => r.failed.map((a) => ({
-    course: r.course, term: a.term, status: "未通过" as const, score: a.score, note: "后来重修", attempt: true,
+    course: r.course, term: a.term, status: "未通过" as const, score: a.score, note: null, attempt: true,
   })));
   const groups: [string, Row[], string][] = [
     ["已修读", rows.filter((r) => r.status === "已修读"), "text-ink"],
     ["正在修读", rows.filter((r) => r.status === "正在修读"), "text-ink"],
-    ["未通过", [...rows.filter((r) => r.status === "未通过"), ...attempts], "text-danger"],
   ];
   const byTerm = new Map<number, Row[]>();
-  for (const r of [...rows, ...attempts].sort((a, b) => a.term - b.term || Number(a.attempt) - Number(b.attempt) ||
+  for (const r of [...rows, ...attempts].sort((a, b) => a.term - b.term ||
     a.course.code.localeCompare(b.course.code))) {
     byTerm.set(r.term, [...(byTerm.get(r.term) ?? []), r]);
   }
@@ -247,12 +246,12 @@ function Preview({ plan, onConfirm, onCancel }: {
         </div>
       )}
 
-      <dl class="mt-5 grid grid-cols-3 gap-3">
+      <dl class="mt-5 grid grid-cols-2 gap-3">
         {groups.map(([label, rows, tone]) => (
           <div key={label} class="min-w-0 rounded-md bg-fill px-3 py-3 sm:px-4">
             <dt class="text-xs text-ink-2">{label}</dt>
             <dd class={`num mt-0.5 text-xl font-semibold ${tone}`}>{rows.length}<span class="ml-0.5 text-xs font-normal text-ink-2">门</span></dd>
-            <dd class="num whitespace-nowrap text-xs text-ink-2">{label === "未通过" ? "不计学分" : `${formatCredits(sum(rows))} 学分`}</dd>
+            <dd class="num whitespace-nowrap text-xs text-ink-2">{formatCredits(sum(rows))} 学分</dd>
           </div>
         ))}
       </dl>
@@ -268,15 +267,15 @@ function Preview({ plan, onConfirm, onCancel }: {
             <ul class="border-t border-line px-3 py-1">
               {list.map((r) => (
                 <li key={r.course.code + (r.attempt ? "-failed" : "")} class="flex items-baseline gap-3 py-1.5 text-sm">
-                  <span class={`min-w-0 flex-1 break-words${r.attempt ? " text-ink-2" : ""}`}>
+                  <span class="min-w-0 flex-1 break-words">
                     {r.course.name}
                     {!r.course.inProgram && <span class="ml-1.5 text-xs text-ink-2">自选 · {r.course.nature}</span>}
-                    {r.note && <span class={`ml-1.5 text-xs ${r.attempt ? "text-ink-2" : "text-gold"}`} title={r.note}>{r.note === NOTE_PENDING ? "成绩待确认" : r.note}</span>}
+                    {r.note && <span class="ml-1.5 text-xs text-gold" title={r.note}>{r.note === NOTE_PENDING ? "成绩待确认" : r.note}</span>}
                   </span>
                   <span class="num shrink-0 text-xs text-ink-2">{formatCredits(r.course.credits)} 学分</span>
-                  <span class={`num w-16 shrink-0 text-right text-xs ${r.status === "未通过" ? "font-medium text-danger" : "text-ink-2"}`}>
+                  <span class="num w-12 shrink-0 text-right text-xs text-ink-2">
                     {r.status === "正在修读" ? "在修"
-                      : r.status === "未通过" ? (r.score !== null ? `${scoreText(r.score)} 未通过` : "不合格")
+                      : r.status === "未通过" ? (r.score !== null ? scoreText(r.score) : "不合格")
                       : r.score !== null ? scoreText(r.score) : "已修"}
                   </span>
                 </li>

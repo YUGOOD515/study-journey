@@ -128,8 +128,8 @@
 @media (prefers-color-scheme: dark) {
   .course-card { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
 }
-/* 重修前没通过的那一次：只是一条记录，虚线、无底色、不能点 */
-.course-card.is-attempt, .course-card.is-attempt:hover { background: transparent; border-color: var(--line); cursor: default; }
+/* 重修前的那一次：外观和普通卡片一样，只是不能点、不能拖 */
+.course-card.is-attempt { cursor: default; }
 /* 卡片信息之间用「·」隔开。每项左边留 13px、点画在这段空白里，整行再往左挪 13px 并裁掉——
    于是每一行开头那项的点正好被裁掉，换行、隐藏学分后都不会出现行首的点。成绩靠右，不加点。 */
 .card-meta-row { margin-left: -13px; row-gap: 0; }

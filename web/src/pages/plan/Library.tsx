@@ -6,6 +6,7 @@ import { useMemo, useState } from "preact/hooks";
 import { formatCredits } from "../../domain/format";
 import type { Semester } from "../../domain/offerings";
 import { courseFromOffering } from "../../domain/offerings";
+import type { ModuleProgress } from "../../domain/progress";
 import type { LibrarySection } from "../../domain/timeline";
 import type { Course, PlanItem } from "../../domain/types";
 import { Icon } from "../../ui/ui";
@@ -96,6 +97,7 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
                       <span class={`num ${g.missing > 1e-9 ? "font-medium text-gold" : ""}`}>{g.missing > 1e-9 ? `还差 ${formatCredits(g.missing)}` : "已排够"}</span>
                     </div>
                   )}
+                  {g.modules && g.modules.length > 0 && !q && <ModuleList modules={g.modules} />}
                   {pendingCards.length > 0 ? (
                     <div class="grid gap-1.5">
                       {pendingCards.map((c) => <CourseCard key={c.item.course.code} item={c.item} warning={null} where="library" onOpen={onOpen} />)}
@@ -183,5 +185,25 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
         </div>
       </div>
     </aside>
+  );
+}
+
+/** 通识选修下面的板块：每类已经排了多少学分。学校目前各板块互相打通，所以只作参考，不算「还差」。 */
+function ModuleList({ modules }: { modules: ModuleProgress[] }) {
+  return (
+    <div class="mb-2 pl-[13px]">
+      <ul class="grid gap-x-3 gap-y-0.5 text-xs text-ink-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        {modules.map((m) => {
+          const counted = m.earned + m.inProgress + m.planned;
+          return (
+            <li key={m.name} class="flex min-w-0 items-baseline justify-between gap-2">
+              <span class="truncate" title={m.name}>{m.name}</span>
+              <span class={`num shrink-0 ${counted > 0 ? "text-ink" : ""}`}>{counted > 0 ? formatCredits(counted) : "—"}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="mt-1 text-[11px] text-ink-2">各板块目前互相打通，只看总学分。</p>
+    </div>
   );
 }
