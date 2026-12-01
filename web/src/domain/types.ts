@@ -70,11 +70,20 @@ export interface Calendar {
   currentTerm: Term;
 }
 
+/** 之前没通过的一次修读（后来重修了，或者就停在这一次）。只在时间线上显示，不计学分。 */
+export interface FailedAttempt {
+  term: Term;
+  /** 读不到分数时为 null（界面显示「不合格」） */
+  score: number | null;
+}
+
 export interface PlanItem {
   course: Course;
   term: Term | null;
   status: Status;
   score: number | null;
+  /** 这门课在 term 之前没通过的几次，按学期升序；没有就是 undefined 或空数组 */
+  failed?: FailedAttempt[];
 }
 
 /** 存储里每门课的学期、状态、成绩（覆盖培养方案的默认安排）。 */
@@ -82,6 +91,8 @@ export interface ItemRecord {
   term: Term | null;
   status: Status;
   score: number | null;
+  /** 之前没通过的几次（教务导入写入；移动课程时保留）。旧数据没有这一项。 */
+  failed?: FailedAttempt[];
 }
 
 export interface Profile {
