@@ -135,6 +135,39 @@ export class OfferedCourse {
   }
 }
 
+function readCourses(raw: unknown): ReadonlyMap<string, OfferedCourse> {
+  const courses = new Map<string, OfferedCourse>();
+  for (const [code, value] of Object.entries(record(raw))) {
+    const c = record(value);
+    const modules = record(c.modules ?? {});
+    courses.set(code, new OfferedCourse(
+      code, str(c.name ?? code), num(c.credits ?? 0), num(c.hours ?? 0), nullable(c.department),
+      nullable(c.category), nullable(c.attribute), Object.keys(modules).sort().map(k => [k, str(modules[k])]),
+    ));
+  }
+  return courses;
+}
+
+function offeringsData(raw: unknown): Record<string, unknown> {
+  const data = record(raw);
+  if (data.schema_version !== SCHEMA_VERSION) {
+    throw new Error(`开课数据格式版本不支持：${data.schema_version ?? "None"}`);
+  }
+  return data;
+}
+
+export class CourseIndex {
+  private constructor(private readonly courses: ReadonlyMap<string, OfferedCourse>) {}
+
+  static fromJson(raw: unknown): CourseIndex {
+    return new CourseIndex(readCourses(offeringsData(raw).courses));
+  }
+
+  get(code: string): OfferedCourse | null { return this.courses.get(code) ?? null; }
+
+  get size(): number { return this.courses.size; }
+}
+
 export class Semester {
   constructor(
     readonly id: string,
@@ -149,19 +182,8 @@ export class Semester {
   offers(code: string): boolean { return this.sections.has(code); }
 
   static fromJson(raw: unknown, version = "", updated = ""): Semester {
-    const data = record(raw);
-    if (data.schema_version !== SCHEMA_VERSION) {
-      throw new Error(`开课数据格式版本不支持：${data.schema_version ?? "None"}`);
-    }
-    const courses = new Map<string, OfferedCourse>();
-    for (const [code, value] of Object.entries(record(data.courses))) {
-      const c = record(value);
-      const modules = record(c.modules ?? {});
-      courses.set(code, new OfferedCourse(
-        code, str(c.name ?? code), num(c.credits ?? 0), num(c.hours ?? 0), nullable(c.department),
-        nullable(c.category), nullable(c.attribute), Object.keys(modules).sort().map(k => [k, str(modules[k])]),
-      ));
-    }
+    const data = offeringsData(raw);
+    const courses = readCourses(data.courses);
     const sections = new Map<string, Section[]>();
     for (const value of array(data.sections)) {
       const section = Section.fromJson(value);
@@ -261,5 +283,12 @@ export function courseFromOffering(offered: OfferedCourse, moduleVersion: string
   return {
     code: offered.code, name: offered.name, category, nature, credits: offered.credits || 0,
     offeredTerm: null, subcategory: module, prerequisiteCode: null, creditCountTo: null, inProgram: false,
+  };
+}
+
+export function courseFinder(index: CourseIndex, moduleVersion: string): (code: string) => Course | null {
+  return code => {
+    const offered = index.get(code);
+    return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion) : null;
   };
 }

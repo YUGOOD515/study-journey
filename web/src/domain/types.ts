@@ -44,12 +44,21 @@ export interface Course {
   inProgram: boolean;
 }
 
+/** 培养方案原文里选修下面的板块，如通识选修的「读懂中国与“五史”教育 ≥2」。 */
+export interface RequirementModule {
+  name: string;
+  /** 原文写的最低学分（≥2 → 2），没写为 null。目前学校各板块互相打通，只做展示、不强制；以后要强制时再用。 */
+  min: number | null;
+}
+
 export interface Requirement {
   category: CategoryCode;
   type: RequirementType;
   /** 显示名：必修 / 选修 / 经法管融通，或 other 分组的原名 */
   name: string;
   credits: number;
+  /** 原文列出的板块（只有选修可能有）；课程按 Course.subcategory 归到板块 */
+  modules?: RequirementModule[];
 }
 
 /** 一位同学自己的培养方案（导入时从教务执行计划生成）。 */
@@ -62,6 +71,8 @@ export interface Program {
   categoryOrder: CategoryCode[];
   requirements: Requirement[];
   courses: Record<string, Course>;
+  /** 培养方案原文的总学分（如 160）；没读到原文时没有这一项 */
+  totalCredits?: number;
 }
 
 export interface Calendar {
@@ -70,11 +81,20 @@ export interface Calendar {
   currentTerm: Term;
 }
 
+/** 之前没通过的一次修读（后来重修了，或者就停在这一次）。只在时间线上显示，不计学分。 */
+export interface FailedAttempt {
+  term: Term;
+  /** 读不到分数时为 null（界面显示「不合格」） */
+  score: number | null;
+}
+
 export interface PlanItem {
   course: Course;
   term: Term | null;
   status: Status;
   score: number | null;
+  /** 这门课在 term 之前没通过的几次，按学期升序；没有就是 undefined 或空数组 */
+  failed?: FailedAttempt[];
 }
 
 /** 存储里每门课的学期、状态、成绩（覆盖培养方案的默认安排）。 */
@@ -82,6 +102,8 @@ export interface ItemRecord {
   term: Term | null;
   status: Status;
   score: number | null;
+  /** 之前没通过的几次（教务导入写入；移动课程时保留）。旧数据没有这一项。 */
+  failed?: FailedAttempt[];
 }
 
 export interface Profile {

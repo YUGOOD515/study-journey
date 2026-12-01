@@ -135,3 +135,21 @@ it("教学班区分从未选过和清空，查询给出独立副本", () => {
   expect(sectionChoices(change(next, s => clearSections(s, 5)), 5)).toEqual({});
   expect(sectionChoices(change(state, s => chooseSections(s, 6, {})), 6)).toEqual({});
 });
+
+it("移动和编辑保留更早的挂科，删去同学期及以后项", () => {
+  const failed = [{ term: 1, score: 45 }, { term: 3, score: null }, { term: 4, score: 52 }];
+  const before: PlanState = { ...state, records: { ...state.records,
+    [micro.code]: { term: 5, status: "正在修读", score: null, failed },
+  } };
+  expect(itemsOf(before, cal).find(i => i.course.code === micro.code)?.failed).toEqual(failed);
+  const later = change(before, s => moveCourse(s, cal, micro.code, 6));
+  expect(later.records[micro.code]?.failed).toEqual(failed);
+  const earlier = change(later, s => moveCourse(s, cal, micro.code, 3));
+  expect(earlier.records[micro.code]?.failed).toEqual([{ term: 1, score: 45 }]);
+  const recorded = change(earlier, s => recordCourse(s, cal, micro.code, 3, "未通过", 55));
+  expect(recorded.records[micro.code]?.failed).toEqual([{ term: 1, score: 45 }]);
+  const first = change(recorded, s => moveCourse(s, cal, micro.code, 1));
+  expect(first.records[micro.code]).not.toHaveProperty("failed");
+  const pending = change(recorded, s => moveCourse(s, cal, micro.code, null));
+  expect(pending.records[micro.code]).not.toHaveProperty("failed");
+});

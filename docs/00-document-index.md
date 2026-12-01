@@ -4,12 +4,14 @@
 
 ## 推荐阅读顺序
 
-> 运行、部署、数据以 `docs/18-cloudflare-deployment.md` 为准。01–08 中关于 Express / 本地 SQLite 的描述属于迁移前的旧架构，仅作业务背景参考。
+> **2026-11-30 起**：线上跑的是本地优先版 `web/`，运行、部署、数据以 `README.md` 开头的「现在的状态」和 `docs/20-local-first.md` 为准；主干分支是 `gpt-branch`。
+> `docs/18`、`docs/19` 描述的是更早的 TypeScript 多用户版；01–08 中关于 Express / 本地 SQLite 的描述属于更早的旧架构，都只作业务背景参考。
 
 | 顺序 | 文档 | 用途 |
 |---:|---|---|
-| 1 | `README.md` | 快速理解项目主线和启动方式 |
-| 2 | `docs/18-cloudflare-deployment.md` | **Cloudflare 部署、多用户与账号体系（以此为准）** |
+| 1 | `README.md` | 现在的状态、线上地址、启动和部署方式 |
+| 2 | `docs/20-local-first.md` | **本地优先版的架构、部署（Cloudflare 正式站 + WorkBuddy 分享版）（以此为准）** |
+| — | `docs/18-cloudflare-deployment.md` | 旧版：TypeScript 多用户版的 Cloudflare 部署与账号体系 |
 | 3 | `docs/01-project-overview.md` | 理解项目目标、业务概念和边界 |
 | 4 | `docs/02-run-and-development.md` | 安装、启动、调试、常见问题 |
 | 5 | `docs/03-architecture.md` | 理解目录结构、数据流和整体架构 |
@@ -39,8 +41,8 @@
 
 | 任务 | 阅读文件 |
 |---|---|
-| 第一次启动项目 | `README.md`、`docs/18-cloudflare-deployment.md` |
-| 部署到 Cloudflare / 导入个人数据 | `docs/18-cloudflare-deployment.md` |
+| 第一次启动项目 | `README.md` |
+| 部署（Cloudflare 正式站 / WorkBuddy 分享版）、导入教务数据 | `docs/20-local-first.md` |
 | 查数据库表结构 | `d1/migrations/`、`docs/06-database-design.md` |
 | 修改后端接口 | `docs/04-backend-design.md`、`docs/08-api-reference.md` |
 | 修改前端页面 | `docs/05-frontend-design.md` |

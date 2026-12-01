@@ -128,6 +128,8 @@
 @media (prefers-color-scheme: dark) {
   .course-card { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
 }
+/* 重修前的那一次：外观和普通卡片一样，只是不能点、不能拖 */
+.course-card.is-attempt { cursor: default; }
 /* 卡片信息之间用「·」隔开。每项左边留 13px、点画在这段空白里，整行再往左挪 13px 并裁掉——
    于是每一行开头那项的点正好被裁掉，换行、隐藏学分后都不会出现行首的点。成绩靠右，不加点。 */
 .card-meta-row { margin-left: -13px; row-gap: 0; }
@@ -140,6 +142,10 @@
 .hide-credits.hide-score .card-meta:not(:has([data-meta="extra"])) { display: none; }
 /* 编辑模式：只有这时卡片才能拖；学期列显示可放置的虚线边 */
 [data-editing="true"] .course-card[data-drag] { cursor: grab; }
+/* 不在编辑模式时，课程库里还没安排的课也能直接拖到学期列（本学期及以后） */
+#library .course-card[data-drag][data-term=""] { cursor: grab; }
+.is-dragging.is-quick-drag [data-column][data-past] .drop-area { background: transparent; }
+.is-quick-drag [data-column][data-past] { opacity: .45; }
 [data-editing="true"] [data-column] .drop-area { outline: 1px dashed var(--line); outline-offset: 4px; }
 [data-editing="false"] .when-editing, [data-editing="true"] .when-viewing { display: none !important; }
 /* 编辑模式：学期列里每张卡右上角的叉叉，点了移出（自选课直接删除，方案课回课程库）。

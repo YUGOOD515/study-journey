@@ -25,8 +25,20 @@
 - 来源：`/jsxsd/pyfa/topyfamx` 的执行计划表（分组行「01通识教育必修（应修 32 / 已修 31）」+ 每门课：编号、名称、完成情况、课程性质、课程属性、学分、学时、开设学期）。
 - 分组名按关键词归到五大类（通识 / 大类平台 / 专业 / 素质 / 实践），类型按「必修 / 选修 / 限选 / 任选 / 经法管融通」判断；认不出的分组单独成一类，学分要求照教务的算。
 - 完整性检查用代码做（不用 AI）：没有分组、课程太少 → 不能导入；必修学分对不上、分组不认识、重复课程、没对上分组的课 → 预览里提醒。
+- **毕业要求以培养方案原文为准**（2026-12-01 定）：执行表只列有具体课程的分组，通识选修、素质教育选修这类不列课程的要求不在里面（实测 2024 级数字金融算出 139，官方 160）。同一页下方有原文，书签把「培养环节与学分安排」和「全程教学计划表」原样读出（`payload.program.plan`），`program.ts` 的 `readPlan` 解析。两边学分对不上时按原文算并提示；没读到原文时退回执行表并提示重新拖书签。
+- 通识选修在原文里分六个板块（各写「≥2」），但**学校目前各板块互相打通**：板块只在课程库里展示每类排了多少，不参与「还差多少」。以后学校要强制时，在 `progress.ts` 的板块统计处加上即可（`RequirementModule.min` 已经存着）。课程按开课库里 2024 版的所属模块归到板块。
 - 先修关系不在教务表里，用 `web/src/data/prerequisites.json`（课程本身的属性，跨专业通用；目前来自数字金融方案 Excel，之后可以补）。
 - 待确认：教务首页 `xsMainV.htmlx` 可能有更全的数据（学业进度等），需要登录后看实物再决定要不要也读。
+
+## 修读记录从哪来（2026-12-01 改）
+
+用真实账号实测发现：**本学期还没评教时，成绩页（`/kscj/cjcx_list`）和学业完成情况页都被拦截**，只返回一句 `alert('…评教未完成，不能查询…')`，HTTP 200，也没有登录表单。之前的规则只给「培养方案里写着已修」的课去课表里找学期，于是通选课、跨专业的课、挂科的课全丢了（实测 66 行课表里丢了 20 行）。现在：
+
+- 书签识别评教拦截（`payload.blocked`），预览最前面提示「评教后重新导入能补上成绩」。
+- **以前学期课表里出现过的课，记为那个学期已修读，计入已修学分**；成绩没确认的标「成绩待确认」。同一门课出现在好几个学期（跨学期的实践课）不算挂科。
+- **挂科显示在时间线上**：培养方案执行表写「不及格」或成绩页不及格的课，记为未通过；后来重修的，之前那次存在 `ItemRecord.failed` 里，在对应学期列显示一张虚线的「未通过」卡片。读得到分数显示分数，读不到显示「不合格」，都不计学分。
+- **学分按课程号查学旅自己的开课库**，不从教务网页上猜：`public/static/data/offerings/courses.json` 是全部学期开课表按课程号合并的索引（`cd web && npm run build:courses` 生成，开课数据更新后要重新跑）。培养方案里有的课仍以方案为准。开课库里也查不到的课（比如微专业 W 开头的课）列在预览里，让同学手填学分或者跳过。
+- `ewmck?id=…` 只是课表格子悬停时的二维码图片，id 是「通知单编号」，不用抓。
 
 ## 数据可靠性
 
@@ -40,14 +52,33 @@
 
 ## 部署（2026-11-30 起正式地址跑这个版本）
 
+### 正式站：Cloudflare（https://study-journey.ccpcudati.workers.dev）
+
 ```bash
-cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jsonc：纯静态资源 + SPA 回退
+cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jsonc：静态资源 + SPA 回退 + 问卷 Worker
 ```
 
-- Worker 名字仍是 `study-journey`，正式地址不变；不再有服务器代码，服务器上没有任何个人数据。
+- Worker 名字仍是 `study-journey`，正式地址不变。服务器代码只有 `web/worker/index.ts`，`run_worker_first` 只匹配 `/feedback`，其余请求直接走静态资源；服务器上没有同学的规划数据。
+- 2026-11-30 当前线上版本 `14814e78`（含问卷、经法管自选归属、书签逐学期读课表）。
 - 回滚到旧 Flask 版：`wrangler rollback ab3ce266-de46-485a-a1a7-489a29266a9c`（仓库根目录的 wrangler.jsonc 仍是 Flask 版配置）。
+
+### 分享版：WorkBuddy（https://study-journey-planner.app.workbuddy.host）
+
+2026-11-30 另外用 WorkBuddy 发布了一份，和正式站并存、互不影响（没有动 Cloudflare）。
+
+- 适配层在 `web/publish/`：`server.mjs` 只用 Node 内置模块，做静态托管、History 路由回退到 `index.html`、`POST /feedback`（校验和限流规则抄自 `web/src/feedback/survey.ts`，写到容器里的 `data/feedback.jsonl`，`mode` 记为 `workbuddy`）；`sync.mjs` 把 `web/dist` 复制到 `web/publish/site/`。
+- 发布参数：目录 `web/publish`，语言 node，启动命令 `node server.mjs`，端口 3000，域名前缀 `study-journey-planner`。
+- 更新：`cd web && npm run build && node publish/sync.mjs`，再在 WorkBuddy 里重新发布同一目录（链接不变）。**正式站更新后分享版不会自动跟上**，要手动再发一次。
+- 访问要带分享码（`?sharecode=…`，在 WorkBuddy 里看，不要写进这个公开仓库）。不带分享码直接打开会得到 403「链接不完整」；用分享链接打开过一次后浏览器会记住，书签跳回 `/import?from=jwxt` 时不带分享码也能打开（2026-11-30 实测）。如果这个 cookie 过期，书签导入会打不开，需要先重新点一次分享链接。
+
+注意：
+
+- **数据按网址隔离**：两个地址的 IndexedDB 互不相通，在正式站导入的规划在分享版看不到，反之亦然；书签里写死了生成它的那个网址，所以要在哪个站用，就在哪个站的导入页拖书签。可以用「下载备份 / 用备份文件恢复」在两站之间搬数据。
+- **问卷分两处存**：正式站在 D1，分享版在 WorkBuddy 容器的文件里（重新发布或容器重建时会不会保留，还没确认）。统计问卷时两边都要导出。
+- **问卷校验有两份**：`survey.ts` 改了题目或选项，`server.mjs` 也要同步改，否则分享版会把新选项判成 400。
 
 ## 还没做
 
 - ~~问卷：加一个很小的 JS Worker 只处理 `POST /feedback`（D1 `study-journey-feedback`），再加「反馈」入口。~~ 已完成（2026-11-30）：`web/worker/index.ts` + `web/src/feedback/`。
 - 旧 Flask 版下线前，已经用 cookie 导入过的同学：引导他们重新导入一次（cookie 里的数据没法自动搬进 IndexedDB 之外再保留）。
+- 分享版：确认 `data/feedback.jsonl` 在重新发布后是否保留；考虑让 `server.mjs` 直接复用 `survey.ts` 的校验（或把问卷转发到正式站的 `/feedback`），免得两份规则不一致。

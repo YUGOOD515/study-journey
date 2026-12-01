@@ -35,7 +35,7 @@ function sjSections(doc) {
     const h = rows[1] || [];
     rows.slice(2).forEach((r) => {
       const code = sjCol(h, r, ["课程编号", "课程号"]);
-      if (code) sections.push({ code, name: sjCol(h, r, ["课程名称"]), seq: sjCol(h, r, ["课序号"]) });
+      if (code) sections.push({ code, name: sjCol(h, r, ["课程名称"]), seq: sjCol(h, r, ["课序号"]), attr: sjCol(h, r, ["课程属性"]) });
     });
   });
   return sections;
@@ -47,8 +47,13 @@ function sjSemester(doc) {
   return sel ? sel.value : "";
 }
 
-// docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document
-// history: 之前每个学期的课表 [{semester, codes}]，用来确定成绩单上没有的课是哪个学期上的
+// 评教没完成时，教务系统的成绩页、学业完成情况页只返回一句 alert（HTTP 200，也没有登录表单），表格是空的
+function sjBlocked(html) {
+  return /alert\(\s*['"][^'"]*评教[^'"]*['"]\s*\)/.test(html);
+}
+
+// docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document（被评教拦截的带 sjBlocked 标记）
+// history: 之前每个学期的课表 [{semester, codes, courses}]，用来确定成绩单上没有的课是哪个学期上的
 function sjExtract(docs, history) {
   // 培养方案执行表：分组行「01通识教育必修 (应修 32 / 已修 31)」+ 每门课
   const groups = [];
@@ -65,6 +70,17 @@ function sjExtract(docs, history) {
     if (cells.length < 8) return;
     // 选课组, 课程编号, 课程名称, 完成情况, 课程性质, 课程属性, 学分, 8 个学时, 开设学期
     courses.push({ code: cells[1], name: cells[2], group, done: cells[3], nature: cells[4], attr: cells[5], credits: cells[6], term: cells[cells.length - 1] });
+  });
+
+  // 同一页下方的培养方案原文：「培养环节与学分安排」表（各类必修 / 选修学分、总学分）和「全程教学计划表」（通识选修的各个板块）。
+  // 上面的执行表只列有具体课程的分组，通识选修、素质教育选修这类要求只有原文里有。原样交出单元格，怎么读在 program.ts。
+  const plan = { summary: [], schedule: [] };
+  docs.program.querySelectorAll("table").forEach((t) => {
+    if (t.querySelector("table")) return;
+    const rows = sjRows(t);
+    const head = (rows[0] || []).join(" ");
+    if (head.includes("课程类别") && head.includes("类型")) plan.summary = rows;
+    else if (head.includes("课程号") && head.includes("先修条件")) plan.schedule.push(...rows.slice(1));
   });
 
   // 全部成绩：按表头取列。表格一般是 #dataList；找不到时找表头里同时有「课程编号」和「成绩」的表
@@ -104,8 +120,9 @@ function sjExtract(docs, history) {
     v: 1,
     student: { enrollment_year: Number.isFinite(year) ? year : null, major: info["专业"] || "", class: info["班级"] || "" },
     semester: sjSemester(docs.timetable),
-    program: { groups, courses },
+    program: { groups, courses, plan },
     grades, completion, sections, history,
+    blocked: ["grades", "completion"].filter((k) => docs[k].sjBlocked),
   };
 }
 
@@ -165,15 +182,21 @@ function sjRun() {
     const r = await fetch("/jsxsd" + path, form
       ? { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form }
       : { credentials: "include" });
-    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
     if (!r.ok || doc.querySelector("#loginForm, #userAccount")) throw new Error("login");
+    doc.sjBlocked = sjBlocked(html);
     return doc;
   };
   // 之前某个学期的课表：和课表页「查询」按钮提交的表单一样（全部周次、显示无课表课程）；
   // 返回页面选中的学期对不上就当没查到，单个学期失败不影响整体导入
   const pastTimetable = (semester) =>
     page("/xskb/xskb_list.do", "xnxq01id=" + encodeURIComponent(semester) + "&zc=&sfFD=1&wkbkc=1")
-      .then((doc) => sjSemester(doc) === semester ? { semester, codes: sjSections(doc).map((s) => s.code) } : null)
+      .then((doc) => {
+        if (sjSemester(doc) !== semester) return null;
+        const courses = sjSections(doc);
+        return { semester, codes: courses.map((s) => s.code), courses };
+      })
       .catch(() => null);
   Promise.all([
     page("/pyfa/topyfamx"),

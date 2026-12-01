@@ -86,3 +86,26 @@ it("同一组内先列待安排，再按课程排序；同号只保留最前的�
   expect(group.cards.map(c => c.item)).toEqual([pending, other]);
   expect(group.pending.map(c => c.item)).toEqual([pending]);
 });
+
+it("重修前那次的卡片和别的课按同样的顺序混排，且不计学分", () => {
+  const first = { ...investment, course: { ...investment.course, code: "A1000001" },
+    failed: [{ term: 1, score: null }, { term: 2, score: 49 }] };
+  const second = { ...investment, course: { ...investment.course, code: "A1000002" },
+    failed: [{ term: 2, score: 55 }] };
+  const regular: PlanItem = { ...investment, course: { ...investment.course, code: "A1000005" }, term: 2, status: "已修读", score: 82 };
+  const columns = buildTimeline([second, regular, first], cal, program);
+  expect(columns[0]).toMatchObject({ credits: 0, cards: [
+    { item: { term: 1, status: "未通过", score: null }, attempt: { term: 1, score: null }, warning: null },
+  ] });
+  expect(columns[1]?.cards.map(c => [c.item.course.code, c.item.status, c.item.score, c.attempt])).toEqual([
+    [first.course.code, "未通过", 49, { term: 2, score: 49 }],
+    [second.course.code, "未通过", 55, { term: 2, score: 55 }],
+    [regular.course.code, "已修读", 82, undefined],
+  ]);
+  expect(columns[1]?.credits).toBe(regular.course.credits);
+  expect(columns[5]?.cards.map(c => c.item)).toEqual([first, second]);
+  const cards = buildLibrary(computeProgress([second, regular, first], program), program)
+    .flatMap(section => section.groups.flatMap(group => group.cards));
+  expect(cards.map(c => c.item)).toEqual([first, second, regular]);
+  expect(cards.every(c => c.attempt === undefined)).toBe(true);
+});

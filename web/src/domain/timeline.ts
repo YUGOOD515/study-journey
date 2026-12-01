@@ -2,8 +2,8 @@ import { allowedTerms, stage, stageRange, termLabel, TERMS } from "./calendar";
 import { compareItems } from "./order";
 import { isLocked } from "./plan";
 import { bucketLayers } from "./progress";
-import type { Progress } from "./progress";
-import type { Calendar, CategoryCode, PlanItem, Program, Term } from "./types";
+import type { ModuleProgress, Progress } from "./progress";
+import type { Calendar, CategoryCode, FailedAttempt, PlanItem, Program, Term } from "./types";
 
 /** 已发布的开课表只需提供学期名和按课程号查询的能力。 */
 export interface OfferingsLike {
@@ -14,6 +14,7 @@ export interface OfferingsLike {
 export interface Card {
   item: PlanItem;
   warning: string | null;
+  attempt?: FailedAttempt;
 }
 
 export interface TermColumn {
@@ -58,12 +59,19 @@ export function buildTimeline(
     term, label: termLabel(calendar, term), stage: stage(term), cards: [],
     isCurrent: term === calendar.currentTerm, isPast: term < calendar.currentTerm, credits: 0,
   }));
-  for (const item of [...items].sort((a, b) => compareItems(a, b, program.categoryOrder))) {
-    if (item.term === null) continue;
-    const column = columns[item.term - 1];
+  // 重修前的那一次也是它那个学期的一张卡，和别的课按同样的顺序混排，不单独放到列尾（不刻意突出）
+  const cards: Card[] = items.flatMap(item => [
+    ...(item.term === null ? [] : [{ item, warning: warningFor(item, terms, names, offerings) }]),
+    ...(item.failed ?? []).map(attempt => ({
+      item: { ...item, term: attempt.term, status: "未通过" as const, score: attempt.score }, warning: null, attempt,
+    })),
+  ]);
+  cards.sort((a, b) => compareItems(a.item, b.item, program.categoryOrder));
+  for (const card of cards) {
+    const column = columns[card.item.term! - 1];
     if (!column) continue;
-    column.cards.push({ item, warning: warningFor(item, terms, names, offerings) });
-    if (item.status !== "未通过") column.credits += item.course.credits;
+    column.cards.push(card);
+    if (card.item.status !== "未通过") column.credits += card.item.course.credits;
   }
   return columns;
 }
@@ -76,6 +84,7 @@ export interface LibraryGroup {
   missing: number;
   cards: Card[];
   pending: Card[];
+  modules?: ModuleProgress[];
 }
 
 export interface LibrarySection {
@@ -103,6 +112,7 @@ export function buildLibrary(progress: Progress, program: Program): LibrarySecti
       return {
         category: cat.code, name: b.name, required: b.required, counted, missing: Math.max(b.required - counted, 0),
         cards, pending: cards.filter(c => c.item.term === null),
+        ...(b.modules && { modules: b.modules }),
       };
     });
     const counted = cat.earned + cat.inProgress + cat.planned;

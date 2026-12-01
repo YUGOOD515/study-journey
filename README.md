@@ -2,8 +2,41 @@
 
 学旅是面向中南财经政法大学本科生的四年选课规划工具：按培养方案把课程排进八个学期，自动计算毕业学分进度，并提醒开课学期和先修顺序。
 
-> **flask-rewrite 分支**：整个项目正在从 React + Hono（TypeScript）重写为 **Python Flask + Jinja + Tailwind CSS + 少量 JS**。
-> 新代码在 `src/`、`public/`、`assets/`、`tests/`；旧的 TypeScript 代码（`app/`、`d1/` 等）暂时保留作对照，迁移完成后删除。
+## 现在的状态（2026-11-30）
+
+- **主干是 `gpt-branch`**（GitHub 默认分支）；`main` 停在 2026-05 的 v0.4，已经不用了。新功能从 `gpt-branch` 开分支、用 PR 合回去（用 merge commit，不要 squash）。
+- **线上跑的是本地优先版 `web/`**：数据只存在同学自己浏览器的 IndexedDB 里，培养方案从同学自己的教务数据生成，服务器只收问卷。设计见 [docs/20-local-first.md](docs/20-local-first.md)。
+- 仓库里还并存两套旧代码：Flask 版（`src/`、`public/`、`assets/`、`tests/`、根目录 `wrangler.jsonc`，下面「Flask 版」各节）和更早的 TypeScript 多用户版（`app/`、`d1/`，文末「旧版说明」）。
+
+### 线上地址
+
+| 地址 | 部署方式 | 问卷存在哪 |
+|---|---|---|
+| https://study-journey.ccpcudati.workers.dev （正式） | Cloudflare Workers：`web/wrangler.jsonc`，静态资源 + `web/worker/index.ts` | D1 `study-journey-feedback`，`mode` = `local-first` |
+| https://study-journey-planner.app.workbuddy.host （分享版，要带分享码打开） | WorkBuddy 托管 Node：`web/publish/server.mjs` | WorkBuddy 容器里的 `data/feedback.jsonl`，`mode` = `workbuddy` |
+
+两个地址跑的是同一份 `web/` 构建，但浏览器数据按网址隔离：在一个地址导入的规划，另一个地址看不到；书签也要在各自的导入页分别拖。
+
+### 本地优先版：开发和部署
+
+```bash
+cd web
+npm install
+npm run dev          # http://localhost:5173
+npm test             # vitest
+npm run build        # tsc + vite build → web/dist
+
+# 正式站（Cloudflare）。wrangler 没全局安装时用 npx 缓存里的 wrangler.js
+node <wrangler.js> deploy
+# 分享版（WorkBuddy）：先 build，再同步到 web/publish/site，然后在 WorkBuddy 里重新发布 web/publish（链接不变）
+node publish/sync.mjs
+```
+
+---
+
+# Flask 版（`src/`，上一版）
+
+以下各节说明 Flask 版。界面和规则大部分已经移植进 `web/`，功能描述两版通用；代码位置、命令只适用于 Flask 版。
 
 ## 技术栈
 
@@ -120,7 +153,7 @@ git commit -m "data: 2026-2027-1 开课数据"
 - 页面底部「检查开课数据更新」，或 `uv run flask --app study_journey offerings update`：从 jsDelivr / GitHub 下载新数据到 `instance/offerings/`，下载后校验指纹
 - 自己导入学校的 Excel：`uv run --group importers flask --app study_journey offerings import <文件夹>`（默认写到 `instance/offerings/`）
 
-## Cloudflare 网页版部署
+## Cloudflare 网页版部署（Flask 版，已被 web/ 取代）
 
 ```bash
 uv run --group worker pywrangler dev                                             # 用 Cloudflare 本地运行时预览
@@ -137,6 +170,7 @@ Flask 的 `SECRET_KEY` 是 Worker 的 secret（`wrangler versions secret put SEC
 - 本地：存在 `instance/feedback.sqlite3`
 - Cloudflare（Flask 版）：`worker.py` 直接写 D1 `study-journey-feedback`（绑定名 `FEEDBACK_DB`，建表 SQL 是 `scripts/feedback.sql`）
 - Cloudflare（本地优先版，线上在跑的）：`web/worker/index.ts` 只处理 `POST /feedback`，写同一张 D1 表；题目和校验在 `web/src/feedback/survey.ts`（和 `models/feedback.py` 对齐，`mode` 列记为 `local-first`）
+- WorkBuddy 分享版：`web/publish/server.mjs` 自己校验一遍（规则抄自 `survey.ts`，改题目时两处都要改），追加写到容器里的 `data/feedback.jsonl`，不进 D1，要单独去 WorkBuddy 里取
 
 导出成 Excel 能直接打开的 CSV：
 
@@ -150,8 +184,13 @@ uv run flask --app study_journey feedback export --d1-json instance/feedback-d1.
 ## 目录
 
 ```text
+├─ web/                      # 本地优先版（线上在跑的），见 docs/20
+│  ├─ src/                   # Preact 界面、domain/ 领域逻辑、import/ 书签、feedback/ 问卷
+│  ├─ worker/index.ts        # Cloudflare 上唯一的服务器代码：POST /feedback
+│  ├─ wrangler.jsonc         # 正式站配置
+│  └─ publish/               # WorkBuddy 分享版：server.mjs + sync.mjs（site/ 是构建副本，不进 Git）
 ├─ pyproject.toml / uv.lock
-├─ wrangler.jsonc            # Cloudflare 网页版配置
+├─ wrangler.jsonc            # Flask 版的 Cloudflare 配置（回滚用）
 ├─ assets/app.css            # Tailwind 源文件与设计 tokens
 ├─ public/static/            # 生成的 CSS、JS、第三方库（Cloudflare 直接返回）
 │  └─ data/offerings/        # 各学期开课数据（公开，网页版和下载更新都用这里）
