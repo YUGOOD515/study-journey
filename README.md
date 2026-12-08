@@ -171,7 +171,7 @@ Flask 的 `SECRET_KEY` 是 Worker 的 secret（`wrangler versions secret put SEC
 - 本地：存在 `instance/feedback.sqlite3`
 - Cloudflare（Flask 版）：`worker.py` 直接写 D1 `study-journey-feedback`（绑定名 `FEEDBACK_DB`，建表 SQL 是 `scripts/feedback.sql`）
 - Cloudflare（本地优先版，线上在跑的）：`web/worker/index.ts` 只处理 `POST /feedback`，写同一张 D1 表；题目和校验在 `web/src/feedback/survey.ts`（和 `models/feedback.py` 对齐，`mode` 列记为 `local-first`）
-- WorkBuddy 分享版：`web/publish/server.mjs` 自己校验一遍（规则抄自 `survey.ts`，改题目时两处都要改），追加写到容器里的 `data/feedback.jsonl`，不进 D1，要单独去 WorkBuddy 里取
+- WorkBuddy 分享版：`web/publish/server.mjs` 自己校验一遍（规则抄自 `survey.ts`，改题目时两处都要改），追加写到容器里的 `data/feedback.jsonl`，不进 D1。读取用只读接口 `GET /feedback/export?key=<密钥>`（默认原样返回 jsonl，加 `&format=json` 返回数组；密钥在 `server.mjs` 里，可用环境变量 `FEEDBACK_EXPORT_KEY` 覆盖；密钥不对一律 404）。服务启动时会把已有数据复制一份到 `data/backup/`。
 
 导出成 Excel 能直接打开的 CSV：
 

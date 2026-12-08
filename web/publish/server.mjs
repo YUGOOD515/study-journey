@@ -2,9 +2,9 @@
 // 与 Cloudflare 正式站并存，互不影响。运行：node server.mjs（监听 $PORT，绑定 0.0.0.0）
 // 静态文件由 `node sync.mjs` 从 ../dist 同步到 ./site；问卷写到 ./data/feedback.jsonl。
 import { createServer } from "node:http";
-import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,6 +14,10 @@ const DATA_DIR = join(ROOT, "data");
 const DATA_FILE = join(DATA_DIR, "feedback.jsonl");
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
+
+// 只读导出：GET /feedback/export?key=...（默认原样返回 jsonl，&format=json 返回数组）。
+// 密钥可用环境变量 FEEDBACK_EXPORT_KEY 覆盖；没配或不对一律 404，不对外暴露这个接口的存在。
+const EXPORT_KEY = process.env.FEEDBACK_EXPORT_KEY || "MwHA-wwlT08i3lzPwO6ypcWrLOFE07Tp";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -175,6 +179,59 @@ async function handleFeedback(req, res) {
   }
 }
 
+// 启动时把已有的 feedback.jsonl 复制一份到 data/backup/，容器重建或误操作前至少留个底。
+async function backupOnBoot() {
+  try {
+    const info = await stat(DATA_FILE);
+    if (!info.isFile() || info.size === 0) return;
+    const dir = join(DATA_DIR, "backup");
+    await mkdir(dir, { recursive: true });
+    const name = `feedback-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`;
+    await copyFile(DATA_FILE, join(dir, name));
+    console.log(`feedback 备份：${name}（${info.size} 字节）`);
+  } catch {
+    /* 还没有数据文件 */
+  }
+}
+
+function exportKeyOk(provided) {
+  if (!EXPORT_KEY) return false;
+  const a = createHash("sha256").update(String(provided ?? "")).digest();
+  const b = createHash("sha256").update(EXPORT_KEY).digest();
+  return timingSafeEqual(a, b);
+}
+
+async function handleExport(req, res, url) {
+  if (req.method !== "GET" && req.method !== "HEAD") return fail(res, 405, "只接受 GET");
+  if (!exportKeyOk(url.searchParams.get("key"))) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("404 Not Found");
+    return;
+  }
+  let content = "";
+  try {
+    content = await readFile(DATA_FILE, "utf8");
+  } catch {
+    /* 还没有数据文件，按空导出 */
+  }
+  if (url.searchParams.get("format") === "json") {
+    const records = [];
+    for (const row of content.split("\n")) {
+      if (!row) continue;
+      try { records.push(JSON.parse(row)); } catch { /* 跳过坏行 */ }
+    }
+    return json(res, 200, { ok: true, count: records.length, records });
+  }
+  const body = Buffer.from(content, "utf8");
+  res.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Content-Length": body.length,
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+  });
+  res.end(req.method === "HEAD" ? undefined : body);
+}
+
 async function serveStatic(req, res, pathname) {
   let rel;
   try {
@@ -220,7 +277,12 @@ async function serveStatic(req, res, pathname) {
 }
 
 const server = createServer((req, res) => {
-  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const pathname = url.pathname;
+  if (pathname === "/feedback/export") {
+    handleExport(req, res, url);
+    return;
+  }
   if (pathname === "/feedback") {
     if (req.method !== "POST") return fail(res, 405, "只接受 POST");
     handleFeedback(req, res);
@@ -232,6 +294,8 @@ const server = createServer((req, res) => {
   serveStatic(req, res, pathname);
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`study-journey (workbuddy) listening on ${HOST}:${PORT}`);
+backupOnBoot().finally(() => {
+  server.listen(PORT, HOST, () => {
+    console.log(`study-journey (workbuddy) listening on ${HOST}:${PORT}`);
+  });
 });
