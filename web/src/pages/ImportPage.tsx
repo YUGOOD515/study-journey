@@ -14,7 +14,7 @@ import { applyImport, buildImportPlan, countStatus, NOTE_PENDING, type ImportPla
 import { withAiRecords } from "../domain/ai-import";
 import { courseFinder } from "../domain/offerings";
 import type { Course, Term } from "../domain/types";
-import { loadCourseIndex } from "../app/offerings";
+import { loadCourseIndex, publishedSemesters } from "../app/offerings";
 import prerequisites from "../data/prerequisites.json";
 import { bookmarkletHref, JWXT_LOGIN, JWXT_ORIGIN } from "../import/bookmarklet";
 import { navigate } from "../app/router";
@@ -38,10 +38,10 @@ const scoreText = (score: number) => formatCredits(Math.round(score * 10) / 10);
 
 /** 教务数据 → 导入预览。先拿课程索引（只下载一次），按同学的年级选开课表里的模块归属。 */
 async function planFrom(payload: unknown): Promise<ImportPlan> {
-  const index = await loadCourseIndex();
+  const [index, published] = await Promise.all([loadCourseIndex(), publishedSemesters()]);
   const year = (payload as { student?: { enrollment_year?: unknown } } | null)?.student?.enrollment_year;
   const findOffered = index && typeof year === "number" ? courseFinder(index, moduleVersion(year)) : undefined;
-  return buildImportPlan(payload, { prerequisites, findOffered });
+  return buildImportPlan(payload, { prerequisites, findOffered, isPublished: (semester) => published.has(semester) });
 }
 
 export function ImportPage({ welcome }: { welcome: boolean }) {
@@ -55,11 +55,17 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
   const href = useMemo(() => bookmarkletHref(location.origin), []);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // 只在开发环境：/import?dev-payload 用测试数据（test/golden/jwxt-payload.json）走一遍预览，生产构建里这段会被删掉
+  // 只在开发环境：/import?dev-payload 用测试数据（test/golden/jwxt-payload.json）走一遍预览，生产构建里这段会被删掉。
+  // /import?dev-payload=next 模拟下学期课表已经公布：课表页默认显示下学期，原来的课表变成之前学期里的一项
   useEffect(() => {
-    if (!import.meta.env.DEV || !new URLSearchParams(location.search).has("dev-payload")) return;
+    const dev = import.meta.env.DEV ? new URLSearchParams(location.search).get("dev-payload") : null;
+    if (dev === null) return;
     fetch("/test/golden/jwxt-payload.json")
       .then((r) => r.json())
+      .then((raw) => dev !== "next" ? raw : {
+        ...raw, semester: "2026-2027-2", sections: [{ code: "B0300490", name: "", seq: "2", attr: "必修" }],
+        history: [{ semester: raw.semester, codes: raw.sections.map((s: { code: string }) => s.code), courses: raw.sections }],
+      })
       .then(planFrom)
       .then((plan) => setPhase({ kind: "preview", plan }))
       .catch((err) => setPhase({ kind: "error", message: String(err) }));
@@ -114,11 +120,15 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
     await replace(applyImport(state, plan, new Date(), credits));
     const added = plan.unresolved.filter((u) => (credits[u.code] ?? 0) > 0);
     const count = (status: ImportedRecord["status"]) => countStatus(plan, status) + added.filter((u) => u.status === status).length;
+    const planned = plan.upcoming ? count("计划修读") : 0;
     setFlash({
-      message: `已导入教务数据：已修读 ${count("已修读")} 门、正在修读 ${count("正在修读")} 门。以后学期的计划没有改动。`,
+      message: `已导入教务数据：已修读 ${count("已修读")} 门、正在修读 ${count("正在修读")} 门` + (planned
+        ? `，${stage(plan.upcoming!.term)}课表里的 ${planned} 门排进了计划。你自己排在以后学期的其他课没有改动。`
+        : "。以后学期的计划没有改动。"),
       undoImport: true,
     });
     navigate("/", true);
+    scrollTo(0, 0); // 确认按钮在长长的预览底部，回到顶上才看得到「已导入……撤销导入」
   }
 
   async function restore(file: File) {
@@ -257,6 +267,8 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
     ["已修读", rows.filter((r) => r.status === "已修读"), "text-ink"],
     ["正在修读", rows.filter((r) => r.status === "正在修读"), "text-ink"],
   ];
+  const upcoming = rows.filter((r) => r.status === "计划修读");
+  if (plan.upcoming && upcoming.length) groups.push([`${stage(plan.upcoming.term)}计划`, upcoming, "text-ink"]);
   const byTerm = new Map<number, Row[]>();
   for (const r of [...rows, ...attempts].sort((a, b) => a.term - b.term ||
     a.course.code.localeCompare(b.course.code))) {
@@ -289,7 +301,7 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
         </div>
       )}
 
-      <dl class="mt-5 grid grid-cols-2 gap-3">
+      <dl class={`mt-5 grid gap-3 ${groups.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
         {groups.map(([label, rows, tone]) => (
           <div key={label} class="min-w-0 rounded-md bg-fill px-3 py-3 sm:px-4">
             <dt class="text-xs text-ink-2">{label}</dt>
@@ -317,7 +329,7 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
                   </span>
                   <span class="num shrink-0 text-xs text-ink-2">{formatCredits(r.course.credits)} 学分</span>
                   <span class="num w-12 shrink-0 text-right text-xs text-ink-2">
-                    {r.status === "正在修读" ? "在修"
+                    {r.status === "正在修读" ? "在修" : r.status === "计划修读" ? "计划"
                       : r.status === "未通过" ? (r.score !== null ? scoreText(r.score) : "不合格")
                       : r.score !== null ? scoreText(r.score) : "已修"}
                   </span>
@@ -336,7 +348,7 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
             {plan.unresolved.map((u) => (
               <li key={u.code} class="flex items-center gap-3 py-1.5 text-sm">
                 <span class="min-w-0 flex-1 break-words">{u.name}
-                  <span class="ml-1.5 text-xs text-ink-2">{stage(u.term)} · {u.status === "正在修读" ? "在修" : u.status}{u.attr ? ` · ${u.attr}` : ""}</span>
+                  <span class="ml-1.5 text-xs text-ink-2">{stage(u.term)} · {u.status === "正在修读" ? "在修" : u.status === "计划修读" ? "计划" : u.status}{u.attr ? ` · ${u.attr}` : ""}</span>
                 </span>
                 <label class="flex shrink-0 items-center gap-1.5 text-xs text-ink-2">
                   <input type="number" inputMode="decimal" min="0" max="30" step="0.25" placeholder="跳过"
@@ -361,7 +373,9 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
       )}
 
       <p class="mt-5 text-xs text-ink-2">
-        过去和本学期以教务系统为准：你在这些学期里排的、教务里没有的课会回到课程库；{Object.keys(plan.sections).length > 0 ? "本学期的教学班按教务课表选好；" : ""}以后学期的计划不动。导入后可以撤销。
+        过去和本学期以教务系统为准：你在这些学期里排的、教务里没有的课会回到课程库；{Object.keys(plan.sections).length > 0 ? "本学期的教学班按教务课表选好；" : ""}{plan.upcoming && upcoming.length > 0
+          ? `${stage(plan.upcoming.term)}的课表已经公布，里面的课会排进${stage(plan.upcoming.term)}的计划，你自己排在以后学期的其他课不动。`
+          : "以后学期的计划不动。"}导入后可以撤销。
       </p>
       <div class="mt-4 flex items-center justify-end gap-2">
         <button type="button" class={buttonClass("ghost")} onClick={onCancel}>取消</button>

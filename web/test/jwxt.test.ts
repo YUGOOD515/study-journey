@@ -119,7 +119,7 @@ it("本学期出分的课先记在修，学期在四年以外或在未来的记�
   const plan = buildImportPlan(raw, options);
   const current = plan.records.find(r => r.course.code === "B0301940")!;
   expect(current).toMatchObject({ term: 5, status: "正在修读", score: null });
-  expect(plan.warnings).toEqual(["教务系统的当前学期是大二下，学旅按大三上处理。",
+  expect(plan.warnings).toEqual(["教务系统的当前学期还是大二下，那张课表按大二下的课导入。大三上（本学期）的课表没读到，等教务系统切换学期后再导入一次。",
     `「${current.course.name}」本学期成绩已出，先记为正在修读，下学期会自动算进已修。`,
     "X9999998 的学期对不上，跳过了。", "X9999999 的学期对不上，跳过了。"]);
   expect(plan.records.some(r => r.course.code.startsWith("X"))).toBe(false);
@@ -428,4 +428,120 @@ it("课程资料依次使用培养方案、开课库和成绩页，缺的名称�
     { code: offered, name: "开课库课名", credits: 2 },
     { code: fallback, name: "课表课名", credits: 1, nature: "选修" },
   ]);
+});
+
+// ---------- 教务系统的当前学期和日期算出来的本学期不一致 ----------
+const NEXT = "B0300490";
+/** 12 月下旬：下学期课表已经公布，教务课表页默认显示下学期；本学期课表在 history 里（和真实书签的输出一致） */
+function nextTermPayload() {
+  const raw = payload();
+  const current = raw.sections;
+  return {
+    ...raw, semester: "2026-2027-2",
+    sections: [{ code: NEXT, name: "下学期的课", seq: "2", attr: "必修" }],
+    history: [{ semester: "2026-2027-1", codes: current.map(s => s.code), courses: current }],
+  };
+}
+
+it("下学期课表公布后，里面的课排进下学期的计划，不算在修；本学期的课照常在修", () => {
+  const plan = buildImportPlan(nextTermPayload(), options);
+  const byCode = Object.fromEntries(plan.records.map(r => [r.course.code, r]));
+  expect(plan.term).toBe(5);
+  expect(byCode[NEXT]).toMatchObject({ term: 6, status: "计划修读", score: null });
+  for (const code of ["B0300510", "B0390100", "B0200133"]) expect(byCode[code]).toMatchObject({ term: 5, status: "正在修读" });
+  expect(plan.sections).toEqual({ B0300510: "3", B0390100: "1", B0200133: "8" });
+});
+
+it("教务页面说「修读中」的课，只在下学期课表里出现时也不算本学期在修", () => {
+  const raw = nextTermPayload();
+  raw.completion.push({ code: NEXT, name: "", credits: "3", attr: "必修", score: "修读中" });
+  expect(buildImportPlan(raw, options).records.find(r => r.course.code === NEXT)).toMatchObject({ term: 6, status: "计划修读" });
+});
+
+it("评教拦截、下学期课表已公布时，本学期的课仍从每学期课表里读到", () => {
+  const raw = { ...nextTermPayload(), grades: [], completion: [], blocked: ["grades", "completion"] };
+  const plan = buildImportPlan(raw, options);
+  expect(plan.records.filter(r => r.term === 5).map(r => r.course.code).sort()).toEqual(["B0200133", "B0300510", "B0390100"]);
+  expect(plan.warnings.join("")).not.toContain("没读到大三上");
+});
+
+it("下学期课表公布了但没读到本学期课表时说明原因，旧书签提示重新拖", () => {
+  const raw = nextTermPayload();
+  expect(buildImportPlan({ ...raw, history: [] }, options).warnings[0])
+    .toBe("教务系统的当前学期已经是大三下，没读到大三上（本学期）的课表，在修的课可能不全。请重新点一次书签再导入。");
+  const { history: _history, ...old } = raw;
+  const plan = buildImportPlan(old, options);
+  expect(plan.warnings[0]).toContain("你的书签是旧版");
+  expect(plan.records.find(r => r.course.code === NEXT)).toMatchObject({ term: 6, status: "计划修读" });
+});
+
+it("下学期课表里的重修课带上之前没通过的几次；已修过或本学期在修的课保留原记录并提醒", () => {
+  const raw = nextTermPayload();
+  const [failed, passed, studyingNow] = ["B0901323", "B0200193", "B0300510"];
+  raw.grades = raw.grades.filter(g => g.code !== failed).concat({ ...raw.grades[0]!, code: failed, semester: "2025-2026-1", score: "47" });
+  raw.sections.push(...[failed, passed, studyingNow].map(code => ({ code, name: "", seq: "1", attr: "必修" })));
+  const plan = buildImportPlan(raw, options);
+  const byCode = Object.fromEntries(plan.records.map(r => [r.course.code, r]));
+  expect(byCode[failed]).toMatchObject({ term: 6, status: "计划修读", failed: [{ term: 3, score: 47 }] });
+  expect(byCode[passed]).toMatchObject({ term: 1, status: "已修读", score: 84 });
+  expect(byCode[studyingNow]).toMatchObject({ term: 5, status: "正在修读" });
+  const kept = plan.warnings.filter(w => w.includes("保留原来的记录"));
+  expect(kept).toHaveLength(1);
+  expect(kept[0]).toContain(`「${byCode[passed]!.course.name}」「${byCode[studyingNow]!.course.name}」`);
+});
+
+it("导入下学期课表：只往计划里加课，同学自己排的其他课不动；开课表发布了才选好教学班", () => {
+  const raw = nextTermPayload();
+  const manual = { term: 6, status: "计划修读" as const, score: null };
+  const base = applyImport(null, buildImportPlan(payload(), options), today);
+  const previous: PlanState = { ...base, records: { ...base.records, B0300404: manual, [NEXT]: { ...manual, term: 7 } },
+    sections: { ...base.sections, "6": { B0300404: "5" } } };
+
+  const unpublished = applyImport(previous, buildImportPlan(raw, options), today);
+  expect(unpublished.records.B0300404).toEqual(manual);
+  expect(unpublished.records[NEXT]).toEqual(manual);
+  expect(unpublished.sections["6"]).toEqual({ B0300404: "5" });
+
+  const published = applyImport(previous, buildImportPlan(raw, { ...options, isPublished: id => id === "2026-2027-2" }), today);
+  expect(published.sections["6"]).toEqual({ B0300404: "5", [NEXT]: "2" });
+  expect(published.sections["5"]).toEqual({ B0300510: "3", B0390100: "1", B0200133: "8" });
+  expect(undoImport(published)?.records).toEqual(previous.records);
+});
+
+it("之前误导成本学期在修的下学期课，重新导入一次就改正，学分从在修变成计划", () => {
+  const raw = nextTermPayload();
+  const plan = buildImportPlan(raw, options);
+  const base = applyImport(null, plan, today);
+  const wrong: PlanState = { ...base, records: { ...base.records, [NEXT]: { term: 5, status: "正在修读", score: null } } };
+  const fixed = applyImport(wrong, plan, today);
+  const totals = (s: PlanState) => computeProgress(itemsOf(s, plan.calendar), s.program);
+  const credits = plan.program.courses[NEXT]!.credits;
+  expect(fixed.records[NEXT]).toEqual({ term: 6, status: "计划修读", score: null });
+  expect(totals(wrong).inProgress - totals(fixed).inProgress).toBe(credits);
+  expect(totals(fixed).planned - totals(wrong).planned).toBe(credits);
+});
+
+it("下学期课表里查不到学分的课也列出来手填，填了排进下学期", () => {
+  const raw = nextTermPayload();
+  raw.sections = [{ code: "X1000009", name: "微专业课", seq: "4", attr: "任选" }];
+  const plan = buildImportPlan(raw, { ...options, isPublished: () => true });
+  expect(plan.unresolved).toContainEqual({ code: "X1000009", name: "微专业课", attr: "任选", term: 6, status: "计划修读", score: null, failed: [] });
+  const state = applyImport(null, plan, today, { X1000009: 2 });
+  expect(state.records.X1000009).toEqual({ term: 6, status: "计划修读", score: null });
+  expect(state.sections["6"]).toEqual({ X1000009: "4" });
+});
+
+it("新学期开始了、教务还停在上学期：那张课表算上学期已修，不算在修", () => {
+  const plan = buildImportPlan({ ...payload(), completion: [], grades: [] }, { ...options, today: new Date(2027, 1, 10) });
+  expect(plan.term).toBe(6);
+  expect(plan.records.find(r => r.course.code === "B0300510")).toMatchObject({ term: 5, status: "已修读", note: NOTE_PENDING });
+  expect(countStatus(plan, "正在修读")).toBe(0);
+  expect(plan.sections).toEqual({});
+  expect(plan.warnings[0]).toContain("教务系统的当前学期还是大三上");
+});
+
+it("延期毕业、教务学期超出四年：课表仍按大四下在修处理", () => {
+  const plan = buildImportPlan({ ...payload(), semester: "2028-2029-1" }, { ...options, today: new Date(2028, 9, 10) });
+  expect(plan.term).toBe(8);
+  expect(plan.records.find(r => r.course.code === "B0300510")).toMatchObject({ term: 8, status: "正在修读" });
 });

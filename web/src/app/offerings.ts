@@ -27,11 +27,19 @@ function fetchFile(name: string): Promise<void> {
   return p;
 }
 
+const ensureManifest = () => fetchFile("manifest.json").catch(() => {
+  files["manifest.json"] = '{"schema_version": 1, "semesters": []}';
+});
+
+/** 学旅有哪些学期（'2026-2027-1'）的开课表 */
+export async function publishedSemesters(): Promise<ReadonlySet<string>> {
+  await ensureManifest();
+  return new Set(offeringStore.entries().keys());
+}
+
 /** 确保这些学期（学期序号）要用的开课数据都已下载。拿不到的（没网、没发布）跳过，不报错。 */
 export async function ensureOfferings(calendar: Calendar, terms: Iterable<Term>): Promise<void> {
-  await fetchFile("manifest.json").catch(() => {
-    files["manifest.json"] = '{"schema_version": 1, "semesters": []}';
-  });
+  await ensureManifest();
   const wanted = new Set<string>();
   for (const t of terms) {
     const ref = offeringStore.referenceId(semesterId(calendar, t));

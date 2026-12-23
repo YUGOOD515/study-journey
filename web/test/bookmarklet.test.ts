@@ -179,3 +179,12 @@ describe("书签读完以后", () => {
     expect(env.tip()).toContain("请到学旅窗口确认导入");
   });
 });
+
+it("课表页默认显示下学期时，本学期的课表也在「之前每个学期」里读到（学旅靠它认出本学期在修的课）", () => {
+  const options = ["2027-2028-1", "2026-2027-2", "2026-2027-1", "2025-2026-2", "2023-2024-1", ""].map((value) => ({ value }));
+  const timetable = { querySelector: () => ({ value: "2026-2027-2" }), querySelectorAll: () => options };
+  const { sjPastSemesters } = new Function(`${source}\nreturn { sjPastSemesters };`)() as {
+    sjPastSemesters(doc: unknown, year: number): string[];
+  };
+  expect(sjPastSemesters(timetable, 2024)).toEqual(["2025-2026-2", "2026-2027-1"]);
+});
