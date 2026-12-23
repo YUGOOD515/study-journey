@@ -21,6 +21,7 @@ import { navigate } from "../app/router";
 import { useStore } from "../app/store";
 import { parseBackup } from "../storage/db";
 import { buttonClass, Icon } from "../ui/ui";
+import { TURNSTILE_SITEKEY } from "../app/ai";
 import { AiSupplement } from "./import/AiSupplement";
 
 type Phase =
@@ -389,7 +390,8 @@ function Preview({ plan, missing, onConfirm, onPlan, onCancel }: {
         </fieldset>
       )}
 
-      <AiSupplement plan={plan} onAdd={(records) => onPlan(withAiRecords(plan, records))} />
+      {/* 构建时没给 Turnstile 站点密钥 = 还没开通，不显示入口 */}
+      {TURNSTILE_SITEKEY && <AiSupplement plan={plan} onAdd={(records) => onPlan(withAiRecords(plan, records))} />}
 
       {(plan.warnings.length > 0 || warnings.length > 0) && (
         <ul class="mt-4 grid gap-1 rounded-md bg-gold/10 px-3 py-2 text-xs text-gold">
