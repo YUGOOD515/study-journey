@@ -1,4 +1,4 @@
-import { allowedTerms, calendarFor, stage, termOfSemester, TERMS } from "./calendar";
+import { allowedTerms, calendarFor, semesterId, stage, termOfSemester, TERMS } from "./calendar";
 import { buildProgram, COURSE_CODE, isPlanOnly, isRow, JwxtImportError, num, rows, text } from "./program";
 import type { ProgramIssue } from "./program";
 import type { Calendar, Course, FailedAttempt, PlanState, Profile, Program, Term } from "./types";
@@ -38,7 +38,7 @@ export interface ImportPlan {
   unresolved: UnresolvedCourse[];
   /** 课序号随手填后实际导入的在修课一起保存。 */
   unresolvedSections?: Record<string, string>;
-  /** 教务课表已经切到以后的学期（下学期课表公布了）：那是哪个学期、课表里选定的教学班。
+  /** 下学期课表已经公布（里面有课）：那是哪个学期、课表里选定的教学班。
    *  那学期的开课表学旅还没有时 sections 是空的：课表页会借往年同季的开课表，课序号对过去会是别的班。 */
   upcoming?: { term: Term; sections: Record<string, string> };
 }
@@ -52,7 +52,7 @@ export function scoreOf(value: unknown): [number | null, boolean] {
 
 type Row = Record<string, unknown>;
 type Result = Omit<ImportedRecord, "course">;
-type FindOffered = (code: string) => Course | null;
+type FindOffered = (code: string, semesterId?: string) => Course | null;
 
 /** 成绩页按课程号合并：成绩取最高分，通过记第一次通过的学期，否则记最后一次考试。 */
 function readGrades(grades: Row[], year: number, info: Map<string, Row>): Map<string, Result> {
@@ -123,9 +123,9 @@ function readHistory(raw: Row[], year: number, current: Term, info: Map<string, 
   return terms;
 }
 
-/** 每学期课表里某一学期的课；没读到那个学期返回 null。旧书签只有课程号，没有课序号。 */
+/** 每学期课表里某一学期的课；没读到那个学期或者还没有课时返回 null。旧书签只有课程号，没有课序号。 */
 function timetableOf(history: Row[], term: Term, year: number): Row[] | null {
-  const entry = history.find(e => termOfSemester(text(e.semester, 20), year) === term && Array.isArray(e.codes));
+  const entry = history.find(e => termOfSemester(text(e.semester, 20), year) === term && Array.isArray(e.codes) && e.codes.length);
   if (!entry) return null;
   return entry.courses === undefined ? (entry.codes as unknown[]).map(code => ({ code })) : rows(entry.courses);
 }
@@ -151,8 +151,8 @@ export function makeCustomCourse(code: string, name: string, attr: string, credi
   };
 }
 
-function customCourse(code: string, info?: Row, findOffered?: FindOffered): Course | null {
-  const offered = findOffered?.(code);
+function customCourse(code: string, semester: string, info?: Row, findOffered?: FindOffered): Course | null {
+  const offered = findOffered?.(code, semester);
   if (offered) return offered;
   const credits = num(info?.credits);
   if (!credits) return null;
@@ -191,7 +191,8 @@ export function buildImportPlan(raw: unknown, options: {
   const historyRows = Array.isArray(raw.history) ? rows(raw.history) : null;
   const schoolTerm = Math.min(Math.max(termOfSemester(semester, year) ?? current, 1), 8);
   const currentRows = schoolTerm === current ? sectionRows : timetableOf(historyRows ?? [], current, year);
-  const upcomingRows = schoolTerm > current ? sectionRows : [];
+  const upcomingTerm = schoolTerm > current ? schoolTerm : current + 1;
+  const upcomingRows = schoolTerm > current ? sectionRows : timetableOf(historyRows ?? [], upcomingTerm, year) ?? [];
   const earlierRows = schoolTerm < current ? sectionRows : [];
   const currentCodes = codesOf(currentRows ?? []);
   const otherCodes = codesOf([...upcomingRows, ...earlierRows]);
@@ -290,11 +291,11 @@ export function buildImportPlan(raw: unknown, options: {
     if (!COURSE_CODE.test(code)) continue;
     addCourseDetails(info, code, row);
     const previous = found.get(code);
-    if (!previous || previous.status === "未通过") found.set(code, studying("计划修读", schoolTerm, previous));
+    if (!previous || previous.status === "未通过") found.set(code, studying("计划修读", upcomingTerm, previous));
     else if (previous.status !== "计划修读") kept.push(program.courses[code]?.name ?? (text(row.name) || code));
   }
   if (kept.length) {
-    warnings.push(`${stage(schoolTerm)}课表里的「${[...new Set(kept)].join("」「")}」已经修过或正在修，保留原来的记录，没有再排进${stage(schoolTerm)}。`);
+    warnings.push(`${stage(upcomingTerm)}课表里的「${[...new Set(kept)].join("」「")}」已经修过或正在修，保留原来的记录，没有再排进${stage(upcomingTerm)}。`);
   }
   for (const [code, { passed, name }] of programResults) {
     if (!passed && !grades.has(code) && !history.has(code) && !currentCodes.has(code) && !upcomingCodes.has(code)) {
@@ -308,6 +309,17 @@ export function buildImportPlan(raw: unknown, options: {
     warnings.push(`有 ${estimated} 门课的学期是按培养方案估的。你的书签是旧版：回到导入页重新把「导入教务数据」拖到书签栏，再导入一次，就能按每学期的课表读到真实学期。`);
   }
 
+  // 课程号格式不认识的课说出来，不能悄悄丢掉
+  const strange = new Map<string, string>();
+  for (const row of [...courseRows, ...gradeRows, ...rows(raw.completion), ...sectionRows,
+    ...(historyRows ?? []).flatMap(e => e.courses === undefined ? [] : rows(e.courses))]) {
+    const code = text(row.code, 20);
+    if (/\d/.test(code) && !COURSE_CODE.test(code)) strange.set(code, text(row.name) || code);
+  }
+  if (strange.size) {
+    warnings.push(`有 ${strange.size} 门课的课程号学旅不认识，没有导入：「${[...strange.values()].join("」「")}」。请点顶栏「反馈」告诉我们。`);
+  }
+
   const records: ImportedRecord[] = [];
   const unresolved: UnresolvedCourse[] = [];
   for (const [code, result] of found) {
@@ -316,7 +328,7 @@ export function buildImportPlan(raw: unknown, options: {
       continue;
     }
     const details = info.get(code);
-    const course = program.courses[code] ?? customCourse(code, details, options.findOffered);
+    const course = program.courses[code] ?? customCourse(code, semesterId(calendar, result.term), details, options.findOffered);
     const { term, note, failed } = result;
     let { status, score } = result;
     if (term === current && status !== "正在修读") {
@@ -344,8 +356,8 @@ export function buildImportPlan(raw: unknown, options: {
     return picked;
   };
   const sections = sectionsIn(current, currentRows ?? []);
-  const upcoming = schoolTerm > current
-    ? { term: schoolTerm, sections: options.isPublished?.(semester) ? sectionsIn(schoolTerm, upcomingRows) : {} } : null;
+  const upcoming = upcomingRows.length
+    ? { term: upcomingTerm, sections: options.isPublished?.(semesterId(calendar, upcomingTerm)) ? sectionsIn(upcomingTerm, upcomingRows) : {} } : null;
   return {
     program, issues, calendar, term: current, student, records, sections, warnings, unresolved,
     ...(Object.keys(unresolvedSections).length ? { unresolvedSections } : {}),
@@ -357,8 +369,23 @@ export function countStatus(plan: ImportPlan, status: ImportedRecord["status"]):
   return plan.records.filter(r => r.status === status).length;
 }
 
-/** 过去和本学期用教务记录覆盖，以后学期保留手动规划（已经公布的下学期课表只往里加课、选班）；撤销只留最近一份。 */
-export function applyImport(prev: PlanState | null, plan: ImportPlan, now: Date, credits?: Record<string, number>): PlanState {
+/** 原来排在下学期、但公布的下学期课表里没有的课：可能退掉了，也可能是同学自己的打算，分不出来，在预览里问。
+ *  课外素质教育这类原文课教务里本来就没有，不问。 */
+export function missingFromUpcoming(prev: PlanState | null, plan: ImportPlan): Course[] {
+  if (!prev || !plan.upcoming) return [];
+  const inSchool = new Set([...plan.records.map(r => r.course.code), ...plan.unresolved.map(u => u.code)]);
+  return Object.entries(prev.records).flatMap(([code, record]) => {
+    if (record.term !== plan.upcoming!.term || inSchool.has(code) || isPlanOnly({ code })) return [];
+    const course = plan.program.courses[code] ?? prev.custom[code];
+    return course ? [course] : [];
+  });
+}
+
+/** 过去和本学期用教务记录覆盖，以后学期保留手动规划（已经公布的下学期课表只往里加课、选班）；撤销只留最近一份。
+ *  drop：同学在预览里确认要移出下学期的课（见 missingFromUpcoming），方案课回到待安排，自选课删掉。 */
+export function applyImport(
+  prev: PlanState | null, plan: ImportPlan, now: Date, credits?: Record<string, number>, drop: readonly string[] = [],
+): PlanState {
   const records: PlanState["records"] = {};
   const custom: PlanState["custom"] = {};
   let importBackup: PlanState["importBackup"] = null;
@@ -369,6 +396,11 @@ export function applyImport(prev: PlanState | null, plan: ImportPlan, now: Date,
       // 过去和本学期以教务为准；课外素质教育这类原文课教务里没有，同学自己排的学期和状态照旧保留
       const keepPast = isPlanOnly({ code }) && Object.hasOwn(plan.program.courses, code);
       if (record.term === null || (record.term <= plan.term && !keepPast)) continue;
+      if (drop.includes(code)) {
+        // 必修课没有记录时会按建议学期自动排回去，所以要明确记成待安排
+        if (Object.hasOwn(plan.program.courses, code)) records[code] = { term: null, status: "未修读", score: null };
+        continue;
+      }
       records[code] = record;
       const course = prev.custom[code];
       if (course) custom[code] = course;
@@ -392,8 +424,10 @@ export function applyImport(prev: PlanState | null, plan: ImportPlan, now: Date,
   }
   const sections = { ...prev?.sections };
   if (Object.keys(importedSections).length) sections[plan.term] = importedSections;
-  if (plan.upcoming && Object.keys(upcomingSections).length) {
-    sections[plan.upcoming.term] = { ...sections[plan.upcoming.term], ...upcomingSections };
+  if (plan.upcoming) {
+    const { term } = plan.upcoming;
+    const kept = Object.entries(sections[term] ?? {}).filter(([code]) => !drop.includes(code));
+    if (sections[term] || Object.keys(upcomingSections).length) sections[term] = { ...Object.fromEntries(kept), ...upcomingSections };
   }
   return {
     schema: 1, profile: { ...plan.student }, program: plan.program, records, custom, sections, removed: [],

@@ -292,7 +292,10 @@ describe("与 Python 生成的真实学期对照", () => {
   it("二百门自选课的全部分类字段", () => {
     const courses = object(expected.classifiedOfferings);
     expect(Object.keys(courses)).toHaveLength(200);
-    for (const [code, course] of Object.entries(courses)) {
+    for (const [code, value] of Object.entries(courses)) {
+      // Python 版没有把旧目录的「四史」改成培养方案里的「五史」
+      const course = { ...(value as Record<string, unknown>) };
+      if (typeof course.subcategory === "string") course.subcategory = course.subcategory.replace("四史", "五史");
       expect(courseFromOffering(realSemester.courses.get(code)!, "2024"), code).toEqual(course);
     }
   });

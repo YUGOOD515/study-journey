@@ -94,7 +94,9 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
                   {multi && (
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-2 pb-2 pl-[13px] text-xs text-ink-2">
                       <span class="font-medium text-ink">{g.name}{g.name === "经法管融通" && <span class="font-normal text-ink-2"> · 点经法管课设置学分归属</span>}</span>
-                      <span class={`num ${g.missing > 1e-9 ? "font-medium text-gold" : ""}`}>{g.missing > 1e-9 ? `还差 ${formatCredits(g.missing)}` : "已排够"}</span>
+                      <span class={`num ${g.missing > 1e-9 ? "font-medium text-gold" : ""}`}>
+                        {g.countsTo ? `${formatCredits(g.counted)} 学分，计入${g.countsTo}` : g.missing > 1e-9 ? `还差 ${formatCredits(g.missing)}` : "已排够"}
+                      </span>
                     </div>
                   )}
                   {g.modules && g.modules.length > 0 && !q && <ModuleList modules={g.modules} />}

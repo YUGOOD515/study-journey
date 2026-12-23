@@ -35,14 +35,20 @@ it("课程库各节各组的学分、缺口、待安排课程和完整排序与 
     const es = expected.library[i]!;
     expect([section.category, section.name]).toEqual([es.category, es.name]);
     for (const key of ["required", "counted", "missing"] as const) expect(section[key]).toBeCloseTo(es[key], 6);
-    expect(section.groups).toHaveLength(es.groups.length);
-    for (const [j, group] of section.groups.entries()) {
+    // 「跨专业」是网页版单独列出来的一组，合回它计入的那一组再和 Python 比
+    const own = section.groups.filter(g => !g.countsTo);
+    expect(own).toHaveLength(es.groups.length);
+    for (const [j, group] of own.entries()) {
       const eg = es.groups[j]!;
+      const cross = section.groups.find(g => g.countsTo === group.name);
       expect(group.name).toBe(eg.name);
       expect(group.category).toBe(es.category);
       for (const key of ["required", "counted", "missing"] as const) expect(group[key]).toBeCloseTo(eg[key], 6);
-      expect(group.cards.map(c => c.item.course.code)).toEqual(eg.cards);
-      expect(group.pending.map(c => c.item.course.code)).toEqual(eg.pending);
+      const isCross = (code: string) => cross?.cards.some(c => c.item.course.code === code) ?? false;
+      expect(group.cards.map(c => c.item.course.code)).toEqual(eg.cards.filter(c => !isCross(c)));
+      expect(cross?.cards.map(c => c.item.course.code) ?? []).toEqual(eg.cards.filter(isCross));
+      expect(group.pending.map(c => c.item.course.code)).toEqual(eg.pending.filter(c => !isCross(c)));
+      expect(cross?.cards.every(c => c.item.course.nature === "跨专业") ?? true).toBe(true);
       expect(group.cards.every(c => c.warning === null)).toBe(true);
     }
   }

@@ -1,8 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { applyImport, buildImportPlan, countStatus, JwxtImportError, NOTE_EXEMPT, NOTE_PENDING, scoreOf, undoImport } from "../src/domain/jwxt";
+import { applyImport, buildImportPlan, countStatus, JwxtImportError, missingFromUpcoming, NOTE_EXEMPT, NOTE_PENDING, scoreOf, undoImport } from "../src/domain/jwxt";
 import { CourseIndex, courseFinder } from "../src/domain/offerings";
 import { itemsOf } from "../src/domain/plan";
 import { computeProgress } from "../src/domain/progress";
+import { buildLibrary } from "../src/domain/timeline";
 import type { Course, PlanState } from "../src/domain/types";
 import prerequisites from "../src/data/prerequisites.json";
 import type rawPayload from "./golden/jwxt-payload.json";
@@ -544,4 +545,76 @@ it("延期毕业、教务学期超出四年：课表仍按大四下在修处理"
   const plan = buildImportPlan({ ...payload(), semester: "2028-2029-1" }, { ...options, today: new Date(2028, 9, 10) });
   expect(plan.term).toBe(8);
   expect(plan.records.find(r => r.course.code === "B0300510")).toMatchObject({ term: 8, status: "正在修读" });
+});
+
+it("教务还停在本学期、但下学期课表已经读到时，也排进计划；后面学期的课表是空的就不管", () => {
+  const next = nextTermPayload();
+  const raw = { ...payload(), history: [{ semester: "2026-2027-2", codes: next.sections.map(s => s.code), courses: next.sections }] };
+  const plan = buildImportPlan(raw, options);
+  expect(plan.records.find(r => r.course.code === NEXT)).toMatchObject({ term: 6, status: "计划修读" });
+  expect(plan.upcoming).toEqual({ term: 6, sections: {} });
+  expect(plan.warnings).toEqual([]);
+  expect(buildImportPlan({ ...raw, history: [{ semester: "2026-2027-2", codes: [], courses: [] }] }, options).upcoming).toBeUndefined();
+});
+
+it("新学期开始、教务还停在上学期，但已经读到本学期课表：照常在修", () => {
+  const raw = { ...payload(), completion: [], grades: [],
+    history: [{ semester: "2026-2027-2", codes: [NEXT], courses: [{ code: NEXT, name: "", seq: "2", attr: "必修" }] }] };
+  const plan = buildImportPlan(raw, { ...options, today: new Date(2027, 1, 10) });
+  expect(plan.records.find(r => r.course.code === NEXT)).toMatchObject({ term: 6, status: "正在修读" });
+  expect(plan.sections).toEqual({ [NEXT]: "2" });
+  expect(plan.warnings.join("")).not.toContain("没读到");
+});
+
+it("下学期计划里、教务课表没有的课列出来问；勾选的移出，没勾选的保留", () => {
+  const plan = buildImportPlan(nextTermPayload(), options);
+  const base = applyImport(null, plan, today);
+  const planned = { term: 6, status: "计划修读" as const, score: null };
+  const custom = { ...base.custom.B9999990!, code: "X1000001", name: "自选课" };
+  const previous: PlanState = { ...base,
+    records: { ...base.records, B0300404: planned, B0300510: { ...planned, term: 7 }, X1000001: planned, "P-课外素质教育": planned },
+    custom: { ...base.custom, X1000001: custom }, sections: { ...base.sections, "6": { B0300404: "1", X1000001: "3", [NEXT]: "2" } } };
+  expect(missingFromUpcoming(previous, plan).map(c => c.code).sort()).toEqual(["B0300404", "X1000001"]);
+  expect(missingFromUpcoming(null, plan)).toEqual([]);
+  expect(missingFromUpcoming(previous, buildImportPlan(payload(), options))).toEqual([]);
+
+  const kept = applyImport(previous, plan, today);
+  expect(kept.records.B0300404).toEqual(planned);
+  expect(kept.custom.X1000001).toEqual(custom);
+  const dropped = applyImport(previous, plan, today, {}, ["B0300404", "X1000001"]);
+  expect(itemsOf(dropped, plan.calendar).find(i => i.course.code === "B0300404")).toMatchObject({ term: null, status: "未修读" });
+  expect(dropped.records.X1000001).toBeUndefined();
+  expect(dropped.custom.X1000001).toBeUndefined();
+  expect(dropped.sections["6"]).toEqual({ [NEXT]: "2" });
+});
+
+it("外校开的通识课（LG、MD、DZ 开头）能认出来；真认不出的课程号会说出来", () => {
+  const raw = { ...payload(), history: [{ semester: "2024-2025-2", codes: ["LG1880040", "MD18800010"], courses: [
+    { code: "LG1880040", name: "校园侵权法学(GX)", attr: "通选" }, { code: "MD18800010", name: "影视中的服饰文化", attr: "通选" },
+    { code: "2024课程", name: "怪课", attr: "" }] }] };
+  const plan = buildImportPlan(raw, options);
+  expect(plan.unresolved.map(u => u.code)).toEqual(expect.arrayContaining(["LG1880040", "MD18800010"]));
+  expect(plan.warnings).toContain("有 1 门课的课程号学旅不认识，没有导入：「怪课」。请点顶栏「反馈」告诉我们。");
+});
+
+it("真实开课库：通识选修不漏课，跨专业单独一组，各行加起来等于总学分", () => {
+  const index = CourseIndex.fromJson(JSON.parse(readFileSync(new URL("../../public/static/data/offerings/courses.json", import.meta.url), "utf8")));
+  const plan = JSON.parse(readFileSync(new URL("./golden/program-plan.json", import.meta.url), "utf8"));
+  const base = payload();
+  const past = ["B0680050", "B0680290", "B0780040", "B1080120", "B1580390", "B1881170", "LG1880040"];
+  const now = ["B0580140", "B0601320", "B0600052"].map((code, i) => ({ code, name: "", seq: String(i + 1), attr: "" }));
+  const raw = { ...base, program: { ...base.program, plan, courses: base.program.courses.filter(c => ![...past, ...now.map(s => s.code)].includes(c.code)) },
+    grades: [], completion: [], sections: now, history: [{ semester: "2025-2026-1", codes: past }] };
+  const imported = buildImportPlan(raw, { ...options, findOffered: courseFinder(index, "2024") });
+  const state = applyImport(null, imported, today);
+  const section = buildLibrary(computeProgress(itemsOf(state, imported.calendar), state.program), state.program).find(s => s.category === "general_education")!;
+  const elective = section.groups.find(g => g.name === "选修")!;
+  const cross = section.groups.find(g => g.name === "跨专业")!;
+  const shown = (name: string) => { const m = elective.modules!.find(m => m.name.includes(name))!; return m.earned + m.inProgress + m.planned; };
+  expect(shown("科学思维")).toBe(5);
+  expect(elective.modules!.some(m => m.name === "其他")).toBe(false);
+  expect(elective.modules!.reduce((s, m) => s + m.earned + m.inProgress + m.planned, 0)).toBe(12.5);
+  expect(cross).toMatchObject({ counted: 4, countsTo: "选修", missing: 0 });
+  expect(cross.cards.map(c => c.item.course.name).sort()).toEqual(["中国农业与农村经济", "产业经济学"].sort());
+  expect(elective).toMatchObject({ required: 16, counted: 16, missing: 0 }); // 12.5 + 4 = 16.5，按要求的 16 截断
 });

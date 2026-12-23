@@ -2,6 +2,8 @@
 // 移植自 src/study_journey/controllers/jwxt_import.py 的 bookmarklet()。
 import source from "./bookmarklet.src.js?raw";
 
+/** 和 bookmarklet.src.js 里发出的 bv 一致；同学拖过的书签更旧时，导入后提醒重新拖 */
+export const BOOKMARK_VERSION = 3;
 export const JWXT_ORIGIN = "https://jwxt.zuel.edu.cn";
 export const JWXT_LOGIN = "https://jwxt.zuel.edu.cn/jsxsd/sso.jsp"; // 跳到学校统一身份认证
 

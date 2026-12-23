@@ -10,13 +10,13 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { moduleVersion, stage } from "../domain/calendar";
 import { formatCredits } from "../domain/format";
-import { applyImport, buildImportPlan, countStatus, NOTE_PENDING, type ImportPlan, type ImportedRecord, type UnresolvedCourse } from "../domain/jwxt";
+import { applyImport, buildImportPlan, countStatus, missingFromUpcoming, NOTE_PENDING, type ImportPlan, type ImportedRecord, type UnresolvedCourse } from "../domain/jwxt";
 import { withAiRecords } from "../domain/ai-import";
 import { courseFinder } from "../domain/offerings";
 import type { Course, Term } from "../domain/types";
 import { loadCourseIndex, publishedSemesters } from "../app/offerings";
 import prerequisites from "../data/prerequisites.json";
-import { bookmarkletHref, JWXT_LOGIN, JWXT_ORIGIN } from "../import/bookmarklet";
+import { BOOKMARK_VERSION, bookmarkletHref, JWXT_LOGIN, JWXT_ORIGIN } from "../import/bookmarklet";
 import { navigate } from "../app/router";
 import { useStore } from "../app/store";
 import { parseBackup } from "../storage/db";
@@ -49,7 +49,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
   // 书签新开的接收页（同学不是从学旅打开的教务页面，或者用的是旧书签）
   const fromJwxt = useMemo(() => new URLSearchParams(location.search).has("from") && Boolean(window.opener), []);
   const [phase, setPhase] = useState<Phase>(fromJwxt ? { kind: "reading" } : { kind: "idle" });
-  // 旧书签（没有 bv）导完会多开一个学旅页面，提醒同学重新拖一次
+  // 旧书签导完会多开一个学旅页面（没有 bv）、读不到还没切过去的下学期课表（bv 2），提醒同学重新拖一次
   const [oldBookmark, setOldBookmark] = useState(false);
   const [dragHint, setDragHint] = useState(false);
   const href = useMemo(() => bookmarkletHref(location.origin), []);
@@ -64,7 +64,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
       .then((r) => r.json())
       .then((raw) => dev !== "next" ? raw : {
         ...raw, semester: "2026-2027-2", sections: [{ code: "B0300490", name: "", seq: "2", attr: "必修" }],
-        history: [{ semester: raw.semester, codes: raw.sections.map((s: { code: string }) => s.code), courses: raw.sections }],
+        history: [{ semester: "2025-2026-2", codes: ["LG1880040", "B0600052", "B0601320"] }, { semester: raw.semester, codes: raw.sections.map((s: { code: string }) => s.code), courses: raw.sections }],
       })
       .then(planFrom)
       .then((plan) => setPhase({ kind: "preview", plan }))
@@ -84,7 +84,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
         setPhase({ kind: "reading" });
       } else if (data.type === "sj-jwxt") {
         received = true;
-        setOldBookmark(data.bv === undefined);
+        setOldBookmark(!(Number(data.bv) >= BOOKMARK_VERSION));
         planFrom(data.payload)
           .then((plan) => setPhase({ kind: "preview", plan }))
           .catch((err) => setPhase({ kind: "error", message: err instanceof Error ? err.message : "读取教务数据失败。" }));
@@ -116,14 +116,14 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
     };
   }, [fromJwxt]);
 
-  async function confirmImport(plan: ImportPlan, credits: Record<string, number>) {
-    await replace(applyImport(state, plan, new Date(), credits));
+  async function confirmImport(plan: ImportPlan, credits: Record<string, number>, drop: string[]) {
+    await replace(applyImport(state, plan, new Date(), credits, drop));
     const added = plan.unresolved.filter((u) => (credits[u.code] ?? 0) > 0);
     const count = (status: ImportedRecord["status"]) => countStatus(plan, status) + added.filter((u) => u.status === status).length;
     const planned = plan.upcoming ? count("计划修读") : 0;
     setFlash({
       message: `已导入教务数据：已修读 ${count("已修读")} 门、正在修读 ${count("正在修读")} 门` + (planned
-        ? `，${stage(plan.upcoming!.term)}课表里的 ${planned} 门排进了计划。你自己排在以后学期的其他课没有改动。`
+        ? `，${stage(plan.upcoming!.term)}课表里的 ${planned} 门排进了计划${drop.length ? `，移出了 ${drop.length} 门` : ""}。你自己排在以后学期的其他课没有改动。`
         : "。以后学期的计划没有改动。"),
       undoImport: true,
     });
@@ -172,10 +172,10 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
           {oldBookmark && (
             <p class="mt-8 flex gap-2 text-xs text-gold">
               <Icon name="info" size={14} class="mt-0.5 shrink-0" />
-              <span>书签有新版：在「重新导入」页把「导入教务数据」重新拖到书签栏，以后导完会自动回到原来的页面。</span>
+              <span>书签有新版：在「重新导入」页把「导入教务数据」重新拖到书签栏，下学期课表一公布就能读到。</span>
             </p>
           )}
-          <Preview plan={phase.plan} onConfirm={confirmImport} onPlan={(plan) => setPhase({ kind: "preview", plan })}
+          <Preview plan={phase.plan} missing={missingFromUpcoming(state, phase.plan)} onConfirm={confirmImport} onPlan={(plan) => setPhase({ kind: "preview", plan })}
             onCancel={() => { setPhase({ kind: "idle" }); navigate("/", true); }} />
         </>
       )}
@@ -240,8 +240,11 @@ function Step({ n, id, title, hint, children }: { n: number; id: string; title: 
 }
 
 /** 导入预览：先给同学看培养方案和会写进哪些课，确认后才保存。培养方案有 error 级问题时不能导入。 */
-function Preview({ plan, onConfirm, onPlan, onCancel }: {
-  plan: ImportPlan; onConfirm(plan: ImportPlan, credits: Record<string, number>): void;
+function Preview({ plan, missing, onConfirm, onPlan, onCancel }: {
+  plan: ImportPlan;
+  /** 原来排在下学期、教务的下学期课表里没有的课 */
+  missing: Course[];
+  onConfirm(plan: ImportPlan, credits: Record<string, number>, drop: string[]): void;
   /** AI 补录加了课以后的新预览 */
   onPlan(plan: ImportPlan): void;
   onCancel(): void;
@@ -249,6 +252,9 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
   const [busy, setBusy] = useState(false);
   // 查不到学分的课：同学手填的学分（文本框原样存，确认时再转数字；不填 = 跳过）
   const [typed, setTyped] = useState<Record<string, string>>({});
+  // 勾选了要移出下学期的课；默认都留着
+  const [dropped, setDropped] = useState<Record<string, boolean>>({});
+  const drop = missing.filter((c) => dropped[c.code]).map((c) => c.code);
   const credits: Record<string, number> = {};
   for (const u of plan.unresolved) {
     const n = Number(typed[u.code]);
@@ -362,6 +368,27 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
         </div>
       )}
 
+      {plan.upcoming && missing.length > 0 && (
+        <fieldset class="mt-4 rounded-md border border-line px-4 py-3">
+          <legend class="sr-only">{stage(plan.upcoming.term)}计划里教务没有的课</legend>
+          <p class="text-sm font-medium">有 {missing.length} 门课不在教务的{stage(plan.upcoming.term)}课表里</p>
+          <p class="mt-1 text-xs text-ink-2">你之前把它们排在了{stage(plan.upcoming.term)}。已经退掉的请勾选，导入时会移出{stage(plan.upcoming.term)}；不勾选就保留。</p>
+          <ul class="mt-2">
+            {missing.map((c) => (
+              <li key={c.code}>
+                <label class="flex cursor-pointer items-baseline gap-2 py-1.5 text-sm">
+                  <input type="checkbox" class="translate-y-0.5 accent-[var(--blue)]" checked={Boolean(dropped[c.code])}
+                    onChange={(e) => { const on = e.currentTarget.checked; setDropped((d) => ({ ...d, [c.code]: on })); }} />
+                  <span class="min-w-0 flex-1 break-words">{c.name}
+                    <span class="ml-1.5 text-xs text-ink-2">{c.inProgram ? "移出后回到课程库" : "自选课，移出后会删掉"}</span></span>
+                  <span class="num shrink-0 text-xs text-ink-2">{formatCredits(c.credits)} 学分</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+
       <AiSupplement plan={plan} onAdd={(records) => onPlan(withAiRecords(plan, records))} />
 
       {(plan.warnings.length > 0 || warnings.length > 0) && (
@@ -380,7 +407,7 @@ function Preview({ plan, onConfirm, onPlan, onCancel }: {
       <div class="mt-4 flex items-center justify-end gap-2">
         <button type="button" class={buttonClass("ghost")} onClick={onCancel}>取消</button>
         <button type="button" class={buttonClass("primary")} disabled={busy || errors.length > 0}
-          onClick={() => { setBusy(true); onConfirm(plan, credits); }}>
+          onClick={() => { setBusy(true); onConfirm(plan, credits, drop); }}>
           <Icon name="check" />确认导入
         </button>
       </div>

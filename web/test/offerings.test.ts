@@ -165,3 +165,22 @@ it("课程索引用课程号查课程，按方案版本转换并跳过零学分"
   expect(find("B0000000")).toBeNull();
   expect(() => CourseIndex.fromJson({ schema_version: 2 })).toThrow("开课数据格式版本不支持：2");
 });
+
+it("学分后来改过的课按修读的学期取；不给学期或那个学期没变过时用最新的", () => {
+  const find = courseFinder(CourseIndex.fromJson({ schema_version: 1, courses: {
+    B1580420: { name: "攀岩", credits: 1, category: "通识教育课程", past_credits: { "2024-2025-1": 2 } },
+  } }), "2024");
+  expect(find("B1580420", "2024-2025-1")?.credits).toBe(2);
+  expect(find("B1580420", "2025-2026-1")?.credits).toBe(1);
+  expect(find("B1580420")?.credits).toBe(1);
+});
+
+it("以前在通识目录、现在只当专业课开的课算跨专业；只在旧目录里出现过的通选课仍是通识", () => {
+  const modules = [["default", "家国情怀"]] as const;
+  expect(courseFromOffering(new OfferedCourse("A", "专业课", 2, 0, null, null, "选修", modules), "2024"))
+    .toMatchObject({ nature: "跨专业", subcategory: null });
+  expect(courseFromOffering(new OfferedCourse("B", "旧通选", 2, 0, null, null, null, modules), "2024"))
+    .toMatchObject({ nature: "选修", subcategory: "家国情怀" });
+  expect(courseFromOffering(new OfferedCourse("C", "旧名板块", 2, 0, null, "通识教育课程", "通选", [["default", "读懂中国与“四史”教育"]]), "2024").subcategory)
+    .toBe("读懂中国与“五史”教育");
+});

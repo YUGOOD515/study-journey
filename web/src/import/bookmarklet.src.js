@@ -1,6 +1,6 @@
 // 学旅「导入教务数据」书签脚本。
 // 同学自己登录教务系统（jwxt.zuel.edu.cn）后，在教务页面上点书签：脚本以同学自己的身份、只读地打开
-// 培养方案、成绩、学业完成情况、课表（本学期 + 之前每个学期）、学籍几页，把表格变成行，用 postMessage 交给学旅的导入页。
+// 培养方案、成绩、学业完成情况、课表（本学期 + 之前每个学期 + 下学期）、学籍几页，把表格变成行，用 postMessage 交给学旅的导入页。
 // 教务标签是从学旅「去教务系统登录」打开的，就直接交回原来的学旅标签，然后关掉教务标签；否则新开一个学旅导入页（见 sjConnect）。
 // 消息：书签发 sj-hello / sj-start / sj-jwxt / sj-jwxt-error，学旅回 sj-ready；bv 是书签版本（旧书签没有）。
 // 学旅拿不到账号、密码或 cookie；这里也不做任何业务判断（都在 web/src/domain/jwxt.ts 和 program.ts）。
@@ -55,7 +55,7 @@ function sjBlocked(html) {
 }
 
 // docs: {program, grades, completion, timetable, student}，每个都是解析好的 Document（被评教拦截的带 sjBlocked 标记）
-// history: 之前每个学期的课表 [{semester, codes, courses}]，用来确定成绩单上没有的课是哪个学期上的
+// history: 其他学期（之前每个学期和下学期）的课表 [{semester, codes, courses}]，用来确定成绩单上没有的课是哪个学期上的
 function sjExtract(docs, history) {
   // 培养方案执行表：分组行「01通识教育必修 (应修 32 / 已修 31)」+ 每门课
   const groups = [];
@@ -138,12 +138,14 @@ function sjYear(studentDoc) {
   return Number.isFinite(year) ? year : null;
 }
 
-// 入学以后、本学期之前的学期，取自课表页的学期下拉框（2024-2025-1 这样的值）
-function sjPastSemesters(timetable, year) {
+// 除了课表页默认显示的学期，还要读哪些学期：入学以后、默认学期之前的每个学期，再加后面一个学期（下学期课表可能已经公布，
+// 但教务还没切过去）。取自课表页的学期下拉框（2024-2025-1 这样的值）
+function sjOtherSemesters(timetable, year) {
   const current = sjSemester(timetable);
-  return Array.from(timetable.querySelectorAll("#xnxq01id option"), (o) => o.value)
-    .filter((v, i, all) => /^\d{4}-\d{4}-[12]$/.test(v) && all.indexOf(v) === i && +v.slice(0, 4) >= year && v < current)
+  const all = Array.from(timetable.querySelectorAll("#xnxq01id option"), (o) => o.value)
+    .filter((v, i, list) => /^\d{4}-\d{4}-[12]$/.test(v) && list.indexOf(v) === i && +v.slice(0, 4) >= year)
     .sort();
+  return all.filter((v) => v < current).concat(all.filter((v) => v > current).slice(0, 1));
 }
 
 // 教务页面右下角的悬浮框。action: {label, run} 时带一个按钮（比如「打开学旅」，需要同学再点一下，浏览器才不会拦截新窗口）
@@ -231,9 +233,9 @@ function sjRun() {
     doc.sjBlocked = sjBlocked(html);
     return doc;
   };
-  // 之前某个学期的课表：和课表页「查询」按钮提交的表单一样（全部周次、显示无课表课程）；
+  // 某个学期的课表：和课表页「查询」按钮提交的表单一样（全部周次、显示无课表课程）；
   // 返回页面选中的学期对不上就当没查到，单个学期失败不影响整体导入
-  const pastTimetable = (semester) =>
+  const timetableOf = (semester) =>
     page("/xskb/xskb_list.do", "xnxq01id=" + encodeURIComponent(semester) + "&zc=&sfFD=1&wkbkc=1")
       .then((doc) => {
         if (sjSemester(doc) !== semester) return null;
@@ -252,10 +254,10 @@ function sjRun() {
     page("/grxx/xsxx"),
   ]).then(async ([program, grades, completion, timetable, student]) => {
     const year = sjYear(student);
-    sjTip("正在读取之前每个学期的课表…");
-    const past = year ? await Promise.all(sjPastSemesters(timetable, year).map(pastTimetable)) : [];
-    return { type: "sj-jwxt", bv: 2, payload: sjExtract({ program, grades, completion, timetable, student }, past.filter(Boolean)) };
-  }).catch((err) => ({ type: "sj-jwxt-error", bv: 2, message: err && (err.message === "login" || err instanceof TypeError)
+    sjTip("正在读取其他学期的课表…");
+    const others = year ? await Promise.all(sjOtherSemesters(timetable, year).map(timetableOf)) : [];
+    return { type: "sj-jwxt", bv: 3, payload: sjExtract({ program, grades, completion, timetable, student }, others.filter(Boolean)) };
+  }).catch((err) => ({ type: "sj-jwxt-error", bv: 3, message: err && (err.message === "login" || err instanceof TypeError)
     ? "教务系统还没登录或登录已过期。请登录教务系统后再点一次书签。"
     : "读取教务数据失败，请稍后再试。（" + (err && err.message) + "）" }));
 

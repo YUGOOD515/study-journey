@@ -2,7 +2,7 @@
 // 同学在预览里勾选、补学期或学分后，并进这次导入（和书签读到的课一起确认、一起撤销）。
 // AI 只负责「读」：学分优先按培养方案和学旅的开课库，都查不到才用 AI 从同学内容里读到的学分（同学可以改）。
 // parseAiCourses 和几个上限 Worker 也用，保证两边对 AI 输出的清洗一致。
-import { TERMS } from "./calendar";
+import { semesterId, TERMS } from "./calendar";
 import { makeCustomCourse, scoreOf, type ImportedRecord, type ImportPlan } from "./jwxt";
 import { courseNameKey } from "./offerings";
 import { COURSE_CODE, text } from "./program";
@@ -91,7 +91,7 @@ export interface AiDraft {
 }
 
 export interface Finders {
-  byCode?: (code: string) => Course | null;
+  byCode?: (code: string, semesterId?: string) => Course | null;
   byName?: (name: string) => Course | null;
 }
 
@@ -107,7 +107,10 @@ export function draftsFrom(courses: AiCourse[], plan: ImportPlan, finders: Finde
   const drafts: AiDraft[] = [];
   for (const c of courses) {
     let matched: Course | null = null;
-    if (c.code) matched = plan.program.courses[c.code] ?? finders.byCode?.(c.code) ?? null;
+    const term = termOfAiSemester(c.semester, plan.student.enrollmentYear);
+    if (c.code) {
+      matched = plan.program.courses[c.code] ?? finders.byCode?.(c.code, term === null ? undefined : semesterId(plan.calendar, term)) ?? null;
+    }
     if (!matched) {
       const sameName = programByName.get(courseNameKey(c.name)) ?? [];
       matched = sameName.length === 1 ? sameName[0]! : c.code ? null : finders.byName?.(c.name) ?? null;
@@ -117,7 +120,7 @@ export function draftsFrom(courses: AiCourse[], plan: ImportPlan, finders: Finde
     seen.add(code);
     drafts.push({
       code, name: matched?.name ?? c.name, matched, aiCredits: c.credits,
-      term: termOfAiSemester(c.semester, plan.student.enrollmentYear), score: c.score, existing: imported.has(code),
+      term, score: c.score, existing: imported.has(code),
     });
   }
   return drafts;

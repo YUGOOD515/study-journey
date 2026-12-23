@@ -127,11 +127,19 @@ export class OfferedCourse {
     readonly category: string | null = null,
     readonly attribute: string | null = null,
     readonly modules: readonly (readonly [string, string])[] = [],
+    /** 学分和现在不一样的那些学期：{ '2024-2025-1': 2 }（只有课程索引里有） */
+    readonly pastCredits: Readonly<Record<string, number>> = {},
   ) {}
 
   module(version: string): string | null {
     const modules = new Map(this.modules);
-    return modules.get(version) || (modules.get("default") ?? null);
+    const name = modules.get(version) || (modules.get("default") ?? null);
+    // 2024-2025-1 的目录用的是改名前的叫法，培养方案原文写「五史」
+    return name && name.replace("“四史”", "“五史”");
+  }
+
+  creditsIn(semester?: string): number {
+    return (semester !== undefined && this.pastCredits[semester]) || this.credits;
   }
 }
 
@@ -143,6 +151,7 @@ function readCourses(raw: unknown): ReadonlyMap<string, OfferedCourse> {
     courses.set(code, new OfferedCourse(
       code, str(c.name ?? code), num(c.credits ?? 0), num(c.hours ?? 0), nullable(c.department),
       nullable(c.category), nullable(c.attribute), Object.keys(modules).sort().map(k => [k, str(modules[k])]),
+      Object.fromEntries(Object.entries(record(c.past_credits ?? {})).map(([k, v]) => [k, num(v)])),
     ));
   }
   return courses;
@@ -291,8 +300,11 @@ export class OfferingStore {
 }
 
 /** 按培养方案版本，把开课表里的课程归入相应的自选课类别。 */
-export function courseFromOffering(offered: OfferedCourse, moduleVersion: string): Course {
-  const module = offered.module(moduleVersion);
+export function courseFromOffering(offered: OfferedCourse, moduleVersion: string, semesterId?: string): Course {
+  // 以前在通识目录里、现在只作为某个专业的专业课开（分类是空的，属性是选修 / 必修）：旧的所属模块不算数
+  const majorOnly = offered.category === null && offered.attribute !== null && offered.attribute !== "通选";
+  const listed = offered.module(moduleVersion);
+  const module = majorOnly && !listed?.includes("经法管融通") ? null : listed;
   let category: CategoryCode = "general_education";
   let nature: Nature = "选修";
   if (module?.includes("经法管融通")) {
@@ -304,15 +316,16 @@ export function courseFromOffering(offered: OfferedCourse, moduleVersion: string
     nature = "跨专业";
   }
   return {
-    code: offered.code, name: offered.name, category, nature, credits: offered.credits || 0,
+    code: offered.code, name: offered.name, category, nature, credits: offered.creditsIn(semesterId) || 0,
     offeredTerm: null, subcategory: module, prerequisiteCode: null, creditCountTo: null, inProgram: false,
   };
 }
 
-export function courseFinder(index: CourseIndex, moduleVersion: string): (code: string) => Course | null {
-  return code => {
+/** 按课程号查课；给了学期（'2024-2025-1'）就用那个学期的学分，少数课的学分后来改过。 */
+export function courseFinder(index: CourseIndex, moduleVersion: string): (code: string, semesterId?: string) => Course | null {
+  return (code, semesterId) => {
     const offered = index.get(code);
-    return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion) : null;
+    return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion, semesterId) : null;
   };
 }
 
