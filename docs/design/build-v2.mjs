@@ -38,7 +38,10 @@ const cats = p.categoryOrder.map((code) => {
   const buckets = p.requirements.filter((r) => r.category === code).map((r) => ({ type: r.type, req: r.credits }));
   return { code, name: p.categoryNames[code], req: buckets.reduce((n, b) => n + b.req, 0), buckets };
 });
-writeFileSync(new URL("2026-12-24-choose.html", import.meta.url), read("template-v2.html").replace("/*DATA*/", () => JSON.stringify({ cats, courses })));
+const data = JSON.stringify({ cats, courses });
+for (const [from, to] of [["template-v2.html", "2026-12-24-choose.html"], ["template-v3.html", "2026-12-24-timeline.html"]]) {
+  writeFileSync(new URL(to, import.meta.url), read(from).replace("/*DATA*/", () => data));
+}
 const g = {};
 for (const c of courses) (g[`${c.cat}:${c.type}`] ??= { placed: 0, pool: 0 })[c.term === null ? "pool" : "placed"] += c.term === null ? 1 : c.cr;
 console.log(g, Object.fromEntries(Object.entries(Object.groupBy(courses.filter((c) => c.mod), (c) => c.mod)).map(([k, v]) => [k, v.length])));
