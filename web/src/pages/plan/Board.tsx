@@ -4,11 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { formatCredits } from "../../domain/format";
 import type { TermColumn } from "../../domain/timeline";
 import type { PlanItem } from "../../domain/types";
+import type { HistoryEntry } from "../../app/history";
 import { onLinkClick } from "../../app/router";
 import { buttonClass, Icon } from "../../ui/ui";
 import { CourseCard } from "./CourseCard";
-
-export interface HistoryEntry { kind: "move" | "record" | "add" | "remove"; code: string; name: string; after: string }
 
 export function Board({ columns, editing, setEditing, prefs, setPref, history, onUndo, onOpen, onRemove }: {
   columns: TermColumn[];

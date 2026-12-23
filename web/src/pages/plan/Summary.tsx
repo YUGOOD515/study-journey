@@ -55,9 +55,9 @@ export function Summary({ progress }: { progress: Progress }) {
               <div class="order-2 lg:order-3 lg:mt-1.5"><Bar earned={cat.earned} doing={cat.inProgress} plan={cat.planned} required={cat.required} /></div>
               <p class="num order-3 text-xs lg:order-2 lg:mt-1 lg:text-sm">
                 <span class="font-semibold">{formatCredits(cat.earned)}</span><span class="text-ink-2"> / {formatCredits(cat.required)}</span>
-                {short > 1e-9 && <span class="font-medium text-gold lg:hidden"> · 差 {formatCredits(short)}</span>}
+                {short > 1e-9 && <span class="font-medium lg:hidden"> · 差 {formatCredits(short)}</span>}
               </p>
-              <p class={`num order-4 mt-1.5 text-xs max-lg:hidden ${short > 1e-9 ? "font-medium text-gold" : "text-ink-2"}`}>
+              <p class={`num order-4 mt-1.5 text-xs max-lg:hidden ${short > 1e-9 ? "font-medium text-ink" : "text-ink-2"}`}>
                 {short > 1e-9 ? `还差 ${formatCredits(short)}` : "已排够"}
               </p>
             </li>

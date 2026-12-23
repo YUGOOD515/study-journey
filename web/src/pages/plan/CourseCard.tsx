@@ -41,7 +41,7 @@ export function CourseCard({ item, warning, where, attempt = false, onOpen, onRe
       data-card data-drag data-cat={c.category} data-code={c.code} data-term={item.term ?? ""}
       style={placed ? undefined : { viewTransitionName: `c-${c.code}` }}
       aria-label={[c.name, `${formatCredits(c.credits)} 学分`, placed && item.term ? stage(item.term) : "",
-        item.status === "未通过" ? "" : item.status, score ? `成绩 ${score}` : ""].filter(Boolean).join("，")}
+        item.status === "未通过" ? "" : item.status, score ? `成绩 ${score}` : item.scorePending ? "成绩待确认" : ""].filter(Boolean).join("，")}
       onClick={() => onOpen(item)}>
       {placed ? (
         <span class="flex items-baseline gap-2">
@@ -57,6 +57,7 @@ export function CourseCard({ item, warning, where, attempt = false, onOpen, onRe
               {c.nature !== "必修" && <span data-meta="extra">{c.nature}</span>}
               {!c.inProgram && <span data-meta="extra">自选</span>}
               {where === "library" && allowed.length < 8 && <span data-meta="extra">建议{stageRange(allowed)}</span>}
+              {item.scorePending && <span data-meta="extra">成绩待确认</span>}
               {warning && <span data-meta="extra" class="font-medium text-gold" title={warning}>需留意</span>}
               {scoreSlot}
             </span>

@@ -4,20 +4,18 @@
 // 编辑状态和显示偏好同时挂在 <html> 上（data-editing、hide-credits / hide-score），样式表靠它们切换。
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { moduleVersion as moduleVersionOf, stage } from "../domain/calendar";
-import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, restoreCourse, setInterdisciplinary } from "../domain/plan";
+import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, restoreSnapshot, setInterdisciplinary, snapshotCourse, type CourseSnapshot } from "../domain/plan";
 import { computeProgress } from "../domain/progress";
 import { buildLibrary, buildTimeline } from "../domain/timeline";
 import { MoveError, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
 import { publishedOfferings, semesterOf, useOfferings } from "../app/offerings";
+import { readHistory, writeHistory, type HistoryEntry } from "../app/history";
 import { useStore } from "../app/store";
 import { installDrag, type DropDetail } from "../ui/drag";
-import { Board, type HistoryEntry } from "./plan/Board";
+import { Board } from "./plan/Board";
 import { CourseDialog, type DialogTarget } from "./plan/CourseDialog";
 import { Library } from "./plan/Library";
 import { Summary } from "./plan/Summary";
-
-interface Snapshot { term: Term | null; status: Status; score: number | null }
-type Entry = HistoryEntry & { before?: Snapshot; at: number };
 
 const session = {
   get<T>(key: string, fallback: T): T {
@@ -37,7 +35,7 @@ export function PlanPage() {
   const { state, calendar, update, setFlash } = useStore();
   const [editing, setEditingState] = useState<boolean>(() => session.get("sj-editing", false));
   const [prefs, setPrefs] = useState(readPrefs);
-  const [history, setHistory] = useState<Entry[]>(() => session.get("sj-history", []));
+  const [history, setHistory] = useState<HistoryEntry[]>(readHistory);
   const [target, setTarget] = useState<DialogTarget | null>(null);
   const terms = useMemo(() => (calendar ? [...Array(9 - calendar.currentTerm).keys()].map((i) => calendar.currentTerm + i) : []), [calendar]);
   const { version } = useOfferings(calendar, terms);
@@ -67,29 +65,34 @@ export function PlanPage() {
 
   /** 执行一次改动；不合规则时提示，改动记录只记成功的。 */
   const change = useCallback(
-    async (entry: Omit<Entry, "at">, fn: (s: PlanState) => PlanState) => {
+    async (entry: Omit<HistoryEntry, "before">, fn: (s: PlanState) => PlanState) => {
+      let before: CourseSnapshot | undefined;
       try {
-        await update(fn);
+        await update((s) => {
+          before = snapshotCourse(s, entry.code);
+          return fn(s);
+        });
       } catch (err) {
         if (err instanceof MoveError) return setFlash({ message: err.message, tone: "error" });
         throw err;
       }
       setFlash(null);
+      if (!before) return;
+      const done: HistoryEntry = { ...entry, before };
       setHistory((h) => {
-        const next = [...h, { ...entry, at: Date.now() }].slice(-50);
-        session.set("sj-history", next);
+        const next = [...h, done].slice(-50);
+        writeHistory(next);
         return next;
       });
     },
     [update, setFlash],
   );
 
-  const snap = (item: PlanItem): Snapshot => ({ term: item.term, status: item.status, score: item.score });
   const where = (term: Term | null) => (term ? stage(term) : "待安排");
 
   const move = useCallback((item: PlanItem, term: Term | null) => {
     if (!calendar || item.term === term) return;
-    void change({ kind: "move", code: item.course.code, name: item.course.name, before: snap(item), after: `${where(item.term)} → ${where(term)}` },
+    void change({ kind: "move", code: item.course.code, name: item.course.name, after: `${where(item.term)} → ${where(term)}` },
       (s) => moveCourse(s, calendar, item.course.code, term));
   }, [calendar, change]);
   const add = useCallback((course: Course, term: Term) => {
@@ -98,31 +101,22 @@ export function PlanPage() {
   }, [calendar, change]);
   const remove = useCallback((item: PlanItem) => {
     if (!calendar) return;
-    void change({ kind: "remove", code: item.course.code, name: item.course.name, before: snap(item), after: item.course.inProgram ? "移回课程库" : "删除" },
+    void change({ kind: "remove", code: item.course.code, name: item.course.name, after: item.course.inProgram ? "移回课程库" : "删除" },
       (s) => removeCourse(s, calendar, item.course.code));
   }, [calendar, change]);
   const record = useCallback((item: PlanItem, status: Status, score: number | null) => {
     if (!calendar) return;
-    void change({ kind: "record", code: item.course.code, name: item.course.name, before: snap(item), after: `${status}${score === null ? "" : `，成绩 ${score}`}` },
+    void change({ kind: "record", code: item.course.code, name: item.course.name, after: `${status}${score === null ? "" : `，成绩 ${score}`}` },
       (s) => recordCourse(s, calendar, item.course.code, item.term, status, score));
   }, [calendar, change]);
 
   async function undo() {
     const last = history[history.length - 1];
-    if (!last || !calendar) return;
-    try {
-      await update((s) => {
-        if (last.kind === "add") return removeCourse(s, calendar, last.code);
-        const b = last.before!;
-        if (last.kind === "remove") return restoreCourse(s, calendar, last.code, b.term, b.status, b.score);
-        return recordCourse(s, calendar, last.code, b.term, b.status, b.score);
-      });
-    } catch (err) {
-      setFlash({ message: err instanceof Error ? err.message : "撤销失败。", tone: "error" });
-    }
+    if (!last) return;
     const next = history.slice(0, -1);
     setHistory(next);
-    session.set("sj-history", next);
+    writeHistory(next);
+    await update((s) => restoreSnapshot(s, last.code, last.before));
   }
 
   // 拖拽放下：拖回课程库 = 待安排

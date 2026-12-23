@@ -79,7 +79,7 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
               {pending > 0 && <span class="lib-count num ml-1.5" title={`待安排 ${pending} 门`}>{pending}</span>}
             </span>
             {section.missing > 1e-9
-              ? <span class="num text-xs font-medium text-gold">还差 {formatCredits(section.missing)} 学分</span>
+              ? <span class="num text-xs font-medium text-ink">还差 {formatCredits(section.missing)} 学分</span>
               : <span class="num text-xs text-ink-2">已排够</span>}
             <Icon name="chevron-down" class="lib-caret text-ink-2" />
           </button>
@@ -94,7 +94,7 @@ export function Library({ sections, pendingTotal, searchSemester, searchIsRefere
                   {multi && (
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_16px] items-baseline gap-x-2 pb-2 pl-[13px] text-xs text-ink-2">
                       <span class="font-medium text-ink">{g.name}{g.name === "经法管融通" && <span class="font-normal text-ink-2"> · 点经法管课设置学分归属</span>}</span>
-                      <span class={`num ${g.missing > 1e-9 ? "font-medium text-gold" : ""}`}>
+                      <span class={`num ${g.missing > 1e-9 ? "font-medium text-ink" : ""}`}>
                         {g.countsTo ? `${formatCredits(g.counted)} 学分，计入${g.countsTo}` : g.missing > 1e-9 ? `还差 ${formatCredits(g.missing)}` : "已排够"}
                       </span>
                     </div>

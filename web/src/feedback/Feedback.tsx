@@ -1,11 +1,10 @@
 // 站内问卷（移植自 Flask 版 _feedback.html + feedback.js）：
 // 顶栏「反馈」按钮、提示条里的问卷链接都能打开；导入数据后用了一会儿，右下角轻提示一次。提交给 POST /feedback（worker/index.ts）。
-import { useEffect, useReducer, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon, buttonClass, iconButtonClass } from "../ui/ui";
 import { GRADES, USEFUL_OPTIONS, WOULD_USE } from "./survey";
 
 const KEY_DONE = "sj-feedback-done"; // 提交过
-const KEY_SEEN = "sj-feedback-seen"; // 打开过问卷（顶栏小点消失）
 const KEY_NUDGED = "sj-feedback-nudged"; // 轻提示出现过
 const KEY_CLIENT = "sj-client-id";
 const NUDGE_AFTER_MS = 120_000; // 导入后在页面上停留 2 分钟再提示
@@ -15,16 +14,8 @@ const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catc
 
 // 入口按钮和弹窗不在同一棵组件里，用一个小事件总线同步
 const bus = new EventTarget();
-const changed = () => bus.dispatchEvent(new Event("change"));
 export function openFeedback(): void {
   bus.dispatchEvent(new Event("open"));
-}
-function useBus(): void {
-  const [, rerender] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    bus.addEventListener("change", rerender);
-    return () => bus.removeEventListener("change", rerender);
-  }, []);
 }
 
 function clientId(): string {
@@ -36,16 +27,11 @@ function clientId(): string {
   return id;
 }
 
-/** 顶栏入口：整站顶栏唯一的实心按钮；没打开过问卷时右上角有个金色小点，填过之后变灰 */
+/** 顶栏入口：普通的文字按钮，不和页面上的主要操作抢 */
 export function FeedbackEntry() {
-  useBus();
-  const done = !!get(KEY_DONE);
   return (
-    <button type="button" class="fb-entry" data-fresh={!done && !get(KEY_SEEN) ? "" : undefined} data-done={done ? "" : undefined}
-      onClick={openFeedback}>
-      <Icon name="message-square-heart" size={16} />
-      <span>反馈</span>
-      <span class="fb-entry-hint">{done ? "再说两句" : "1 分钟"}</span>
+    <button type="button" class={`${buttonClass("ghost")} -mr-3`} onClick={openFeedback}>
+      <Icon name="message-square-heart" size={16} />反馈
     </button>
   );
 }
@@ -69,8 +55,6 @@ export function FeedbackDialog({ nudge }: { nudge: boolean }) {
   useEffect(() => {
     const open = () => {
       hideNudge();
-      set(KEY_SEEN, "1");
-      changed();
       setStatus((s) => (s.kind === "sending" ? s : { kind: "idle" })); // 再次打开：回到问卷
       dialog.current?.showModal();
     };
@@ -132,7 +116,6 @@ export function FeedbackDialog({ nudge }: { nudge: boolean }) {
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string | null };
       if (res.ok && body.ok) {
         set(KEY_DONE, new Date().toISOString());
-        changed();
         el.reset();
         setStatus({ kind: "done" });
       } else {

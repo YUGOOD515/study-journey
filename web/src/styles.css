@@ -1,10 +1,11 @@
 @import "tailwindcss";
 /* 设计 tokens 和组件样式沿用 Flask 版 assets/app.css（类名保持一致，方便对照）；Tailwind 自动扫描 src/。 */
 
-/* 设计 tokens（apply-jiy-design-style）。颜色和间距都用 CSS 变量，深浅色自动切换。 */
+/* 设计 tokens（apply-jiy-design-style）。颜色和间距都用 CSS 变量，深浅色自动切换。
+   金色只用在要同学处理的地方（冲突、需留意、总学分没排够），普通的数字用文字色。 */
 :root {
   --bg: #fafafa; --surface: #ffffff; --ink: #15191d; --ink-2: #4e5761; --line: #e5e7eb;
-  --fill: #f2f3f5; --blue: #3e5c76; --green: #1f3d33; --gold: #b8913a; --danger: #a33a3a;
+  --fill: #f2f3f5; --blue: #3e5c76; --green: #1f3d33; --gold: #85631b; --danger: #a33a3a;
   /* 五大类课程 */
   --cat-ge: #4c6e91; --cat-mp: #3d7a63; --cat-pe: #6e5a8a; --cat-qe: #9a6b3f; --cat-pr: #6b7682;
   color-scheme: light;
@@ -362,29 +363,10 @@ label:has(> :checked) > .tt-check { display: block; }
 @keyframes flash { 0%, 40% { background-color: color-mix(in srgb, var(--blue) 14%, transparent); } }
 
 /* ---------- 反馈 ---------- */
-/* 顶栏入口：整站顶栏唯一的实心按钮；没打开过问卷时右上角有个金色小点 */
-.fb-entry {
-  position: relative; display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 14px 0 12px;
-  border-radius: 999px; background: var(--blue); color: var(--surface); font-size: 13px; font-weight: 500;
-  transition: background-color 150ms, transform 120ms;
-}
-.fb-entry:hover { background: color-mix(in srgb, var(--blue) 88%, var(--ink)); }
-.fb-entry:active { transform: scale(.97); }
-.fb-entry:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.fb-entry-hint { padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--surface) 35%, transparent); font-size: 12px; font-weight: 400; opacity: .8; }
-.fb-entry[data-fresh]::after {
-  content: ""; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 999px;
-  background: var(--gold); box-shadow: 0 0 0 2px var(--surface);
-}
-.fb-entry[data-done] { background: var(--fill); color: var(--ink-2); }
-.fb-entry[data-done] .fb-entry-hint { border-color: var(--line); }
-@media (max-width: 400px) { .fb-entry-hint { display: none; } }
-
 /* 问卷 */
 .fb-q { margin-top: 20px; }
 .fb-label { font-size: 14px; font-weight: 500; }
 .fb-req, .fb-opt { margin-left: 8px; font-size: 11px; font-weight: 400; color: var(--ink-2); }
-.fb-req { color: var(--gold); }
 .fb-input {
   border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding-inline: 10px;
   font-size: 14px; color: var(--ink); resize: vertical;

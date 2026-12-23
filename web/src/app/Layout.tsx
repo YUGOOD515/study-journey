@@ -4,17 +4,10 @@ import type { ComponentChildren } from "preact";
 import { stage } from "../domain/calendar";
 import { FeedbackDialog, FeedbackEntry, openFeedback } from "../feedback/Feedback";
 import { undoImport } from "../domain/jwxt";
-import { backupFileName, backupJson } from "../storage/db";
+import { downloadBackup } from "../storage/db";
 import { Icon } from "../ui/ui";
 import { navigate, onLinkClick, useLocation } from "./router";
 import { useStore } from "./store";
-
-export function downloadBackup(state: Parameters<typeof backupJson>[0]): void {
-  const blob = new Blob([backupJson(state)], { type: "application/json" });
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: backupFileName(state) });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 export function Layout({ children }: { children: ComponentChildren }) {
   const { state, calendar, flash, setFlash, replace } = useStore();

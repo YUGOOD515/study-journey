@@ -406,7 +406,7 @@ export function applyImport(
       if (course) custom[code] = course;
     }
   }
-  const imported: Omit<ImportedRecord, "note">[] = [...plan.records];
+  const imported: (Omit<ImportedRecord, "note"> & { note?: string | null })[] = [...plan.records];
   const importedSections = { ...plan.sections };
   const upcomingSections = { ...plan.upcoming?.sections };
   for (const { code, name, attr, term, status, score, failed } of plan.unresolved) {
@@ -418,8 +418,12 @@ export function applyImport(
     if (term === plan.term && seq) importedSections[code] = seq;
     else if (term === plan.upcoming?.term && seq) upcomingSections[code] = seq;
   }
-  for (const { course, term, status, score, failed } of imported) {
-    records[course.code] = failed.length ? { term, status, score, failed: [...failed] } : { term, status, score };
+  for (const { course, term, status, score, failed, note } of imported) {
+    records[course.code] = {
+      term, status, score,
+      ...(failed.length ? { failed: [...failed] } : {}),
+      ...(note === NOTE_PENDING ? { scorePending: true } : {}),
+    };
     if (!course.inProgram) custom[course.code] = course;
   }
   const sections = { ...prev?.sections };

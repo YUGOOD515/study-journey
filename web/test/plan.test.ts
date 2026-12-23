@@ -1,7 +1,7 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addCourse, checkAdd, checkMove, checkRecord, chooseSections, clearSections, defaultTerm, isLocked,
-  itemsOf, movedTo, moveCourse, recordCourse, removeCourse, restoreCourse, sectionChoices,
+  itemsOf, movedTo, moveCourse, recordCourse, removeCourse, restoreSnapshot, sectionChoices, snapshotCourse,
 } from "../src/domain/plan";
 import { MoveError } from "../src/domain/types";
 import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
@@ -106,9 +106,8 @@ it.each(["已修读", "正在修读"] as const)("可以删除%s的自选课，�
   expect(removed.records[course.code]).toBeUndefined();
   expect(removed.custom[course.code]).toEqual(added.custom[course.code]);
   expect(itemsOf(removed, cal).some(i => i.course.code === course.code)).toBe(false);
-  const back = change(removed, s => restoreCourse(s, cal, course.code, term, status, score));
-  expect(back.records[course.code]).toEqual({ term, status, score });
-  expect(back.removed).not.toContain(course.code);
+  const back = change(removed, s => restoreSnapshot(s, course.code, snapshotCourse(chosen, course.code)));
+  expect(back).toEqual(chosen);
   const again = change(removed, s => addCourse(s, cal, course, 6));
   expect(again.records[course.code]).toEqual({ term: 6, status: "计划修读", score: null });
 });
@@ -152,4 +151,49 @@ it("移动和编辑保留更早的挂科，删去同学期及以后项", () => {
   expect(first.records[micro.code]).not.toHaveProperty("failed");
   const pending = change(recorded, s => moveCourse(s, cal, micro.code, null));
   expect(pending.records[micro.code]).not.toHaveProperty("failed");
+});
+
+it("撤销只还原那一门课：重修前的记录回来，别的课后来的改动留着", () => {
+  const failed = [{ term: 2, score: 45 }];
+  const before: PlanState = { ...state, records: { ...state.records,
+    [micro.code]: { term: 5, status: "正在修读", score: null, failed },
+  }, sections: { "5": { [micro.code]: "3" } } };
+  const snap = snapshotCourse(before, micro.code);
+  const moved = change(before, s => moveCourse(s, cal, micro.code, null));
+  expect(moved.records[micro.code]).not.toHaveProperty("failed");
+  const other = change(moved, s => addCourse(s, cal, custom, 7));
+  const undone = change(other, s => restoreSnapshot(s, micro.code, snap));
+  expect(undone.records[micro.code]).toEqual({ term: 5, status: "正在修读", score: null, failed });
+  expect(undone.sections["5"]).toEqual({ [micro.code]: "3" });
+  expect(undone.records[custom.code]?.term).toBe(7);
+  // 撤销加课：这门课在存储里的痕迹全部去掉
+  expect(change(undone, s => restoreSnapshot(s, custom.code, snapshotCourse(before, custom.code)))).toEqual(before);
+});
+
+describe("导入后学期往前走，还没重新导入", () => {
+  const spring = { enrollmentYear: 2024, currentTerm: 6 };
+  const find = (s: PlanState, c: typeof cal, code: string) => itemsOf(s, c).find(i => i.course.code === code);
+
+  it("在修的课算已修、成绩待确认，存储里的记录不改", () => {
+    const studying: PlanState = { ...state, records: { ...state.records, [micro.code]: { term: 5, status: "正在修读", score: null } } };
+    expect(find(studying, cal, micro.code)).toMatchObject({ term: 5, status: "正在修读" });
+    const snapshot = structuredClone(studying);
+    expect(find(studying, spring, micro.code)).toMatchObject({ term: 5, status: "已修读", score: null, scorePending: true });
+    expect(studying).toEqual(snapshot);
+    // 在过去学期之间挪动仍然待确认；填了成绩就不再是
+    const moved = change(studying, s => moveCourse(s, spring, micro.code, 4));
+    expect(moved.records[micro.code]).toEqual({ term: 4, status: "已修读", score: null, scorePending: true });
+    expect(change(moved, s => recordCourse(s, spring, micro.code, 4, "已修读", 88)).records[micro.code]).toEqual({ term: 4, status: "已修读", score: 88 });
+    expect(change(moved, s => moveCourse(s, spring, micro.code, 7)).records[micro.code]).toEqual({ term: 7, status: "计划修读", score: null });
+  });
+
+  it("按建议学期默认排好的必修课留在原来的学期，不掉回待安排", () => {
+    const fresh: PlanState = { ...state, records: {} };
+    const later = itemsOf(fresh, cal).filter(i => i.term !== null);
+    expect(later.some(i => i.term === 6)).toBe(true);
+    for (const currentTerm of [6, 7, 8]) {
+      const now = itemsOf(fresh, { enrollmentYear: 2024, currentTerm });
+      for (const i of later) expect(now.find(n => n.course.code === i.course.code)).toMatchObject({ term: i.term, status: "计划修读" });
+    }
+  });
 });

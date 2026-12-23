@@ -18,7 +18,7 @@ import { loadCourseIndex, publishedSemesters } from "../app/offerings";
 import prerequisites from "../data/prerequisites.json";
 import { BOOKMARK_VERSION, bookmarkletHref, JWXT_LOGIN, JWXT_ORIGIN } from "../import/bookmarklet";
 import { navigate } from "../app/router";
-import { useStore } from "../app/store";
+import { droppedMessage, useStore } from "../app/store";
 import { parseBackup } from "../storage/db";
 import { buttonClass, Icon } from "../ui/ui";
 import { TURNSTILE_SITEKEY } from "../app/ai";
@@ -53,6 +53,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
   // 旧书签导完会多开一个学旅页面（没有 bv）、读不到还没切过去的下学期课表（bv 2），提醒同学重新拖一次
   const [oldBookmark, setOldBookmark] = useState(false);
   const [dragHint, setDragHint] = useState(false);
+  const [onPhone, setOnPhone] = useState(isPhone);
   const href = useMemo(() => bookmarkletHref(location.origin), []);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -134,10 +135,10 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
 
   async function restore(file: File) {
     try {
-      const restored = parseBackup(await file.text());
+      const { state: restored, dropped } = parseBackup(await file.text());
       if (state && !confirm("恢复备份会替换这个浏览器里现在的数据。确定恢复吗？")) return;
       await replace(restored);
-      setFlash({ message: `已从备份恢复：${restored.program.name}。` });
+      setFlash({ message: `已从备份恢复：${restored.program.name}。${dropped.length ? droppedMessage(dropped) : ""}` });
       navigate("/", true);
     } catch (err) {
       setPhase({ kind: "error", message: err instanceof Error ? err.message : "备份文件读不出来。" });
@@ -171,7 +172,7 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
       {phase.kind === "preview" && (
         <>
           {oldBookmark && (
-            <p class="mt-8 flex gap-2 text-xs text-gold">
+            <p class="mt-8 flex gap-2 text-xs text-ink-2">
               <Icon name="info" size={14} class="mt-0.5 shrink-0" />
               <span>书签有新版：在「重新导入」页把「导入教务数据」重新拖到书签栏，下学期课表一公布就能读到。</span>
             </p>
@@ -187,7 +188,8 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
         </p>
       )}
 
-      {phase.kind !== "preview" && !receiving && (
+      {phase.kind !== "preview" && !receiving && onPhone && <PhoneGuide onRestore={() => fileInput.current?.click()} onShowSteps={() => setOnPhone(false)} />}
+      {phase.kind !== "preview" && !receiving && !onPhone && (
         <section aria-labelledby="import-steps" class="mt-8 rounded-lg border border-line bg-surface p-6">
           <h2 id="import-steps" class="sr-only">导入步骤</h2>
           <ol class="grid gap-6">
@@ -217,13 +219,60 @@ export function ImportPage({ welcome }: { welcome: boolean }) {
 
       <ul class="mt-6 grid gap-2 text-xs text-ink-2">
         <li class="flex gap-2"><Icon name="lock" size={14} class="mt-0.5 shrink-0" /><span>学旅拿不到你的账号、密码和登录状态；数据只存在这个浏览器里，不读取姓名和学号。</span></li>
-        <li class="flex gap-2"><Icon name="info" size={14} class="mt-0.5 shrink-0" />
-          <span>请在电脑上导入，手机浏览器不方便用书签。换了浏览器？<button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>用备份文件恢复</button></span>
-        </li>
+        {!onPhone && (
+          <li class="flex gap-2"><Icon name="info" size={14} class="mt-0.5 shrink-0" />
+            <span>换了浏览器？<button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>用备份文件恢复</button></span>
+          </li>
+        )}
       </ul>
       <input ref={fileInput} type="file" accept=".json,application/json" class="hidden" aria-label="选择备份文件"
         onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void restore(f); e.currentTarget.value = ""; }} />
     </div>
+  );
+}
+
+/** 手机和平板：没有能拖书签的书签栏，导入走不通。微信、QQ 里打开的也算。 */
+function isPhone(): boolean {
+  return /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // iPad 默认自称 Mac
+}
+
+/** 复制文字；微信等内置浏览器不给剪贴板权限时用老办法。 */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const box = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+    box.style.cssText = "position:fixed;opacity:0";
+    document.body.append(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  }
+}
+
+function PhoneGuide({ onRestore, onShowSteps }: { onRestore(): void; onShowSteps(): void }) {
+  const [copied, setCopied] = useState<"" | "ok" | "failed">("");
+  return (
+    <section aria-labelledby="phone-guide" class="mt-8 rounded-lg border border-line bg-surface p-6">
+      <h2 id="phone-guide" class="text-base font-semibold">第一次导入要用电脑</h2>
+      <p class="mt-1 text-sm text-ink-2">把链接发到电脑，用浏览器打开。</p>
+      <p class="mt-4 select-all break-all text-base">{location.host}</p>
+      <button type="button" class={`${buttonClass("primary")} mt-3 h-11 w-full`}
+        onClick={() => void copyText(location.href).then((ok) => setCopied(ok ? "ok" : "failed"))}>
+        {copied === "ok" ? <><Icon name="check" />已复制</> : "复制链接"}
+      </button>
+      <p role="status" class="mt-2 text-sm text-ink-2 empty:hidden">
+        {copied === "ok" && "发到微信「文件传输助手」，再在电脑上打开。"}
+        {copied === "failed" && "没能复制，请长按上面的网址复制。"}
+      </p>
+      <h3 class="mt-8 text-base font-semibold">电脑上已经导入过</h3>
+      <p class="mt-1 text-sm text-ink-2">在电脑上点「下载备份」，把文件发到手机，就能在这里打开。</p>
+      <button type="button" class={`${buttonClass("secondary")} mt-3 h-11 w-full`} onClick={onRestore}>选择备份文件</button>
+      <button type="button" class="mt-6 text-sm text-blue underline-offset-4 hover:underline" onClick={onShowSteps}>我就在用电脑，显示导入步骤</button>
+    </section>
   );
 }
 
@@ -332,7 +381,7 @@ function Preview({ plan, missing, onConfirm, onPlan, onCancel }: {
                   <span class="min-w-0 flex-1 break-words">
                     {r.course.name}
                     {!r.course.inProgram && <span class="ml-1.5 text-xs text-ink-2">自选 · {r.course.nature}</span>}
-                    {r.note && <span class="ml-1.5 text-xs text-gold" title={r.note}>{r.note === NOTE_PENDING ? "成绩待确认" : r.note}</span>}
+                    {r.note && <span class="ml-1.5 text-xs text-ink-2" title={r.note}>{r.note === NOTE_PENDING ? "成绩待确认" : r.note}</span>}
                   </span>
                   <span class="num shrink-0 text-xs text-ink-2">{formatCredits(r.course.credits)} 学分</span>
                   <span class="num w-12 shrink-0 text-right text-xs text-ink-2">

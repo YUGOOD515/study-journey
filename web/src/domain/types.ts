@@ -95,6 +95,8 @@ export interface PlanItem {
   score: number | null;
   /** 这门课在 term 之前没通过的几次，按学期升序；没有就是 undefined 或空数组 */
   failed?: FailedAttempt[];
+  /** 按课表算已修、还没读到成绩（界面写「成绩待确认」） */
+  scorePending?: boolean;
 }
 
 /** 存储里每门课的学期、状态、成绩（覆盖培养方案的默认安排）。 */
@@ -104,6 +106,8 @@ export interface ItemRecord {
   score: number | null;
   /** 之前没通过的几次（教务导入写入；移动课程时保留）。旧数据没有这一项。 */
   failed?: FailedAttempt[];
+  /** 按课表算已修、还没读到成绩。旧数据没有这一项。 */
+  scorePending?: boolean;
 }
 
 export interface Profile {

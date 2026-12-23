@@ -163,6 +163,7 @@ export function CourseDialog({ target, calendar, editing, moduleVersion, onClose
           <dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line pt-4 text-sm">
             <dt class="text-ink-2">所在学期</dt><dd>{t ? `${stage(t)}（${termLabel(calendar, t)}）` : "待安排"}</dd>
             <dt class="text-ink-2">建议学期</dt><dd>{stageRange(allowedTerms(course.offeredTerm))}</dd>
+            {item?.scorePending && <><dt class="text-ink-2">成绩</dt><dd>待确认，重新导入教务数据后更新</dd></>}
             {item?.score != null && !editing && <><dt class="text-ink-2">成绩</dt><dd class="num">{formatCredits(item.score)}</dd></>}
           </dl>
           <Sections calendar={calendar} term={sectionsTerm} course={course} moduleVersion={moduleVersion} />

@@ -50,6 +50,9 @@ export function warningFor(
   return notes.join("；") || null;
 }
 
+/** 排在某学期、学期过去了还没导入过：不知道修没修，不替同学算进已修。 */
+export const OVERDUE = "这个学期已经结束，重新导入教务数据后才知道有没有修完";
+
 export function buildTimeline(
   items: PlanItem[], calendar: Calendar, program: Program, offerings?: Record<number, OfferingsLike>,
 ): TermColumn[] {
@@ -61,7 +64,8 @@ export function buildTimeline(
   }));
   // 重修前的那一次也是它那个学期的一张卡，和别的课按同样的顺序混排，不单独放到列尾（不刻意突出）
   const cards: Card[] = items.flatMap(item => [
-    ...(item.term === null ? [] : [{ item, warning: warningFor(item, terms, names, offerings) }]),
+    ...(item.term === null ? [] : [{ item, warning: item.term < calendar.currentTerm && !isLocked(item)
+      ? OVERDUE : warningFor(item, terms, names, offerings) }]),
     ...(item.failed ?? []).map(attempt => ({
       item: { ...item, term: attempt.term, status: "未通过" as const, score: attempt.score }, warning: null, attempt,
     })),
