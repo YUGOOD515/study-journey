@@ -53,6 +53,11 @@ function keep<T>(entries: Record<string, T>, ok: (value: unknown, key: string) =
 
 const isSections = (v: unknown) => isObj(v) && Object.values(v).every(isText);
 
+function isWishes(v: unknown): boolean {
+  return isObj(v) && typeof v.noEarly === "boolean" && typeof v.noEvening === "boolean"
+    && Array.isArray(v.freeDays) && v.freeDays.every(isNum) && isSections(v.teachers);
+}
+
 /** 检查并修好一份数据；骨架坏了（或根本不是学旅的数据）返回 null。 */
 export function repairState(value: unknown): RepairedState | null {
   if (!hasFrame(value)) return null;
@@ -71,5 +76,6 @@ export function repairState(value: unknown): RepairedState | null {
     removed: value.removed.filter(isText),
     importBackup: value.importBackup && hasFrame(value.importBackup) ? value.importBackup : null,
   };
+  if (state.wishes !== undefined && !isWishes(state.wishes)) delete state.wishes;
   return { state, dropped: [...dropped.values()] };
 }

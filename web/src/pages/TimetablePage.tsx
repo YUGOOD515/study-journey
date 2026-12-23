@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { moduleVersion as moduleVersionOf, stage, termLabel, TERMS } from "../domain/calendar";
 import { formatCredits } from "../domain/format";
 import { DAY_NAMES, type Section } from "../domain/offerings";
-import { addCourse, chooseSections, clearSections, isLocked, itemsOf, moveCourse, removeCourse, sectionChoices } from "../domain/plan";
+import { addCourse, chooseSections, clearSections, isLocked, itemsOf, moveCourse, removeCourse, sectionChoices, setWishes } from "../domain/plan";
 import {
   autoArrange, build, defaultChoices, findCourses, PERIOD_GROUPS, PERIODS, semesterFor, timetableCandidates,
   type SectionGroup, type SectionOption, type Timetable,
@@ -18,6 +18,7 @@ import { useStore } from "../app/store";
 import { Badge, buttonClass, Icon } from "../ui/ui";
 import { semesterId } from "../domain/calendar";
 import { isPlanOnly } from "../domain/program";
+import { WishPanel } from "./timetable/WishPanel";
 
 const anchors = new Map<string, HTMLElement>(); // 虚线块 id → 按钮元素（定位卡片用）
 const y = (p: number) => (p - 1) * 40 + (p > 5 ? 8 : 0) + (p > 9 ? 8 : 0);
@@ -38,6 +39,9 @@ export function TimetablePage() {
   const { version, ready } = useOfferings(calendar, [term]);
   const [sheetOpen, setSheetOpen] = useState(finding);
   const [popId, setPopId] = useState<string | null>(null);
+  const [wishOpen, setWishOpen] = useState(false);
+  /** 按偏好重排之前选的班，用来换回去 */
+  const [before, setBefore] = useState<{ term: number; choices: Record<string, string> } | null>(null);
 
   const go = (params: Record<string, string | number | null | undefined>) => {
     const next = new URLSearchParams({ term: String(term) });
@@ -87,15 +91,24 @@ export function TimetablePage() {
   }
   const saveChoice = (code: string, seq: string | null) =>
     act((s) => chooseSections(clearSections(s, term), term, { ...currentChoices(table), [code]: seq }));
-  const auto = () => act((s) => {
-    const fixed = new Map(table.rows.filter((r) => r.chosen).map((r) => [r.item.course.code, r.chosen!] as [string, Section]));
-    const cands = new Map(table.unplaced.map((r) => [r.item.course.code, r.sections] as [string, readonly Section[]]));
-    const picks = autoArrange(cands, fixed, table.myClass);
+  /** 可以按偏好重选的课：还没开始修，而且开课表里有班 */
+  const movable = table.rows.filter((r) => r.sections.length && !isLocked(r.item));
+  /** redo = 连已经选好的也重新选 */
+  const auto = (redo = false) => act((s) => {
+    const free = redo ? movable : table.unplaced;
+    const fixed = new Map(table.rows.filter((r) => r.chosen && !free.includes(r)).map((r) => [r.item.course.code, r.chosen!] as [string, Section]));
+    const cands = new Map(free.map((r) => [r.item.course.code, r.sections] as [string, readonly Section[]]));
+    const picks = autoArrange(cands, fixed, table.myClass, s.wishes);
     const all: Record<string, string> = {};
     for (const [k, sec] of fixed) all[k] = sec.seq;
     for (const [k, sec] of picks) all[k] = sec.seq;
     return chooseSections(clearSections(s, term), term, all);
   });
+  const arrangeByWishes = () => {
+    setBefore({ term, choices: currentChoices(table) });
+    go({ pick: null });
+    void auto(true);
+  };
   const addFromFinder = (course: Course, seq: string) => act((s) => {
     const exists = itemsOf(s, calendar).some((i) => i.course.code === course.code);
     const next = exists ? moveCourse(s, calendar, course.code, term) : addCourse(s, calendar, course, term);
@@ -173,16 +186,25 @@ export function TimetablePage() {
               <>
                 {(table.unplaced.length > 0 || table.chosen.size > 0) && canEdit && (
                   <div class="mt-3 flex flex-wrap items-center gap-2">
-                    {table.unplaced.length > 0 && (
+                    {table.unplaced.length > 0 && !wishOpen && (
                       <>
                         <button type="button" class={buttonClass("primary")} onClick={() => void auto()} title="只给还没选的课挑教学班：先避开冲突，再尽量选本班的">自动排课</button>
-                        <span class="num text-xs text-ink-2">{table.unplaced.length} 门还没选教学班</span>
+                        <span class="num text-xs text-ink-2">{table.unplaced.length} 门还没选</span>
                       </>
+                    )}
+                    {movable.length > 0 && (
+                      <button type="button" class={`${buttonClass("ghost")} ${wishOpen || !table.unplaced.length ? "-ml-3" : ""}`} aria-expanded={wishOpen} aria-controls="wish-panel" onClick={() => setWishOpen(!wishOpen)}>
+                        排课偏好<Icon name={wishOpen ? "chevron-up" : "chevron-down"} size={14} />
+                      </button>
                     )}
                     {table.chosen.size > 0 && (
                       <button type="button" class={`${buttonClass("ghost")} -mr-2 ml-auto`} title="清空这个学期已选的教学班" onClick={() => void act((s) => clearSections(s, term))}>清空已选</button>
                     )}
                   </div>
+                )}
+                {wishOpen && canEdit && movable.length > 0 && (
+                  <WishPanel rows={movable} wishes={state.wishes} onChange={(wishes) => void act((s) => setWishes(s, wishes))} onArrange={arrangeByWishes}
+                    onRestore={before?.term === term ? () => { void act((s) => chooseSections(clearSections(s, term), term, before.choices)); setBefore(null); } : null} />
                 )}
                 {table.conflicts.length > 0 && (
                   <div role="alert" class="mt-3 rounded-md border border-gold/40 bg-gold/5 px-3 py-2 text-xs">

@@ -69,6 +69,9 @@ describe("备份文件", () => {
   it("骨架坏了整份不能用", () => {
     expect(repairState(state)).toEqual({ state, dropped: [] });
     expect(repairState(null)).toBeNull();
+    const wishes = { noEarly: true, noEvening: false, freeDays: [5], teachers: { X: "甲" } };
+    expect(repairState({ ...state, wishes })?.state.wishes).toEqual(wishes);
+    expect(repairState({ ...state, wishes: { freeDays: "五" } })?.state).toEqual(state);
     expect(repairState({ ...state, removed: "x" })).toBeNull();
     expect(repairState({ ...state, program: { ...state.program, requirements: [{}] } })).toBeNull();
   });

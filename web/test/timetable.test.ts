@@ -3,7 +3,7 @@ import { termLabel } from "../src/domain/calendar";
 import { Meeting, OfferingStore, Section, Semester, courseFromOffering, memoryLoader } from "../src/domain/offerings";
 import {
   Block, assignLanes, autoArrange, build, defaultChoices, findConflicts, findCourses, inClass, overlap, shiftClass,
-  timetableCandidates,
+  timetableCandidates, wishMisses, NO_WISHES,
 } from "../src/domain/timetable";
 import type { Finder } from "../src/domain/timetable";
 import type { CategoryCode, Course, PlanItem, Status } from "../src/domain/types";
@@ -75,6 +75,27 @@ describe("班级、冲突和自动排课", () => {
     expect(picks.size).toBe(candidates.size);
     expect(picks.get("A")?.seq).toBe("1");
     expect(findConflicts(picks)).toHaveLength(1);
+  });
+
+  it("偏好：避开早八晚课和想空出的日子，不为此放弃本班", () => {
+    const wishes = { ...NO_WISHES, noEarly: true, noEvening: true, freeDays: [5] };
+    const all = [section("1", 1, [1, 2]), section("2", 2, [10, 11]), section("3", 5, [6, 7]), section("4", 3, [6, 7])];
+    expect(all.map(s => wishMisses(s, wishes, all))).toEqual([["early"], ["evening"], ["day"], []]);
+    expect(autoArrange(new Map([["X", all]]), new Map(), null, wishes).get("X")?.seq).toBe("4");
+    const mine = [section("1", 5, [1, 10], [myClass]), section("2", 3, [6, 7])];
+    expect(autoArrange(new Map([["X", mine]]), new Map(), myClass, wishes).get("X")?.seq).toBe("1");
+  });
+
+  it("偏好：点名的老师优先于本班，但不制造冲突；老师没开课时不算没满足", () => {
+    const by = (seq: string, day: number, teacher: string, classes: string[] = []) =>
+      new Section("X", seq, [teacher], classes, null, null, [meeting(day, [6, 7])]);
+    const all = [by("1", 1, "甲", [myClass]), by("2", 2, "乙")];
+    const wishes = { ...NO_WISHES, teachers: { X: "乙" } };
+    expect(autoArrange(new Map([["X", all]]), new Map(), myClass, wishes).get("X")?.seq).toBe("2");
+    const busy = new Map([["Y", section("9", 2, [6, 7])]]);
+    expect(autoArrange(new Map([["X", all]]), busy, myClass, wishes).get("X")?.seq).toBe("1");
+    expect(wishMisses(all[0]!, wishes, all)).toEqual(["teacher"]);
+    expect(wishMisses(all[0]!, { ...NO_WISHES, teachers: { X: "丙" } }, all)).toEqual([]);
   });
 
   it("相交课块分道，脱离重叠区间后恢复单道", () => {

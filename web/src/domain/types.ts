@@ -117,6 +117,18 @@ export interface Profile {
   className: string | null;
 }
 
+/** 自动排课的偏好，八个学期共用。 */
+export interface ArrangeWishes {
+  /** 不要早八（第 1 节开始的课） */
+  noEarly: boolean;
+  /** 不要晚课（第 10 节及以后） */
+  noEvening: boolean;
+  /** 想空出来的星期，1–7 */
+  freeDays: number[];
+  /** 想上哪位老师的班：{ 课程号: 老师姓名 } */
+  teachers: Record<string, string>;
+}
+
 /** 存在 IndexedDB 里的全部个人数据（一位同学一份）。 */
 export interface PlanState {
   schema: 1;
@@ -132,6 +144,8 @@ export interface PlanState {
   removed: string[];
   /** 每学期选定的教学班：{ '5': { 课程号: 课序号 } }。某学期的键存在 = 设置过（区分「没选」和「选完又清空」） */
   sections: Record<string, Record<string, string>>;
+  /** 排课偏好。没设置过或旧数据没有这一项。 */
+  wishes?: ArrangeWishes;
   /** 最近一次导入的时间（ISO 字符串） */
   importedAt: string;
   /** 最近一次导入之前的整份数据（撤销导入用；第一次导入时为 null） */

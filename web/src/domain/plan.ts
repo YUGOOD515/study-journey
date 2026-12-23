@@ -1,6 +1,6 @@
 import { allowedTerms, calendarFor, stage, TERMS } from "./calendar";
 import { MoveError } from "./types";
-import type { Calendar, Course, ItemRecord, PlanItem, PlanState, Status, Term } from "./types";
+import type { ArrangeWishes, Calendar, Course, ItemRecord, PlanItem, PlanState, Status, Term } from "./types";
 
 export function isLocked(item: PlanItem): boolean {
   return item.status !== "未修读" && item.status !== "计划修读";
@@ -196,6 +196,10 @@ export function chooseSections(state: PlanState, term: Term, picks: Record<strin
     else choices[code] = seq;
   }
   return { ...state, sections: { ...state.sections, [term]: choices } };
+}
+
+export function setWishes(state: PlanState, wishes: ArrangeWishes): PlanState {
+  return { ...state, wishes };
 }
 
 export function clearSections(state: PlanState, term: Term): PlanState {

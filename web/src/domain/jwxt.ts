@@ -436,6 +436,7 @@ export function applyImport(
   return {
     schema: 1, profile: { ...plan.student }, program: plan.program, records, custom, sections, removed: [],
     interdisciplinary: [...(prev?.interdisciplinary ?? [])],
+    ...(prev?.wishes ? { wishes: prev.wishes } : {}),
     importedAt: now.toISOString(), importBackup,
   };
 }

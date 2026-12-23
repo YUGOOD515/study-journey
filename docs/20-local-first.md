@@ -101,3 +101,10 @@ cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jso
 - ~~问卷：加一个很小的 JS Worker 只处理 `POST /feedback`（D1 `study-journey-feedback`），再加「反馈」入口。~~ 已完成（2026-11-30）：`web/worker/index.ts` + `web/src/feedback/`。
 - 旧 Flask 版下线前，已经用 cookie 导入过的同学：引导他们重新导入一次（cookie 里的数据没法自动搬进 IndexedDB 之外再保留）。
 - 分享版：确认 `data/feedback.jsonl` 在重新发布后是否保留；考虑让 `server.mjs` 直接复用 `survey.ts` 的校验（或把问卷转发到正式站的 `/feedback`），免得两份规则不一致。
+
+## 按偏好排课
+
+- 课表页「排课偏好」：不要早八（第 1 节）、不要晚课（第 10 节起）、想空出的日子、每门课想上哪位老师。存在 `PlanState.wishes`，八个学期共用，重新导入时保留。
+- 先后顺序：不冲突 > 点名的老师 > 本班 > 时间偏好（`timetable.ts` 的 `WISH_COST`）。没满足的逐门列出来。
+- 只重选还没开始修的课；「换回之前的班」恢复这次重排前的选择。
+- 开课数据没有容量、给分方式、考核方式和老师评价，所以不能按这些排。

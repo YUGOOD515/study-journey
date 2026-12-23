@@ -2,7 +2,7 @@
 import { compareItems } from "./order";
 import { DAY_NAMES, Meeting, Section, courseFromOffering, compress } from "./offerings";
 import type { OfferingStore, Semester } from "./offerings";
-import type { CategoryCode, Course, PlanItem } from "./types";
+import type { ArrangeWishes, CategoryCode, Course, PlanItem } from "./types";
 
 export const PERIODS: readonly number[] = Array.from({ length: 12 }, (_, i) => i + 1);
 export const PERIOD_GROUPS: readonly (readonly [string, number, number])[] = [
@@ -108,13 +108,35 @@ export function penalty(section: Section, myClass: string | null, courseHasMyCla
     (section.gender ? 5 : 0) + (section.closed ? 1 : 0);
 }
 
+export const NO_WISHES: ArrangeWishes = { noEarly: false, noEvening: false, freeDays: [], teachers: {} };
+
+export type WishMiss = "teacher" | "early" | "evening" | "day";
+
+/** 这个教学班没满足哪些偏好。想要的老师这学期没开这门课时，不算没满足。 */
+export function wishMisses(section: Section, wishes: ArrangeWishes, sections: readonly Section[]): WishMiss[] {
+  const misses: WishMiss[] = [];
+  const teacher = wishes.teachers[section.code];
+  if (teacher && !section.teachers.includes(teacher) && sections.some(s => s.teachers.includes(teacher))) misses.push("teacher");
+  if (wishes.noEarly && section.meetings.some(m => m.periods.includes(1))) misses.push("early");
+  if (wishes.noEvening && section.meetings.some(m => m.periods.some(p => p >= 10))) misses.push("evening");
+  if (section.meetings.some(m => wishes.freeDays.includes(m.day))) misses.push("day");
+  return misses;
+}
+
+/** 先后顺序：不冲突（每处 100 起）> 点名的老师（60）> 本班（20）> 时间偏好（三项加起来不到 20）。 */
+const WISH_COST: Record<WishMiss, number> = { teacher: 60, early: 6, evening: 6, day: 6 };
+
 /** 先定选择少的课程。每层先试增加代价最小的班，达到搜索上限后保留已有最优解。 */
 export function autoArrange(
   candidates: Map<string, readonly Section[]>, fixed: Map<string, Section>, myClass: string | null = null,
+  wishes: ArrangeWishes = NO_WISHES,
 ): Map<string, Section> {
   const courses = [...candidates].map(([code, sections]) => {
     const hasMine = sections.some(s => inClass(s.classes, myClass));
-    const ranked = sections.map(section => ({ section, cost: penalty(section, myClass, hasMine) }));
+    const ranked = sections.map(section => ({
+      section,
+      cost: penalty(section, myClass, hasMine) + wishMisses(section, wishes, sections).reduce((n, miss) => n + WISH_COST[miss], 0),
+    }));
     return { code, options: ranked.sort((a, b) => a.cost - b.cost).slice(0, 40) };
   }).sort((a, b) => a.options.length - b.options.length);
 
