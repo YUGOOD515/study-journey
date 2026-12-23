@@ -39,7 +39,7 @@ export function PlanPage() {
   const [preview, setPreview] = useState<Placement | null>(null);
   const [dragging, setDragging] = useState<Course | null>(null);
   const [picked, setPicked] = useState<CategoryCode | null>(null);
-  const [picker, setPicker] = useState<PickerState>({ group: "general_education|elective", module: "", query: "" });
+  const [chosen, setPicker] = useState<PickerState | null>(null);
   const [size, setSize] = useState<PickerSize>(() => (narrow() ? "min" : "normal"));
   const [season, setSeason] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -75,6 +75,11 @@ export function PlanPage() {
     // version：开课数据下载好以后重算「开课表里没有找到」的提醒
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, calendar, version, preview, semester, place]);
+
+  // 打开时先翻到第一个没排够的组；之后只跟着同学点的走，不会因为排够了自己跳走
+  const opening = useRef<string | null>(null);
+  if (view) opening.current ??= (view.groups.find((g) => g.missing > 1e-9) ?? view.groups[0]!).id;
+  const picker: PickerState = chosen ?? { group: opening.current ?? "", module: "", query: "" };
 
   useEffect(() => {
     if (!toast) return;
