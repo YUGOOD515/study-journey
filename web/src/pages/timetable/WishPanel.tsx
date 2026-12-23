@@ -1,6 +1,6 @@
 // 排课偏好：时间、想空出来的日子、每门课想上哪位老师。改了马上存，点按钮才重排。
 import { DAY_NAMES } from "../../domain/offerings";
-import { NO_WISHES, wishMisses, type CourseRow, type WishMiss } from "../../domain/timetable";
+import { NO_WISHES, wishCost, wishMisses, type CourseRow, type WishMiss } from "../../domain/timetable";
 import type { ArrangeWishes } from "../../domain/types";
 import { buttonClass } from "../../ui/ui";
 
@@ -21,7 +21,7 @@ export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange, onRes
   const missed = rows.flatMap((row) => {
     const misses = row.chosen ? wishMisses(row.chosen, wishes, row.sections) : [];
     if (!misses.length) return [];
-    const possible = row.sections.some((s) => wishMisses(s, wishes, row.sections).length < misses.length);
+    const possible = row.sections.some((s) => wishCost(s, wishes, row.sections) < wishCost(row.chosen!, wishes, row.sections));
     return [{ row, text: misses.map((m) => MISS_TEXT[m]).join("、"), possible }];
   });
   const setTeacher = (code: string, teacher: string) => {
@@ -75,13 +75,13 @@ export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange, onRes
         <button type="button" class={buttonClass("primary")} onClick={onArrange}>按偏好排课</button>
         {onRestore && <button type="button" class={buttonClass("ghost")} onClick={onRestore}>换回之前的班</button>}
       </div>
-      <p class="mt-2 text-xs text-ink-2">会重新选班：先避开冲突，再看老师、本班，最后看时间</p>
+      <p class="mt-2 text-xs text-ink-2">会重新选班：先避开冲突，再看老师、时间，最后看本班</p>
       {missed.length > 0 && (
         <div class="mt-3 text-xs" aria-live="polite">
           <p class="font-medium">现在选的班里，有 {missed.length} 门没满足</p>
           <ul class="mt-1 space-y-1 text-ink-2">
             {missed.map(({ row, text, possible }) => (
-              <li key={row.item.course.code}>「{row.item.course.name}」{text}，{possible ? "换班会冲突，或者要离开本班" : "这门课没有更合适的班"}</li>
+              <li key={row.item.course.code}>「{row.item.course.name}」{text}，{possible ? "更合适的班和别的课冲突，可以点开这门课看看" : "这门课没有更合适的班"}</li>
             ))}
           </ul>
         </div>

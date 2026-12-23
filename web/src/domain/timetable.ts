@@ -123,8 +123,11 @@ export function wishMisses(section: Section, wishes: ArrangeWishes, sections: re
   return misses;
 }
 
-/** 先后顺序：不冲突（每处 100 起）> 点名的老师（60）> 本班（20）> 时间偏好（三项加起来不到 20）。 */
-const WISH_COST: Record<WishMiss, number> = { teacher: 60, early: 6, evening: 6, day: 6 };
+/** 先后顺序：不冲突（每处 1000 起）> 点名的老师（100）> 时间偏好（每项 30）> 本班（20）。必修课也能换班，本班只是都一样时的默认。 */
+const WISH_COST: Record<WishMiss, number> = { teacher: 100, early: 30, evening: 30, day: 30 };
+export function wishCost(section: Section, wishes: ArrangeWishes, sections: readonly Section[]): number {
+  return wishMisses(section, wishes, sections).reduce((n, miss) => n + WISH_COST[miss], 0);
+}
 
 /** 先定选择少的课程。每层先试增加代价最小的班，达到搜索上限后保留已有最优解。 */
 export function autoArrange(
@@ -135,7 +138,7 @@ export function autoArrange(
     const hasMine = sections.some(s => inClass(s.classes, myClass));
     const ranked = sections.map(section => ({
       section,
-      cost: penalty(section, myClass, hasMine) + wishMisses(section, wishes, sections).reduce((n, miss) => n + WISH_COST[miss], 0),
+      cost: penalty(section, myClass, hasMine) + wishCost(section, wishes, sections),
     }));
     return { code, options: ranked.sort((a, b) => a.cost - b.cost).slice(0, 40) };
   }).sort((a, b) => a.options.length - b.options.length);
@@ -155,7 +158,7 @@ export function autoArrange(
     const placed = [...fixed.values(), ...picks.values()];
     const scored = course.options.map(option => ({
       section: option.section,
-      extra: option.cost + 100 * placed.reduce((n, other) => n + sectionClash(option.section, other), 0),
+      extra: option.cost + 1000 * placed.reduce((n, other) => n + sectionClash(option.section, other), 0),
     })).sort((a, b) => a.extra - b.extra);
     for (const { section, extra } of scored) {
       if (++tried > SEARCH_LIMIT && bestCost !== Infinity) return;

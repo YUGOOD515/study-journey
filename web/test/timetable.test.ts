@@ -77,13 +77,14 @@ describe("班级、冲突和自动排课", () => {
     expect(findConflicts(picks)).toHaveLength(1);
   });
 
-  it("偏好：避开早八晚课和想空出的日子，不为此放弃本班", () => {
+  it("偏好：避开早八晚课和想空出的日子，本班的班不合适就换", () => {
     const wishes = { ...NO_WISHES, noEarly: true, noEvening: true, freeDays: [5] };
     const all = [section("1", 1, [1, 2]), section("2", 2, [10, 11]), section("3", 5, [6, 7]), section("4", 3, [6, 7])];
     expect(all.map(s => wishMisses(s, wishes, all))).toEqual([["early"], ["evening"], ["day"], []]);
     expect(autoArrange(new Map([["X", all]]), new Map(), null, wishes).get("X")?.seq).toBe("4");
     const mine = [section("1", 5, [1, 10], [myClass]), section("2", 3, [6, 7])];
-    expect(autoArrange(new Map([["X", mine]]), new Map(), myClass, wishes).get("X")?.seq).toBe("1");
+    expect(autoArrange(new Map([["X", mine]]), new Map(), myClass, wishes).get("X")?.seq).toBe("2");
+    expect(autoArrange(new Map([["X", mine]]), new Map(), myClass).get("X")?.seq).toBe("1");
   });
 
   it("偏好：点名的老师优先于本班，但不制造冲突；老师没开课时不算没满足", () => {

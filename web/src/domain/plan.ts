@@ -41,9 +41,9 @@ export function checkRecord(item: PlanItem | undefined, term: Term | null, statu
   }
 }
 
-export function checkAdd(existing: PlanItem | undefined, course: Course, term: Term, calendar: Calendar): void {
+export function checkAdd(existing: PlanItem | undefined, course: Course, term: Term): void {
   if (existing && existing.term !== null) throw new MoveError(`「${course.name}」已经安排在${stage(existing.term)}。`);
-  if (!TERMS.includes(term) || term < calendar.currentTerm) throw new MoveError(`新加的课只能安排到${stage(calendar.currentTerm)}及以后。`);
+  if (!TERMS.includes(term)) throw new MoveError("学期不对。");
 }
 
 export const COUNT_TO_INTERDISCIPLINARY = "经法管融通";
@@ -120,7 +120,7 @@ function unremove(state: PlanState, code: string): PlanState {
 export function addCourse(state: PlanState, calendar: Calendar, course: Course, term: Term): PlanState {
   const next = unremove(state, course.code);
   const existing = findItem(next, calendar, course.code);
-  checkAdd(existing, course, term, calendar);
+  checkAdd(existing, course, term);
   if (!existing) next.custom = { ...next.custom, [course.code]: { ...course, inProgram: false } };
   return moveCourse(next, calendar, course.code, term);
 }

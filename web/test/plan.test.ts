@@ -86,13 +86,15 @@ it("找不到课程、学期无效和加课冲突都给出对应错误", () => {
   expect(() => checkMove(undefined, 9)).toThrow(new MoveError("找不到这门课程。"));
   expect(() => checkMove(item, 9)).toThrow(new MoveError("学期不对。"));
   expect(() => removeCourse(state, cal, "不存在")).toThrow(new MoveError("找不到这门课程。"));
-  expect(() => checkAdd(item, micro, 7, cal)).toThrow(new MoveError(`「${micro.name}」已经安排在大一上。`));
-  expect(() => checkAdd(undefined, micro, 4, cal)).toThrow(new MoveError("新加的课只能安排到大三上及以后。"));
+  expect(() => checkAdd(item, micro, 7)).toThrow(new MoveError(`「${micro.name}」已经安排在大一上。`));
+  expect(() => checkAdd(undefined, micro, 9)).toThrow(MoveError);
 });
 
 it.each(["已修读", "正在修读"] as const)("可以删除%s的自选课，恢复原记录或重新加课", status => {
   const course = { ...custom, inProgram: true };
   const original = structuredClone(course);
+  // 以前的学期也能补加，算已修
+  expect(itemsOf(addCourse(state, cal, course, 3), cal).find(i => i.course.code === course.code)).toMatchObject({ term: 3, status: "已修读", score: null });
   const added = change(state, s => addCourse(s, cal, course, 6));
   expect(added.custom[course.code]?.inProgram).toBe(false);
   expect(course).toEqual(original);

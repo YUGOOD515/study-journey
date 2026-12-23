@@ -67,7 +67,7 @@ export function CourseDialog({ target, calendar, editing, moduleVersion, onClose
 
   const termButtons = () => {
     if (!course) return null;
-    const buttons = TERMS.filter((term) => !(adding && term < calendar.currentTerm)).map((term) => {
+    const buttons = TERMS.map((term) => {
       const active = !adding && t === term;
       const sub = term < calendar.currentTerm ? "已完成" : term === calendar.currentTerm ? "本学期" : "";
       return (
