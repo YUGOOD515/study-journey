@@ -1,5 +1,4 @@
 // 学期与日历：入学年份 + 今天 → 现在是第几学期；学期序号 ↔ 学校学期编号、显示名。
-// 移植自 src/study_journey/models/plan.py（Calendar、calendar_for、stage）和 models/timeline.py（stage_range）。
 import type { Calendar, Term } from "./types";
 
 export const TERMS: readonly Term[] = [1, 2, 3, 4, 5, 6, 7, 8];

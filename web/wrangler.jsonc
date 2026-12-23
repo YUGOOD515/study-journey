@@ -1,7 +1,7 @@
 {
   // Study Journey local-first version: static assets + a tiny Worker that handles the survey (POST /feedback) and the AI import helper (/ai/*).
-  // No user plan data on the server; the survey goes to D1 study-journey-feedback (same table as the Flask version).
-  // Same Worker name as the old Flask version, so it serves study-journey.ccpcudati.workers.dev.
+  // No user plan data on the server; the survey goes to D1 study-journey-feedback.
+  // The Worker name decides the address: study-journey.ccpcudati.workers.dev.
   // Build first: npm run build (output in ./dist, which also contains ../public: offerings JSON, icons).
   // Keep this file ASCII-only.
   "$schema": "node_modules/wrangler/config-schema.json",

@@ -1,7 +1,5 @@
 @import "tailwindcss";
 @import "./plan.css";
-/* 设计 tokens 和组件样式沿用 Flask 版 assets/app.css（类名保持一致，方便对照）；Tailwind 自动扫描 src/。 */
-
 /* 设计 tokens。颜色和间距都用 CSS 变量，深浅色自动切换。大面积只用白和中性灰，蓝色只表示「现在」和可以点的地方，
    金色只用在要同学处理的地方（冲突、需留意）。 */
 :root {
@@ -64,7 +62,6 @@
 .num { font-variant-numeric: tabular-nums; }
 
 /* 列表里的类别色条（课表侧栏、找课结果）：左边一条竖线，比小圆点好认 */
-.cat-bar { width: 3px; align-self: stretch; flex: none; border-radius: 9999px; background: var(--cat); }
 
 /* 图标（Lucide）：小尺寸下线宽 2 才不发虚 */
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -209,12 +206,7 @@ dialog[open]::backdrop { background: rgb(0 0 0 / .32); animation: fade-in 160ms;
   }
   .tt-pop-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgb(0 0 0 / .28); animation: fade-in 150ms; }
 }
-.tt-check { display: none; }
-label:has(> :checked) > .tt-check { display: block; }
-.is-settled .tt-pick, .is-settled .tt-ghost { animation: none; }
 /* 刚加入 / 定位到的课：短暂高亮 */
-.is-flash { animation: flash 1200ms ease-out; }
-@keyframes flash { 0%, 40% { background-color: color-mix(in srgb, var(--blue) 14%, transparent); } }
 
 /* ---------- 反馈 ---------- */
 /* 问卷 */

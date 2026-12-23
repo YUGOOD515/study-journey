@@ -1,4 +1,4 @@
-// 站内问卷（移植自 Flask 版 _feedback.html + feedback.js）：
+// 站内问卷：
 // 顶栏「反馈」按钮、提示条里的问卷链接都能打开；导入数据后用了一会儿，右下角轻提示一次。提交给 POST /feedback（worker/index.ts）。
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon, buttonClass, iconButtonClass } from "../ui/ui";

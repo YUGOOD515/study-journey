@@ -1,6 +1,6 @@
 // 站内问卷的题目选项和校验规则：前端弹窗和 worker/index.ts（POST /feedback）共用。
-// 移植自 Flask 版 models/feedback.py；表结构见仓库根目录 scripts/feedback.sql（D1 study-journey-feedback）。
-// 选项的 key 要和 models/feedback.py 的 USEFUL_OPTIONS 保持一致，导出 CSV 时靠它翻译成中文。
+// 表结构见仓库根目录 scripts/feedback.sql（D1 study-journey-feedback）。
+// 选项的 key 要和 scripts/export_feedback.py 的 USEFUL、publish/server.mjs 保持一致。
 
 export const GRADES = ["大一", "大二", "大三", "大四", "其他"] as const;
 export const WOULD_USE = ["会", "可能", "不会"] as const;
@@ -108,5 +108,5 @@ export function buildRecord(clean: SurveyAnswers, meta: { userAgent: string; ipH
   };
 }
 
-/** 2026-11-30T08:00:00Z（秒级，和 Flask 版写进 D1 的格式一致，限流触发器靠它比较） */
+/** 2026-11-30T08:00:00Z（秒级，D1 的限流触发器靠这个格式比较） */
 export const utcString = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");

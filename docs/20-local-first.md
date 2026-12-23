@@ -6,14 +6,14 @@
 
 - 培养方案各学院、各年级经常变，很难有全校统一的数据源；每位同学教务系统里的「培养方案执行计划」才是最准的。
 - 数据不经过服务器，隐私最好讲清楚；cookie 4KB 的上限也没了（IndexedDB 可以存很多）。
-- 本地计算：拖课、选班立刻响应，可以离线用，没有 Python Worker 的冷启动。
+- 本地计算：拖课、选班立刻响应，可以离线用。
 
 ## 架构
 
 | 层 | 位置 | 说明 |
 |---|---|---|
-| 界面 | `web/src/pages/`、`web/src/app/` | Preact + TypeScript + Vite + Tailwind v4；样式沿用 `assets/app.css` 的 tokens 和类名 |
-| 领域逻辑 | `web/src/domain/` | 纯函数，从 Python `src/study_journey/models/` 移植；共享类型在 `types.ts` |
+| 界面 | `web/src/pages/`、`web/src/app/` | Preact + TypeScript + Vite + Tailwind v4；颜色等 tokens 在 `web/src/styles.css` |
+| 领域逻辑 | `web/src/domain/` | 纯函数，不碰界面和存储；共享类型在 `types.ts` |
 | 存储 | `web/src/storage/db.ts` | IndexedDB（库 `study-journey`，键 `plan` 存整份 `PlanState`）；备份文件 JSON |
 | 开课数据 | `public/static/data/offerings/` | 学校公开的开课表，静态 JSON，按需下载 |
 | 导入 | `web/src/import/bookmarklet.src.js` | 书签在同学自己已登录的教务页面里读表格，postMessage 交给 `/import` 页 |
@@ -51,7 +51,7 @@
 - **课程号**是一到三个字母加数字：外校开的通识课以 LG、DZ、HS、HN、MD 开头，网络课程以 WL 开头。格式不认识的课会在预览里提醒，不悄悄丢掉。
 - **跨专业**的课学分计入通识选修（用户定），在选课区里是「通识选修」最后一格，不混在板块里，点了它或搜索时才列出来。学分改过的课（如 B1580420）在 `courses.json` 的 `past_credits` 里记着旧学期的学分，按修读的学期取。
 - **挂科显示在时间线上**：培养方案执行表写「不及格」或成绩页不及格的课，记为未通过；后来重修的，之前那次存在 `ItemRecord.failed` 里，在对应学期列显示一张虚线的「未通过」卡片。读得到分数显示分数，读不到显示「不合格」，都不计学分。
-- **学分按课程号查学旅自己的开课库**，不从教务网页上猜：`public/static/data/offerings/courses.json` 是全部学期开课表按课程号合并的索引（`cd web && npm run build:courses` 生成，开课数据更新后要重新跑）。培养方案里有的课仍以方案为准。开课库里也查不到的课（比如微专业 W 开头的课）列在预览里，让同学手填学分或者跳过。
+- **学分按课程号查学旅自己的开课库**，不从教务网页上猜：`public/static/data/offerings/courses.json` 是全部学期开课表按课程号合并的索引（`npm --prefix web run build:courses` 生成，开课数据更新后要重新跑，步骤见 README）。培养方案里有的课仍以方案为准。开课库里也查不到的课（比如微专业 W 开头的课）列在预览里，让同学手填学分或者跳过。
 - `ewmck?id=…` 只是课表格子悬停时的二维码图片，id 是「通知单编号」，不用抓。
 
 ## AI 补录（2026-12-01）
@@ -75,10 +75,9 @@
 - 第一次导入后申请持久存储（`navigator.storage.persist()`）。
 - Safari 会清掉 7 天没打开的网站数据，换浏览器 / 换电脑也没有数据：顶部提示条常驻「下载备份」，导入页可以「用备份文件恢复」。
 
-## 分工（2026-11-30）
+## 测试数据
 
-- Claude：类型契约、`calendar.ts` / `order.ts` / `format.ts`、存储、全部界面、书签、审查联调。
-- Codex：`program.ts`、`plan.ts`、`progress.ts`、`timeline.ts`、`jwxt.ts`（核心）和 `offerings.ts`、`timetable.ts`（课表），对照 `scripts/build_web_golden.py` 用 Python 实现生成的 golden 数据验收。
+`web/test/golden/` 是固定的输入和答案。答案当初由 Flask 版的 Python 实现生成，用来核对移植后的计算规则；Flask 版删除后不再重新生成，规则有意改变时直接改对应的测试和答案文件。
 
 ## 部署（2026-11-30 起正式地址跑这个版本）
 
@@ -89,8 +88,7 @@ cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jso
 ```
 
 - Worker 名字仍是 `study-journey`，正式地址不变。服务器代码只有 `web/worker/index.ts`，`run_worker_first` 只匹配 `/feedback`，其余请求直接走静态资源；服务器上没有同学的规划数据。
-- 2026-11-30 当前线上版本 `14814e78`（含问卷、经法管自选归属、书签逐学期读课表）。
-- 回滚到旧 Flask 版：`wrangler rollback ab3ce266-de46-485a-a1a7-489a29266a9c`（仓库根目录的 wrangler.jsonc 仍是 Flask 版配置）。
+- 回滚：`wrangler versions list` 找到上一个版本号，再 `wrangler rollback <版本号>`。数据在同学的浏览器里，回滚不影响。
 
 ### 分享版：WorkBuddy（https://study-journey-planner.app.workbuddy.host）
 
@@ -109,8 +107,6 @@ cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jso
 
 ## 还没做
 
-- ~~问卷：加一个很小的 JS Worker 只处理 `POST /feedback`（D1 `study-journey-feedback`），再加「反馈」入口。~~ 已完成（2026-11-30）：`web/worker/index.ts` + `web/src/feedback/`。
-- 旧 Flask 版下线前，已经用 cookie 导入过的同学：引导他们重新导入一次（cookie 里的数据没法自动搬进 IndexedDB 之外再保留）。
 - 分享版：确认 `data/feedback.jsonl` 在重新发布后是否保留；考虑让 `server.mjs` 直接复用 `survey.ts` 的校验（或把问卷转发到正式站的 `/feedback`），免得两份规则不一致。
 
 ## 按偏好排课

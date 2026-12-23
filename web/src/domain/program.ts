@@ -1,24 +1,6 @@
 import { formatCredits } from "./format";
 import type { CategoryCode, Nature, Program, Requirement, RequirementModule, RequirementType } from "./types";
 
-export interface JwxtProgramGroup {
-  no: string;
-  name: string;
-  required: number;
-  earned: number;
-}
-
-export interface JwxtProgramCourse {
-  code: string;
-  name: string;
-  group: string | null;
-  done: string;
-  nature?: string;
-  attr?: string;
-  credits: string;
-  term: string;
-}
-
 export type ProgramIssueCode =
   | "no-groups" | "too-few-courses" | "unknown-group" | "course-without-group"
   | "duplicate-course" | "required-credits-mismatch"

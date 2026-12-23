@@ -7,8 +7,9 @@
 
 「有课表课程」是个人课表导出，属于个人数据，这里会跳过。
 
-用法：uv run --group importers python -m study_journey.services.importers.offerings_xlsx \
-        src_data public/data/offerings
+用法（仓库根目录，每学期一次）：
+    uv run python scripts/import_offerings.py       # 读 src_data/，写 public/static/data/offerings/
+    npm --prefix web run build:courses              # 再重建课程索引 courses.json
 """
 from __future__ import annotations
 
@@ -20,8 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from .offerings_digest import content_version, dumps
-
+ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
 DAYS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "日": 7, "天": 7}
 
@@ -69,6 +69,16 @@ class Sheet:
     semester: str
     header: list[str]
     rows: list[list[str]] = field(default_factory=list)
+
+
+def dumps(data: dict) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def content_version(data: dict) -> str:
+    """数据内容的指纹（不含生成日期）：内容不变，版本就不变。"""
+    body = {k: v for k, v in data.items() if k != "generated"}
+    return hashlib.sha256(dumps(body).encode("utf-8")).hexdigest()[:12]
 
 
 # ---------- 读取 ----------
@@ -355,7 +365,7 @@ def import_directory(src: Path, out: Path) -> list[dict]:
     return manifest["semesters"]
 
 
-def main(src: str, out: str) -> None:
+def main(src: str | Path = ROOT / "src_data", out: str | Path = ROOT / "public/static/data/offerings") -> None:
     for e in import_directory(Path(src), Path(out)):
         print(f"{e['semester']}：{e['courses']} 门课程，{e['sections']} 个教学班（版本 {e['version']}）")
 

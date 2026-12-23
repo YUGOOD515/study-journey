@@ -1,4 +1,4 @@
-// 问卷校验（src/feedback/survey.ts）和 worker 的 POST /feedback：规则对齐 Flask 版 tests 里的 models/feedback.py。
+// 问卷校验（src/feedback/survey.ts）和 worker 的 POST /feedback。
 import { describe, expect, it } from "vitest";
 import { buildRecord, isSpam, validate, SurveyError, utcString } from "../src/feedback/survey";
 import worker from "../worker/index";

@@ -1,64 +1,39 @@
-# IDE
-.idea/
-.vscode/
-
-# Python
-__pycache__/
-*.pyc
-
-# Database backups
-db/*.sqlite.bak_*
-
-# Node
+# 依赖和构建产物
 node_modules/
-
-# Build output
-app/dist/
 dist/
 build/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
 
-# Logs
-*.log
+# WorkBuddy 分享版：site/ 是 web/dist 的副本（node web/publish/sync.mjs 生成）
+web/publish/site/
 
-# OS
-.DS_Store
-Thumbs.db
-
-# 个人数据 / 本地数据库（不要提交）
-db/*.sqlite
-db/*.sqlite-*
-.d1-data/
-
-# Cloudflare / Wrangler
-.wrangler/
-app/.wrangler/
-app/.dev.vars
+# 密钥
 .dev.vars
 
-# 工具产物
-.playwright-cli/
-*.tsbuildinfo
+# 个人数据：导出的问卷、本地数据库、培养方案（含成绩）、个人课表
+instance/
+db/*.sqlite*
+.d1-data/
 fetch/outputs/
 seeds/v2_001_insert_data.sql
-
-# Python / Flask 重写
-.venv/
-__pycache__/
-instance/
-python_modules/
-.wrangler/
-node_modules/
-src/vendor/
-pylock.toml
-
-# 个人数据：培养方案（含成绩）、个人课表导出
 src_data/培养方案*.xlsx
 src_data/*有课表课程*
 
-# 本机工具状态（不进 Git）
+# 编辑器、系统、本机工具
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+.wrangler/
+.playwright-cli/
 .claude/worktrees/
 .workbuddy/
 .wbapp_*.genie
 
-# WorkBuddy 分享版：site/ 是 web/dist 的副本（node web/publish/sync.mjs 生成）
-web/publish/site/
+# 旧 Flask 版的本机残留（python_modules/ 和 pylock.toml 删掉后可以去掉这两行）
+python_modules/
+pylock.toml

@@ -1,5 +1,5 @@
 // 页面骨架：顶部提示条（数据只在这个浏览器里 + 问卷链接 + 下载备份 / 清除）、顶栏（品牌 + 两个页面标签 + 专业信息 + 反馈）、提示消息、问卷弹窗。
-// 沿用 Flask 版 templates/base.html 的结构和类名。还没导入时只有品牌，页面本身就是导入引导。
+// 还没导入时只有品牌，页面本身就是导入引导。
 import type { ComponentChildren } from "preact";
 import { stage } from "../domain/calendar";
 import { FeedbackDialog, FeedbackEntry, openFeedback } from "../feedback/Feedback";

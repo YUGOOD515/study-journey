@@ -3,7 +3,7 @@ import { applyImport, buildImportPlan, countStatus, JwxtImportError, missingFrom
 import { CourseIndex, courseFinder } from "../src/domain/offerings";
 import { itemsOf } from "../src/domain/plan";
 import { computeProgress } from "../src/domain/progress";
-import { buildLibrary } from "../src/domain/timeline";
+import { choiceGroups, CROSS_MODULE } from "../src/domain/choose";
 import type { Course, PlanState } from "../src/domain/types";
 import prerequisites from "../src/data/prerequisites.json";
 import type rawPayload from "./golden/jwxt-payload.json";
@@ -597,7 +597,7 @@ it("外校开的通识课（LG、MD、DZ 开头）能认出来；真认不出的
   expect(plan.warnings).toContain("有 1 门课的课程号学旅不认识，没有导入：「怪课」。请点顶栏「反馈」告诉我们。");
 });
 
-it("真实开课库：通识选修不漏课，跨专业单独一组，各行加起来等于总学分", () => {
+it("真实开课库：通识选修不漏课，跨专业单独一格，各板块加起来等于总学分", () => {
   const index = CourseIndex.fromJson(JSON.parse(readFileSync(new URL("../../public/static/data/offerings/courses.json", import.meta.url), "utf8")));
   const plan = JSON.parse(readFileSync(new URL("./golden/program-plan.json", import.meta.url), "utf8"));
   const base = payload();
@@ -607,14 +607,12 @@ it("真实开课库：通识选修不漏课，跨专业单独一组，各行加�
     grades: [], completion: [], sections: now, history: [{ semester: "2025-2026-1", codes: past }] };
   const imported = buildImportPlan(raw, { ...options, findOffered: courseFinder(index, "2024") });
   const state = applyImport(null, imported, today);
-  const section = buildLibrary(computeProgress(itemsOf(state, imported.calendar), state.program), state.program).find(s => s.category === "general_education")!;
-  const elective = section.groups.find(g => g.name === "选修")!;
-  const cross = section.groups.find(g => g.name === "跨专业")!;
-  const shown = (name: string) => { const m = elective.modules!.find(m => m.name.includes(name))!; return m.earned + m.inProgress + m.planned; };
+  const items = itemsOf(state, imported.calendar);
+  const elective = choiceGroups(computeProgress(items, state.program), items).find(g => g.name === "通识选修")!;
+  const shown = (name: string) => [...elective.modules].filter(([m]) => m.includes(name)).reduce((s, [, n]) => s + n, 0);
   expect(shown("科学思维")).toBe(5);
-  expect(elective.modules!.some(m => m.name === "其他")).toBe(false);
-  expect(elective.modules!.reduce((s, m) => s + m.earned + m.inProgress + m.planned, 0)).toBe(12.5);
-  expect(cross).toMatchObject({ counted: 4, countsTo: "选修", missing: 0 });
-  expect(cross.cards.map(c => c.item.course.name).sort()).toEqual(["中国农业与农村经济", "产业经济学"].sort());
-  expect(elective).toMatchObject({ required: 16, counted: 16, missing: 0 }); // 12.5 + 4 = 16.5，按要求的 16 截断
+  expect(elective.modules.get(CROSS_MODULE)).toBe(4);
+  expect([...elective.modules.values()].reduce((s, n) => s + n, 0)).toBe(16.5);
+  expect(items.filter(i => i.course.nature === "跨专业").map(i => i.course.name).sort()).toEqual(["中国农业与农村经济", "产业经济学"].sort());
+  expect(elective.missing).toBe(0); // 12.5 + 4 = 16.5，要求 16
 });

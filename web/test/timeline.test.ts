@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { itemsOf } from "../src/domain/plan";
-import { computeProgress } from "../src/domain/progress";
-import { buildLibrary, buildTimeline, warningFor } from "../src/domain/timeline";
+import { buildTimeline, warningFor } from "../src/domain/timeline";
 import type { PlanItem, PlanState } from "../src/domain/types";
 import type expectedPlan from "./golden/plan-expected.json";
 
@@ -24,35 +23,6 @@ it("八学期每一列的排列、提醒、标志和学分与 Python 一致", ()
     expect(cards.map(c => ({ code: c.item.course.code, warning: c.warning }))).toEqual(expectedCards);
   }
   expect(items).toEqual(snapshot);
-});
-
-it("课程库各节各组的学分、缺口、待安排课程和完整排序与 Python 一致", () => {
-  const progress = computeProgress(items, program);
-  const snapshot = structuredClone(progress);
-  const lib = buildLibrary(progress, program);
-  expect(lib).toHaveLength(expected.library.length);
-  for (const [i, section] of lib.entries()) {
-    const es = expected.library[i]!;
-    expect([section.category, section.name]).toEqual([es.category, es.name]);
-    for (const key of ["required", "counted", "missing"] as const) expect(section[key]).toBeCloseTo(es[key], 6);
-    // 「跨专业」是网页版单独列出来的一组，合回它计入的那一组再和 Python 比
-    const own = section.groups.filter(g => !g.countsTo);
-    expect(own).toHaveLength(es.groups.length);
-    for (const [j, group] of own.entries()) {
-      const eg = es.groups[j]!;
-      const cross = section.groups.find(g => g.countsTo === group.name);
-      expect(group.name).toBe(eg.name);
-      expect(group.category).toBe(es.category);
-      for (const key of ["required", "counted", "missing"] as const) expect(group[key]).toBeCloseTo(eg[key], 6);
-      const isCross = (code: string) => cross?.cards.some(c => c.item.course.code === code) ?? false;
-      expect(group.cards.map(c => c.item.course.code)).toEqual(eg.cards.filter(c => !isCross(c)));
-      expect(cross?.cards.map(c => c.item.course.code) ?? []).toEqual(eg.cards.filter(isCross));
-      expect(group.pending.map(c => c.item.course.code)).toEqual(eg.pending.filter(c => !isCross(c)));
-      expect(cross?.cards.every(c => c.item.course.nature === "跨专业") ?? true).toBe(true);
-      expect(group.cards.every(c => c.warning === null)).toBe(true);
-    }
-  }
-  expect(progress).toEqual(snapshot);
 });
 
 const prerequisite = program.courses.B0300404!;
@@ -84,15 +54,6 @@ it("未通过课程保留卡片，列学分只计算其余课程", () => {
   expect(columns[5]?.credits).toBeCloseTo(investment.course.credits, 6);
 });
 
-it("同一组内先列待安排，再按课程排序；同号只保留最前的一张", () => {
-  const pending = { ...investment, term: null };
-  const other = { ...investment, course: { ...investment.course, code: "A1000001" } };
-  const p = computeProgress([investment, other, pending], program);
-  const group = buildLibrary(p, program).flatMap(s => s.groups).find(g => g.cards.length)!;
-  expect(group.cards.map(c => c.item)).toEqual([pending, other]);
-  expect(group.pending.map(c => c.item)).toEqual([pending]);
-});
-
 it("重修前那次的卡片和别的课按同样的顺序混排，且不计学分", () => {
   const first = { ...investment, course: { ...investment.course, code: "A1000001" },
     failed: [{ term: 1, score: null }, { term: 2, score: 49 }] };
@@ -110,8 +71,4 @@ it("重修前那次的卡片和别的课按同样的顺序混排，且不计学�
   ]);
   expect(columns[1]?.credits).toBe(regular.course.credits);
   expect(columns[5]?.cards.map(c => c.item)).toEqual([first, second]);
-  const cards = buildLibrary(computeProgress([second, regular, first], program), program)
-    .flatMap(section => section.groups.flatMap(group => group.cards));
-  expect(cards.map(c => c.item)).toEqual([first, second, regular]);
-  expect(cards.every(c => c.attempt === undefined)).toBe(true);
 });
