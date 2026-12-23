@@ -101,7 +101,7 @@ export interface PlanSummary {
   total: number | null;
   parts: { category: CategoryCode; name: string; required: number | null; elective: number | null }[];
   modules: { category: CategoryCode; module: RequirementModule }[];
-  /** 选修下面没有课程号、只有名称和学分的一行（不是「≥2」那种板块），当成一门课放进课程库 */
+  /** 选修下面没有课程号、只有名称和学分的一行（不是「≥2」那种板块），当成一门课放进选课区 */
   courses: { category: CategoryCode; name: string; credits: number }[];
 }
 
@@ -292,7 +292,7 @@ export function buildProgram(
         merged.set(key, { category, type, name: natureOf[type], credits: finalCredits, ...(modules.length ? { modules } : {}) });
       }
     }
-    // 原文里只写了名称和学分的选修课（课外素质教育）：放进课程库，待安排，同学自己拖到学期里
+    // 原文里只写了名称和学分的选修课（课外素质教育）：先不排学期，放在选课区里，同学自己拖
     for (const extra of plan.courses) {
       if (!merged.has(`${extra.category}|elective`)) continue;
       const code = PLAN_ONLY_PREFIX + extra.name;

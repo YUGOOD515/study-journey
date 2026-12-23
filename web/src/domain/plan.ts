@@ -148,6 +148,8 @@ export interface CourseSnapshot {
   removed: boolean;
   /** 学期 → 选定的课序号 */
   sections: Record<string, string>;
+  /** 学分归属选了「经法管融通」；旧的改动记录没有这一项 */
+  interdisciplinary?: boolean;
 }
 
 export function snapshotCourse(state: PlanState, code: string): CourseSnapshot {
@@ -159,6 +161,7 @@ export function snapshotCourse(state: PlanState, code: string): CourseSnapshot {
       const seq = choices[code];
       return seq === undefined ? [] : [[term, seq]];
     })),
+    interdisciplinary: state.interdisciplinary?.includes(code) ?? false,
   };
 }
 
@@ -175,7 +178,20 @@ export function restoreSnapshot(state: PlanState, code: string, before: CourseSn
   }
   for (const [term, seq] of Object.entries(before.sections)) sections[term] = { ...sections[term], [code]: seq };
   const others = state.removed.filter(c => c !== code);
-  return { ...state, records, custom, sections, removed: before.removed ? [...others, code] : others };
+  const next = { ...state, records, custom, sections, removed: before.removed ? [...others, code] : others };
+  const credited = state.interdisciplinary?.includes(code) ?? false;
+  return before.interdisciplinary === undefined || before.interdisciplinary === credited
+    ? next : setInterdisciplinary(next, code, before.interdisciplinary);
+}
+
+/** 把一门课放到某个学期（null = 移出，回到选课区）。规划里没有的课先加进来；
+ *  经法管课从哪一组挑的，学分就归哪一组（interdisciplinary 不给 = 不改归属）。 */
+export function placeCourse(state: PlanState, calendar: Calendar, course: Course, term: Term | null, interdisciplinary?: boolean): PlanState {
+  const known = findItem(state, calendar, course.code);
+  if (!known && term === null) return state;
+  const next = known ? moveCourse(state, calendar, course.code, term) : addCourse(state, calendar, course, term!);
+  return interdisciplinary === undefined || course.nature !== "经法管融通"
+    ? next : setInterdisciplinary(next, course.code, interdisciplinary);
 }
 
 /** 设置一门经法管课的学分归属：true = 经法管融通，false = 大类平台选修（默认） */

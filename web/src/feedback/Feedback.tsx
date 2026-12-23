@@ -62,7 +62,7 @@ export function FeedbackDialog({ nudge }: { nudge: boolean }) {
     return () => bus.removeEventListener("open", open);
   }, []);
 
-  // 轻提示：第一次退出四年规划的编辑模式时，或者在页面上待满 2 分钟
+  // 轻提示：在页面上待满 2 分钟
   useEffect(() => {
     if (!nudge) return;
     const maybeNudge = () => {
@@ -70,17 +70,8 @@ export function FeedbackDialog({ nudge }: { nudge: boolean }) {
       set(KEY_NUDGED, "1");
       setNudging(true);
     };
-    const root = document.documentElement;
-    let wasEditing = root.dataset.editing === "true";
-    let pending: number | undefined;
-    const observer = new MutationObserver(() => {
-      const editing = root.dataset.editing === "true";
-      if (wasEditing && !editing) pending = window.setTimeout(maybeNudge, 600);
-      wasEditing = editing;
-    });
-    observer.observe(root, { attributes: true, attributeFilter: ["data-editing"] });
     const timer = window.setTimeout(maybeNudge, NUDGE_AFTER_MS);
-    return () => { observer.disconnect(); clearTimeout(timer); clearTimeout(pending); };
+    return () => clearTimeout(timer);
   }, [nudge]);
 
   // 出错的题目标红并滚过去

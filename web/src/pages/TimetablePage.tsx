@@ -128,7 +128,7 @@ export function TimetablePage() {
             <span class="num text-ink">{table.rows.length}</span> 门课，<span class="num text-ink">{formatCredits(table.credits)}</span> 学分{table.myClass ? `。按 ${table.myClass} 优先选本班的教学班` : ""}
           </p>
         </div>
-        <nav class="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0" aria-label="选择学期">
+        <nav class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="选择学期">
           <ol class="flex gap-1 rounded-md bg-fill p-1 text-xs">
             {TERMS.map((t) => (
               <li key={t}>
@@ -156,7 +156,7 @@ export function TimetablePage() {
       <div class="mt-8 grid items-start gap-8 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
         <aside id="tt-side" class="tt-side lg:sticky lg:top-6 lg:max-h-[calc(100dvh-48px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2" data-open={String(sheetOpen)}>
           <button type="button" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}
-            class="tt-sheet-handle relative flex h-14 w-full shrink-0 items-center gap-2 px-6 pt-2 text-left text-sm lg:hidden">
+            class="tt-sheet-handle relative flex h-14 w-full shrink-0 items-center gap-2 px-4 pt-2 text-left sm:px-6 text-sm lg:hidden">
             <span class="absolute left-1/2 top-2 h-1 w-9 -translate-x-1/2 rounded-full bg-line" aria-hidden="true" />
             {pick ? (
               <><span class="min-w-0 truncate font-semibold text-ink">{pick.row.item.course.name}</span><span class="min-w-0 flex-1 truncate text-xs text-ink-2">点课表上的虚线框挑班</span></>
@@ -264,7 +264,7 @@ export function TimetablePage() {
                             {canEdit && !isLocked(r.item) && (
                               <div class="mt-2 flex items-center gap-2">
                                 <button type="button" class={`${buttonClass("danger", "sm")} -ml-2`} onClick={() => removeFromTerm(c.code)}>移出本学期</button>
-                                <span>{c.inProgram ? "回到四年规划的待安排" : "自选课程会从规划里删掉"}</span>
+                                <span>{c.inProgram ? "回到四年规划的选课区" : "自选课程会从规划里删掉"}</span>
                               </div>
                             )}
                           </div>
@@ -323,7 +323,7 @@ function WeekGrid({ table, canFind, slot, go, popId, setPopId, onChoose }: {
         {pick && pick.groups.length ? `虚线框是「${pick.row.item.course.name}」可选的上课时间，点一下看这个时间有哪些班；金色虚线会和已选的课冲突。点空白处取消选中。`
           : canFind ? "点课块调整教学班；点空白的格子，看看那个时间还能上什么课。" : "点课块调整教学班。"}
       </p>
-      <div class="tt-scroll -mx-6 mt-4 overflow-x-auto px-6 pb-2 lg:mx-0 lg:px-0">
+      <div class="tt-scroll -mx-4 mt-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         <div class="tt-grid grid min-w-[560px] gap-x-1" style={{ gridTemplateColumns: `36px ${cols.join(" ")}` }}>
           <div />
           {table.days.map((d) => <div key={d} class={`pb-2 text-center text-xs ${d < 6 ? "text-ink-2" : "text-ink-2/70"}`}>周{DAY_NAMES[d - 1]}</div>)}
@@ -546,7 +546,7 @@ function FinderPanel({ finder, q, onQuery, onClearSlot, onAdd }: {
                       <span class="min-w-0 flex-1 text-sm">{c.name}</span>
                       <span class="num shrink-0 text-xs text-ink-2">{formatCredits(c.credits)} 学分</span>
                     </p>
-                    <p class="text-xs text-ink-2">{!c.inProgram && c.subcategory ? c.subcategory : c.nature}{fc.note ? ` · ${fc.note}` : ""}</p>
+                    <p class="text-xs text-ink-2">{!c.inProgram && c.subcategory ? c.subcategory : c.nature}{fc.note ? ` · ${fc.note === "待安排" ? "还没排学期" : fc.note}` : ""}</p>
                     <ul class="mt-1">
                       {fc.sections.slice(0, SECTION_LIMIT).map((s) => (
                         <li key={s.seq} class="flex items-center gap-2 py-0.5">

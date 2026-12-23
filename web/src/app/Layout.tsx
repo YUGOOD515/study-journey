@@ -34,7 +34,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
     <div onClick={onLinkClick}>
       {state && (
         <div class="bg-fill">
-          <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-1.5 text-xs text-ink-2 lg:px-12">
+          <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6 text-xs text-ink-2 lg:px-12">
             <p>你的数据只保存在这个浏览器里，学旅的服务器拿不到。换浏览器或换电脑前，记得下载备份。用了一阵之后，欢迎<button type="button" class="font-medium text-blue underline underline-offset-4" onClick={openFeedback}>填 1 分钟问卷</button>。</p>
             <div class="flex items-center gap-4">
               <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => downloadBackup(state)}>下载备份</button>
@@ -44,7 +44,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
         </div>
       )}
       <header class="border-b border-line bg-surface">
-        <div class="mx-auto flex h-14 max-w-[1440px] items-stretch gap-3 whitespace-nowrap px-4 sm:gap-6 sm:px-6 lg:px-12">
+        <div class="mx-auto flex h-14 max-w-[1600px] items-stretch gap-3 whitespace-nowrap px-4 sm:gap-6 sm:px-6 lg:px-12">
           <a href="/" class="flex items-center font-serif text-lg font-semibold tracking-wide">学旅</a>
           {state && (
             <nav class="flex items-stretch gap-0.5 sm:gap-1" aria-label="主要页面">
@@ -72,7 +72,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
           </div>
         </div>
       </header>
-      <main class="mx-auto max-w-[1440px] px-6 pb-24 lg:px-12">
+      <main class="mx-auto max-w-[1600px] px-4 pb-24 sm:px-6 lg:px-12">
         {flash && (
           <div role="status" class={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border bg-surface px-4 py-3 text-sm ${flash.tone === "error" ? "border-danger/30 text-danger" : "border-line text-ink"}`}>
             <p class="min-w-0 flex-1">{flash.message}</p>

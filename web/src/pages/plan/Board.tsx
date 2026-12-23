@@ -1,136 +1,122 @@
-// 八个学期（移植自 templates/_workspace.html 右侧 + timeline.js 的横向滚动）：一行横向排开，可以左右滑到已完成的学期；打开时停在本学期。
-// 工具栏：左边翻看学期，右边操作。编辑时整条变成淡蓝底的编辑栏，只留编辑相关的按钮，「完成」是唯一的主按钮。
+// 八个学期：一条线贯通四年，走过的深色、本学期蓝色、往后浅色。宽屏八列并排；窄屏一屏一个学年，左右滑动或点年级切换。
+// 课程一行一门：左边名称，右边学分（或成绩）。没通过的课不特别标出来，和别的课一样；重修前的那一次不能拖、不能点。
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { allowedTerms } from "../../domain/calendar";
 import { formatCredits } from "../../domain/format";
-import type { TermColumn } from "../../domain/timeline";
+import type { Card, TermColumn } from "../../domain/timeline";
 import type { PlanItem } from "../../domain/types";
-import type { HistoryEntry } from "../../app/history";
 import { onLinkClick } from "../../app/router";
-import { buttonClass, Icon } from "../../ui/ui";
-import { CourseCard } from "./CourseCard";
+import { Roll } from "../../ui/motion";
+import { Icon } from "../../ui/ui";
 
-export function Board({ columns, editing, setEditing, prefs, setPref, history, onUndo, onOpen, onRemove }: {
+const YEARS = ["大一", "大二", "大三", "大四"];
+
+/** 「高等数学(1)」「证券投资分析(实验)」：地方不够时省略号加在前半截，括号留着，不然几门分不清 */
+export function CourseName({ name }: { name: string }) {
+  const tail = /[(（]([0-9一二三四]{1,2}|实验)[)）]$/.exec(name)?.[0] ?? "";
+  return <span class="course-name"><span>{name.slice(0, name.length - tail.length)}</span>{tail && <i>{tail}</i>}</span>;
+}
+
+export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpen }: {
   columns: TermColumn[];
-  editing: boolean;
-  setEditing(on: boolean): void;
-  prefs: { credits: boolean; score: boolean };
-  setPref(key: "credits" | "score", on: boolean): void;
-  history: HistoryEntry[];
-  onUndo(): void;
-  onOpen(item: PlanItem): void;
-  onRemove(item: PlanItem): void;
+  /** 正在拖的课程号：它的位置留空，由浮起的副本代替 */
+  dragging: string | null;
+  /** 正在拖的课在培养方案里的建议学期；这几列标上「建议」 */
+  dragCourseTerm: string | null | undefined;
+  /** 只亮这些课（点了某一类学分，或在搜索）；null = 全部正常显示 */
+  lit: ((item: PlanItem) => boolean) | null;
+  showScore: boolean;
+  onOpen(item: PlanItem, anchor: HTMLElement): void;
 }) {
   const board = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
-  const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const current = columns.findIndex((c) => c.isCurrent);
+  const [year, setYear] = useState(Math.floor(Math.max(current, 0) / 2));
+  const [perPage, setPerPage] = useState(1); // 窄屏一屏放得下几个学年
+  const suggested = dragCourseTerm === undefined ? [] : allowedTerms(dragCourseTerm);
+  const rows = Math.max(...columns.map((c) => c.cards.length + (c.isPast ? 0 : 1)), 12) + 0.5;
 
-  const updateEdges = () => {
-    const b = board.current;
-    if (!b) return;
-    setEdges({ start: b.scrollLeft <= 4, end: b.scrollLeft + b.clientWidth >= b.scrollWidth - 4 });
+  const show = (index: number, behavior: ScrollBehavior) => {
+    const b = board.current, el = b?.children[index] as HTMLElement | undefined;
+    if (b && el) b.scrollBy({ left: el.getBoundingClientRect().left - b.getBoundingClientRect().left - parseFloat(getComputedStyle(b).paddingLeft), behavior });
   };
-  // 打开时停在本学期
-  useLayoutEffect(() => {
-    const b = board.current;
-    const cur = b?.querySelector<HTMLElement>("[data-current]");
-    if (b && cur) b.scrollLeft += cur.getBoundingClientRect().left - b.getBoundingClientRect().left - parseFloat(getComputedStyle(b).paddingLeft || "0");
-    updateEdges();
-  }, []);
+  const measure = () => {
+    const b = board.current, first = b?.children[0];
+    if (b && first) setPerPage(Math.max(1, Math.round(b.clientWidth / first.getBoundingClientRect().width)));
+  };
+  // 窄屏打开时停在本学年
+  useLayoutEffect(() => { show(year, "instant"); measure(); }, []);
   useEffect(() => {
-    addEventListener("resize", updateEdges);
-    return () => removeEventListener("resize", updateEdges);
-  }, []);
-
-  const scrollBy = (dir: number) => {
+    const onResize = () => { show(year, "instant"); measure(); };
+    addEventListener("resize", onResize);
+    return () => removeEventListener("resize", onResize);
+  }, [year]);
+  const onScroll = () => {
     const b = board.current;
-    const col = b?.querySelector("[data-column]");
-    const width = col ? col.getBoundingClientRect().width + 16 : 240;
-    b?.scrollBy({ left: dir * width * 2, behavior: reduced ? "instant" : "smooth" });
+    if (!b || b.scrollWidth <= b.clientWidth + 4) return;
+    const left = b.getBoundingClientRect().left;
+    const at = [...b.children].findIndex((el) => el.getBoundingClientRect().right > left + 40);
+    if (at >= 0) setYear(at);
   };
 
   return (
-    <section class="order-1 min-w-0 lg:order-2" aria-labelledby="board-title">
-      <h2 id="board-title" class="sr-only">八个学期</h2>
-      <div class="toolbar flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-md px-1 py-1.5">
-        <div class="btn-group flex items-center" role="group" aria-label="翻看学期">
-          <button type="button" class="btn-group-item w-8" aria-label="往前看" disabled={edges.start} onClick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
-          <button type="button" class="btn-group-item w-8" aria-label="往后看" disabled={edges.end} onClick={() => scrollBy(1)}><Icon name="chevron-right" /></button>
-        </div>
-        {!editing ? (
-          <div class="flex items-center gap-2">
-            <details class="menu relative">
-              <summary class={`${buttonClass("ghost")} list-none`}>卡片显示<Icon name="chevron-down" size={14} /></summary>
-              <div class="menu-panel right-0 w-44 py-1.5">
-                <label class="flex items-center gap-2 px-3 py-1.5 text-sm text-ink-2"><input type="checkbox" checked disabled class="accent-[var(--blue)]" />课程名称</label>
-                <label class="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-fill">
-                  <input type="checkbox" class="accent-[var(--blue)]" checked={prefs.credits} onChange={(e) => setPref("credits", e.currentTarget.checked)} />学分
-                </label>
-                <label class="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-fill">
-                  <input type="checkbox" class="accent-[var(--blue)]" checked={prefs.score} onChange={(e) => setPref("score", e.currentTarget.checked)} />成绩
-                </label>
-              </div>
-            </details>
-            <button type="button" class={buttonClass("secondary")} onClick={() => setEditing(true)}><Icon name="pencil" size={14} />编辑</button>
-          </div>
-        ) : (
-          <div class="flex min-w-0 items-center gap-1">
-            <span class="mr-2 hidden min-w-0 truncate text-xs text-blue md:inline">拖动课程换学期，已完成的学期也能改</span>
-            <button type="button" class={buttonClass("ghost")} disabled={!history.length} onClick={onUndo}><Icon name="undo-2" size={14} />撤销</button>
-            <details class="menu relative">
-              <summary class={`${buttonClass("ghost")} list-none`}>改动 <span class="num">{history.length}</span><Icon name="chevron-down" size={14} /></summary>
-              <div class="menu-panel right-0 w-72">
-                <p class="px-3 pb-2 pt-3 text-xs text-ink-2">这次打开以来的改动</p>
-                <ol class="max-h-72 overflow-y-auto pb-2">
-                  {history.length ? [...history].reverse().map((h, i) => (
-                    <li key={i} class="flex items-baseline gap-2 px-3 py-1.5 text-xs">
-                      <span class="min-w-0 flex-1 truncate text-ink">{h.name}</span>
-                      <span class="shrink-0 text-ink-2">{h.after}</span>
-                    </li>
-                  )) : <li class="px-3 py-1.5 text-xs text-ink-2">还没有改动。</li>}
-                </ol>
-              </div>
-            </details>
-            <button type="button" class={`${buttonClass("primary")} ml-1`} onClick={() => setEditing(false)}>完成</button>
-          </div>
-        )}
-      </div>
-      <div class="board" ref={board} tabIndex={0} aria-label="八个学期，可以横向滚动" onScroll={updateEdges}
-        data-board data-start={String(edges.start)} data-end={String(edges.end)}>
-        {columns.map((col) => (
-          <div key={col.term} class="column flex min-w-0 flex-col" data-column data-term={col.term}
-            data-current={col.isCurrent ? "" : undefined} data-past={col.isPast ? "" : undefined}
-            data-dropzone data-accept="true" data-drop-label={`松开，排进${col.stage}`}>
-            <div class={`border-t-2 ${col.isCurrent ? "border-blue" : "border-line"} pt-3`}>
-              <div class="flex items-baseline justify-between gap-2">
-                <h3 class={`font-serif text-lg font-semibold ${col.isPast ? "text-ink-2" : ""}`}>{col.stage}</h3>
-                <span class="num text-xs text-ink-2" data-meta="credits">{formatCredits(col.credits)} 学分</span>
-              </div>
-              <div class="mt-1 flex h-5 items-center justify-between gap-2 text-xs text-ink-2">
-                <span class="num flex items-center gap-1">{col.label}
-                  {col.isCurrent ? <span class="font-medium text-blue">· 本学期</span> : col.isPast ? <span>· 已完成</span> : null}
-                </span>
-                {!col.isPast && (
-                  <a href={`/timetable?term=${col.term}`} onClick={onLinkClick}
-                    class="column-link flex items-center gap-1 whitespace-nowrap font-medium text-blue underline-offset-4 hover:underline">
-                    排课表<Icon name="arrow-right" size={12} />
-                  </a>
-                )}
-              </div>
-            </div>
-            <div class="drop-area mt-3 flex flex-1 flex-col gap-2 rounded-md">
-              {col.cards.map((c) => (
-                <CourseCard key={c.item.course.code + (c.attempt ? "-failed" : "")} item={c.item} warning={c.warning}
-                  where="board" attempt={Boolean(c.attempt)} onOpen={onOpen} onRemove={onRemove} />
-              ))}
-              {!col.cards.length && (
-                <p class="rounded-md border border-dashed border-line px-3 py-8 text-center text-xs text-ink-2">
-                  <span class="when-viewing">还没有安排课程</span><span class="when-editing">把课程拖到这里</span>
-                </p>
-              )}
-            </div>
-          </div>
+    <section aria-label="八个学期" class="timeline" style={{ "--rows": rows }}>
+      <div class="year-tabs" role="group" aria-label="看哪个学年">
+        {YEARS.map((name, i) => (
+          <button key={name} type="button" aria-pressed={i >= year && i < year + perPage}
+            onClick={() => show(i, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth")}>{name}</button>
         ))}
       </div>
+      <div class="board" ref={board} data-board data-dim={lit ? "" : undefined} onScroll={onScroll}>
+        {YEARS.map((name, i) => {
+          const cols = columns.slice(i * 2, i * 2 + 2);
+          return (
+            <div key={name} class="year">
+              <h2>{name}</h2>
+              {cols.map((col) => (
+                <section key={col.term} class={`col ${col.isPast ? "is-past" : col.isCurrent ? "is-now" : "is-next"}`}
+                  data-zone data-term={col.term} aria-label={`${col.stage}，${formatCredits(col.credits)} 学分`}>
+                  <h3 class="col-head" title={col.label}>
+                    <b>{col.isCurrent ? "本学期" : col.term % 2 ? "上学期" : "下学期"}</b>
+                    {dragging && suggested.length < 8 && suggested.includes(col.term) && <span class="col-hint">建议</span>}
+                    <span class="col-sum"><Roll value={col.credits} />{showScore && " 学分"}</span>
+                  </h3>
+                  <div class="col-list">
+                    {col.cards.map((c) => (
+                      <Row key={c.item.course.code + (c.attempt ? `-${c.attempt.term}` : "")} card={c} showScore={showScore}
+                        slot={dragging === c.item.course.code && !c.attempt} lit={lit?.(c.item) ?? false} onOpen={onOpen} />
+                    ))}
+                    {!col.cards.length && <p class="col-empty">还没排课</p>}
+                    {!col.isPast && <a href={`/timetable?term=${col.term}`} class="col-link" onClick={onLinkClick}>排课表</a>}
+                  </div>
+                </section>
+              ))}
+            </div>
+          );
+        })}
+      </div>
     </section>
+  );
+}
+
+function Row({ card: { item, warning, attempt }, showScore, slot, lit, onOpen }: {
+  card: Card; showScore: boolean; slot: boolean; lit: boolean; onOpen(item: PlanItem, anchor: HTMLElement): void;
+}) {
+  const { course } = item;
+  const score = item.score !== null ? formatCredits(Math.round(item.score * 10) / 10)
+    : item.status === "未通过" ? "未通过" : item.scorePending ? "待确认" : "";
+  const body = (
+    <>
+      <CourseName name={course.name} />
+      {warning && <span class="row-warn" title={warning}><Icon name="triangle-alert" size={12} /></span>}
+      <span class="row-num num">{showScore ? score : formatCredits(course.credits)}</span>
+    </>
+  );
+  const label = [course.name, `${formatCredits(course.credits)} 学分`, item.status === "未通过" ? "" : item.status.replace("已修读", "已修"),
+    score && `成绩 ${score}`, warning && "需留意"].filter(Boolean).join("，");
+  const cls = `row${lit ? " is-lit" : ""}`;
+  if (attempt) return <div class={`${cls} is-attempt`} data-flip={`${course.code}@${attempt.term}`} title={course.name} aria-label={label}>{body}</div>;
+  return (
+    <button type="button" class={`${cls}${slot ? " is-slot" : ""}`} data-drag data-code={course.code} data-flip={course.code}
+      title={course.name} aria-label={label} onClick={(e) => onOpen(item, e.currentTarget)}>{body}</button>
   );
 }

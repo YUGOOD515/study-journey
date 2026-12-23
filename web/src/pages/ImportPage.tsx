@@ -430,7 +430,7 @@ function Preview({ plan, missing, onConfirm, onPlan, onCancel }: {
                   <input type="checkbox" class="translate-y-0.5 accent-[var(--blue)]" checked={Boolean(dropped[c.code])}
                     onChange={(e) => { const on = e.currentTarget.checked; setDropped((d) => ({ ...d, [c.code]: on })); }} />
                   <span class="min-w-0 flex-1 break-words">{c.name}
-                    <span class="ml-1.5 text-xs text-ink-2">{c.inProgram ? "移出后回到课程库" : "自选课，移出后会删掉"}</span></span>
+                    <span class="ml-1.5 text-xs text-ink-2">{c.inProgram ? "移出后回到选课区" : "自选课，移出后会删掉"}</span></span>
                   <span class="num shrink-0 text-xs text-ink-2">{formatCredits(c.credits)} 学分</span>
                 </label>
               </li>
@@ -451,7 +451,7 @@ function Preview({ plan, missing, onConfirm, onPlan, onCancel }: {
       )}
 
       <p class="mt-5 text-xs text-ink-2">
-        过去和本学期以教务系统为准：你在这些学期里排的、教务里没有的课会回到课程库；{Object.keys(plan.sections).length > 0 ? "本学期的教学班按教务课表选好；" : ""}{plan.upcoming && upcoming.length > 0
+        过去和本学期以教务系统为准：你在这些学期里排的、教务里没有的课会回到选课区；{Object.keys(plan.sections).length > 0 ? "本学期的教学班按教务课表选好；" : ""}{plan.upcoming && upcoming.length > 0
           ? `${stage(plan.upcoming.term)}的课表已经公布，里面的课会排进${stage(plan.upcoming.term)}的计划，你自己排在以后学期的其他课不动。`
           : "以后学期的计划不动。"}导入后可以撤销。
       </p>

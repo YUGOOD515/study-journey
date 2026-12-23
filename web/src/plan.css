@@ -1,0 +1,229 @@
+/* 四年规划。文字只有三级：标题 20px，正文 14px（窄屏 13px），辅助 12px；两个大数字单列。
+   宽屏（≥1160px）一屏放下学分、八个学期和选课区；再窄就一屏一两个学年，左右翻。 */
+.plan {
+  --x: 24px; --gy: 40px; --gi: 20px; --fs: 14px; /* --gy 学年之间，--gi 同一学年两个学期之间 */
+  --dock: clamp(176px, 100vh - 662px, 300px);
+  --row: clamp(22px, (100vh - 330px - var(--dock)) / 12.5, 32px);
+  font-size: var(--fs); line-height: 20px; padding-top: 20px; padding-bottom: calc(var(--dock) + 12px);
+}
+main:has(> .plan) { padding-bottom: 0; }
+/* 课排多了会出现滚动条：页面按整个窗口的宽度排，滚动条盖在右边的留白上，内容不横跳 */
+body:has(.plan) { width: 100vw; overflow-x: clip; }
+.plan .sub { display: block; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.plan button:active { transition-duration: 60ms; }
+
+/* 学分概览 */
+.overview { display: grid; row-gap: 20px; }
+.stats { display: flex; gap: 32px; white-space: nowrap; }
+.stat { display: block; font-size: 44px; line-height: 40px; font-weight: 700; letter-spacing: -.03em; margin-bottom: 10px; }
+.overview-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 0 16px; white-space: nowrap; }
+.legend i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
+.key-done { background: var(--ink); }
+.key-doing { background: var(--blue); }
+.key-plan { background: var(--blue-soft); }
+.key-gap { box-shadow: inset 0 0 0 1px var(--gap); }
+.tools { display: flex; gap: 4px; margin-right: -8px; }
+.tool { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; transition: color 140ms, background-color 140ms; }
+.cats { display: grid; gap: 10px; margin-top: 10px; }
+.cat {
+  display: grid; width: 100%; grid-template: "name bar gap" auto / 4.6em minmax(0, 1fr) 5.4em; align-items: center; column-gap: 8px;
+  text-align: left; white-space: nowrap; cursor: pointer; transition: opacity 180ms;
+}
+.cat-name { grid-area: name; }
+.cat-gap { grid-area: gap; font-weight: 700; text-align: right; }
+.cat-gap.is-ok { font-weight: 400; font-size: 12px; line-height: 1; color: var(--ink-2); }
+.cat .sub { display: none; }
+.cat-bar-track { grid-area: bar; display: flex; height: 14px; overflow: hidden; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--gap); }
+.cat-bar-track i { flex: none; transition: width 320ms var(--ease); }
+.cats[data-picked] .cat[aria-pressed="false"] { opacity: .4; }
+
+/* 时间轴：一条线贯通四年，各段首尾相接、不重叠 */
+.timeline { margin-top: 32px; scroll-margin-top: 12px; }
+.year-tabs { display: flex; gap: 4px; margin: 0 -10px 12px; }
+.year-tabs button { min-width: 56px; height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: color 140ms, background-color 140ms; }
+.year-tabs button[aria-pressed="true"] { background: var(--fill); color: var(--ink); font-weight: 700; }
+.board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%; column-gap: var(--gy);
+  margin: 0 calc(var(--x) * -1); padding: 0 var(--x); scroll-padding: 0 var(--x);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.board::-webkit-scrollbar { display: none; }
+.is-dragging .board { scroll-snap-type: none; }
+.year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gi); align-content: start; scroll-snap-align: start; }
+.year h2 { grid-column: 1 / -1; padding-bottom: 10px; font-size: 20px; line-height: 24px; font-weight: 700; }
+.col { position: relative; z-index: 0; min-width: 0; padding: 10px 0 6px; }
+.col::before { content: ""; position: absolute; top: 0; left: calc(var(--gi) / -2); right: calc(var(--gi) / -2); height: 2px; background: var(--axis); }
+.year .col:last-child::before { right: calc(var(--gi) / 2 - var(--gy)); }
+.year:first-child .col:nth-of-type(1)::before { left: 0; }
+.year:last-child .col:last-child::before { right: 0; }
+.col.is-past::before { background: var(--ink); }
+.year .col.is-now::before { background: var(--blue); left: calc(var(--gi) / -2); right: calc(var(--gi) / -2); }
+.year:has(.is-now:last-child) + .year .col:nth-of-type(1)::before { left: calc(var(--gi) / 2 - var(--gy)); }
+.col::after { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--gi) / -2); border-radius: 0 0 10px 10px; transition: background-color 180ms; }
+.col.is-now::after, .is-dragging .col.is-over::after { background: var(--blue-tint); }
+.col-head { display: flex; align-items: baseline; gap: 6px; height: 28px; font-weight: 400; white-space: nowrap; }
+.col-head b, .col-sum { font-weight: 700; }
+.col-sum { margin-left: auto; }
+.col-hint { font-size: 12px; color: var(--blue); }
+.is-past .col-head { color: var(--ink-2); }
+.is-now .col-head { color: var(--blue); }
+.col-list { display: flex; flex-direction: column; min-height: calc(var(--row) * var(--rows)); }
+.col-empty { padding-top: 4px; font-size: 12px; color: var(--ink-2); }
+.col-link { align-self: flex-start; font-size: 12px; line-height: var(--row); color: var(--blue); transition: opacity 140ms; }
+.is-dragging .col-link { visibility: hidden; }
+
+.course-name { display: flex; flex: 1; min-width: 0; white-space: nowrap; }
+.course-name span { overflow: hidden; text-overflow: ellipsis; }
+.course-name i { flex: none; font-style: normal; }
+.row-num { flex: none; font-size: 12px; color: var(--ink-2); }
+.row-warn { flex: none; color: var(--gold); }
+.row, .pick-card { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.row {
+  position: relative; z-index: 0; display: flex; align-items: center; gap: 4px; flex: none; height: var(--row);
+  margin: 0 -8px; padding: 0 8px; border-radius: 6px; font-size: var(--fs); line-height: 18px; text-align: left;
+  transition: opacity 180ms, background-color 140ms;
+}
+.row.is-attempt { cursor: default; }
+.is-past .row { color: var(--ink-2); }
+/* 以后的学期：课是还能搬动的一块块，块和列对齐。占位、悬停都画在同一块上，大小不变 */
+.is-next .row { margin: 0; }
+.row::before { content: ""; position: absolute; z-index: -1; inset: 2px 0; border-radius: 6px; transition: background-color 140ms; }
+.is-next .row::before { background: var(--chip); }
+.board[data-dim] .row:not(.is-lit) { opacity: .4; }
+.board[data-dim] .row.is-lit { color: var(--ink); }
+.row.is-slot, .pick-card.is-slot { opacity: 1 !important; }
+.col .row.is-slot::before, .pick-card.is-slot { background: color-mix(in srgb, var(--blue) 16%, var(--bg)); }
+.is-slot > * { visibility: hidden; }
+@media (hover: hover) {
+  .col:not(.is-now) .col-link { opacity: 0; }
+  .col:hover .col-link, .col:focus-within .col-link { opacity: 1; }
+  .col-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  body:not(.is-dragging) .row:not(.is-attempt):hover::before { background: var(--hover); }
+  body:not(.is-dragging) .is-now .row:not(.is-attempt):hover::before { background: color-mix(in srgb, var(--blue) 14%, var(--bg)); }
+  .cat:hover .cat-name { text-decoration: underline; text-underline-offset: 4px; }
+  .tool:hover, .menu[open] > .tool, .year-tabs button:hover { background: var(--fill); color: var(--ink); }
+  body:not(.is-dragging) .pick-card:hover { box-shadow: inset 0 0 0 1.5px var(--blue); }
+}
+
+/* 选课区：贴在窗口底部的一整块浅灰，里面能拖的课是白卡片 */
+.dock {
+  position: fixed; left: 0; bottom: 0; z-index: 30; width: 100vw; height: var(--dock); user-select: none; -webkit-user-select: none; overflow: hidden; background: var(--fill);
+  transition: height 280ms cubic-bezier(.32, .72, 0, 1), background-color 160ms;
+}
+.dock.is-min { height: calc(52px + env(safe-area-inset-bottom)); }
+.dock.is-tall { height: calc(100vh - 224px); }
+.is-dragging .dock.is-over { background: color-mix(in srgb, var(--blue) 12%, var(--bg)); }
+.dock-inner { display: flex; flex-direction: column; height: 100%; max-width: 1600px; margin: 0 auto; padding: 4px var(--x) 0; }
+.dock-head { display: flex; flex: none; gap: 20px; align-items: center; }
+.dock-tabs { position: relative; display: flex; flex: 1; min-width: 0; gap: 28px; padding-right: 20px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 20px); }
+.dock-tab { position: relative; flex: none; height: 46px; color: var(--ink-2); white-space: nowrap; cursor: pointer; transition: color 160ms; }
+.dock-tab b { margin-left: 6px; font-size: 12px; font-weight: 400; }
+.dock-tab.is-need b { font-weight: 700; color: var(--ink); }
+.dock-tab[aria-selected="true"] { font-weight: 700; color: var(--ink); }
+.dock-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 5px; height: 2px; background: var(--ink); }
+.dock-size { display: flex; flex: none; gap: 4px; margin-right: -8px; }
+.dock-size button { height: 32px; padding: 0 8px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.dock-size button:hover { color: var(--ink); }
+.dock-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.dock-tools { display: flex; flex: none; align-items: center; gap: 8px; margin: 6px 0 12px; font-size: 12px; }
+.dock-season select { height: 32px; margin-left: -4px; border-radius: 7px; color: var(--ink-2); background: var(--fill); cursor: pointer; }
+.dock-modules { display: flex; flex: 1; min-width: 0; gap: 2px; padding-right: 20px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 20px); }
+.dock-modules button { flex: none; height: 28px; padding: 0 10px; border-radius: 7px; color: var(--ink-2); white-space: nowrap; cursor: pointer; transition: color 140ms, background-color 140ms; }
+.dock-modules button:hover { color: var(--ink); }
+.dock-modules button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 700; }
+.dock-search { flex: none; width: 208px; height: 32px; margin-left: auto; padding: 0 12px; border-radius: 7px; background: var(--raised); }
+.dock-search:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+.pool {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); grid-auto-rows: 52px; gap: 8px; align-content: start;
+  margin-right: -14px; padding: 1px 8px 16px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+}
+.pool::-webkit-scrollbar { width: 6px; }
+.pool::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--axis); }
+.pick-card {
+  display: grid; grid-template: 18px 16px / minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; min-width: 0;
+  padding: 0 12px; border-radius: 8px; background: var(--raised); font-size: var(--fs); line-height: 18px; text-align: left; transition: box-shadow 140ms;
+}
+.pick-meta { grid-column: 1 / -1; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; text-overflow: ellipsis; }
+.pool-note { grid-column: 1 / -1; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.pool-note span { display: block; }
+
+/* 拖起来的副本：跟着指针，速度快时略微倾斜；松手后收进落点 */
+.drag-ghost { position: fixed; top: 0; left: 0; z-index: 99; pointer-events: none; will-change: transform; transition: opacity 160ms; }
+.drag-ghost.is-fading { opacity: 0; }
+.drag-ghost > * { width: 100%; height: 100%; margin: 0; color: var(--ink); font-size: 14px; transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms; }
+.drag-ghost.is-up > * {
+  background: var(--raised); transform: scale(1.03) rotate(var(--tilt, 0deg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 12px 28px -8px rgb(0 0 0 / .36);
+}
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+/* 改完以后的提示，5 秒后收起 */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; z-index: 40; display: flex; gap: 16px; width: max-content; max-width: calc(100vw - 32px); padding: 9px 16px;
+  border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; opacity: 0; pointer-events: none; transform: translate(-50%, 12px);
+  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+.toast[data-on] { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.toast button { flex: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.plan:has(.dock.is-min) .toast { bottom: calc(68px + env(safe-area-inset-bottom)); }
+
+/* 课程小窗 */
+.course-panel { padding: 0; border-radius: 12px; background: var(--surface); color: var(--ink); overscroll-behavior: contain; }
+.term-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; }
+.term-grid button { height: 32px; border-radius: 7px; background: var(--fill); font-size: 12px; cursor: pointer; transition: transform 140ms var(--ease), background-color 140ms; }
+.term-grid button:hover { background: var(--hover); }
+.term-grid button:active { transform: scale(.96); }
+.term-grid button:disabled { background: var(--ink); color: var(--bg); cursor: default; }
+@media (prefers-color-scheme: dark) { .term-grid button { background: var(--hover); } .term-grid button:hover { background: var(--line); } }
+@media (min-width: 640px) {
+  dialog.course-panel { position: fixed; inset: auto; margin: 0; width: 320px; max-height: min(520px, calc(100vh - 24px)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 18px 44px -12px rgb(0 0 0 / .36); }
+  dialog.course-panel[open] { animation: panel-in 160ms var(--ease); }
+  dialog.sheet.course-panel::backdrop { background: transparent; animation: none; }
+}
+@keyframes panel-in { from { opacity: 0; transform: scale(.96); } }
+
+@media (min-width: 720px) { .board { grid-auto-columns: calc((100% - var(--gy)) / 2); } }
+@media (max-width: 639px) { .plan { --x: 16px; } }
+@media (min-width: 1024px) { .plan { --x: 48px; } }
+@media (min-width: 1160px) {
+  .overview { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gy); align-items: end; }
+  .overview-main { grid-column: 2 / -1; }
+  .cats { grid-template-columns: repeat(var(--cats), minmax(0, 1fr)); gap: 16px 24px; margin-top: 8px; }
+  .cat { grid-template: "name gap" 20px "bar bar" 26px "sub sub" 18px / 1fr auto; }
+  .cat .sub { display: block; grid-area: sub; }
+  .timeline { margin-top: 36px; }
+  .year-tabs { display: none; }
+  /* 选课区收起以后，空出来的高度给课程行 */
+  .plan:has(.dock.is-min) { --row: clamp(22px, (100vh - 382px) / 12.5, 34px); padding-bottom: 60px; }
+  .row { transition: opacity 180ms, height 280ms cubic-bezier(.32, .72, 0, 1); }
+  .board { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+}
+@media (max-width: 1399px) { .plan { --fs: 13px; --gy: 28px; --gi: 14px; } .is-next .row { gap: 2px; padding: 0 5px; } .dock-search { width: 176px; } }
+/* 窄屏：手指点得准，行高和卡片放大；选课区平时只露一条，展开占半屏 */
+@media (max-width: 1159px) {
+  .plan { --fs: 14px; --gi: 20px; --row: 38px; --dock: 52dvh; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .overview { row-gap: 24px; }
+  .col-list { min-height: calc(var(--row) * 6); }
+  .dock { border-radius: 14px 14px 0 0; box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgb(0 0 0 / .06); }
+  .dock.is-tall { height: 88dvh; }
+  .dock-tools { flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; }
+  .dock-search { flex: 1; min-width: 160px; height: 36px; font-size: 16px; }
+  .dock-modules { order: 3; flex-basis: 100%; margin: 0 calc(var(--x) * -1); padding: 0 var(--x); }
+  .dock-modules button { height: 34px; }
+  .pool { grid-auto-rows: 56px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .term-grid button { height: 44px; font-size: 14px; }
+}
+/* 手机：小工具管的是下面的课，放到学分条下面；一屏只有一个学年，年级标签就是标题 */
+@media (max-width: 719px) {
+  .year-tabs { margin: 0 0 12px; }
+  .year-tabs button { flex: 1; }
+  .year h2 { display: none; }
+  .timeline { margin-top: 12px; }
+  .overview-main { display: flex; flex-direction: column; }
+  .overview-bar { display: contents; }
+  .legend { font-size: 12px; line-height: 18px; color: var(--ink-2); }
+  .tools { order: 3; justify-content: flex-end; margin-top: 16px; font-size: 12px; color: var(--ink-2); }
+  .tool { height: 36px; }
+  .dock-tabs { gap: 20px; }
+}
