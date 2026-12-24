@@ -1,0 +1,166 @@
+/* 旧版界面（2026-12 改版前）：颜色、字体和四年规划页的样式。只在 <html data-look="classic"> 时用到，
+   不再加新东西；旧版下线时连同 src/classic/ 一起删。 */
+:root[data-look="classic"] {
+  --bg: #fafafa; --surface: #ffffff; --ink: #15191d; --ink-2: #4e5761; --line: #e5e7eb;
+  --fill: #f2f3f5; --blue: #3e5c76; --green: #1f3d33; --gold: #85631b; --danger: #a33a3a;
+  --cat-ge: #4c6e91; --cat-mp: #3d7a63; --cat-pe: #6e5a8a; --cat-qe: #9a6b3f; --cat-pr: #6b7682;
+  --page: 1440px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --body: 15px; --body-lh: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="classic"] {
+    --bg: #0e1113; --surface: #171b1e; --ink: #ecedee; --ink-2: #a9b0b7; --line: #2a2f34;
+    --fill: #1f2428; --blue: #7fa2c1; --green: #6fa48c; --gold: #d2ae5c; --danger: #e07a7a;
+    --cat-ge: #86a7c8; --cat-mp: #74b398; --cat-pe: #a693c2; --cat-qe: #cf9e6c; --cat-pr: #9aa4ae;
+  }
+}
+
+/* 学分条：已修实色、在修半透明、计划用斜线 */
+.bar-in-progress { background: color-mix(in srgb, var(--cat) 45%, transparent); }
+.bar-planned {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cat) 30%, transparent) 0 2px, transparent 2px 6px);
+}
+
+/* 八个学期：一行横向排开，可以横向滚动（已完成的学期也在里面），滚动时按列对齐。
+   左右各留 24px 内边距给渐隐遮罩用，遮罩只盖在边距上，不压住第一列的字。 */
+.classic-board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(80vw, 248px); gap: 16px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  margin-inline: -24px; padding: 16px 24px 12px; scroll-padding-inline: 24px;
+  min-height: calc(100dvh - 200px);
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+/* 宽屏正好放下四列，其余横向滚动 */
+@media (min-width: 1024px) {
+  .classic-board { grid-auto-columns: max(216px, calc((100% - 48px) / 4)); }
+}
+.classic-board > [data-column] { scroll-snap-align: start; }
+.classic-board:focus-visible { outline-offset: -2px; }
+/* 滚动边缘渐隐，提示还能往哪边滚 */
+.classic-board[data-start="false"][data-end="false"] { mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.classic-board[data-start="false"][data-end="true"] { mask-image: linear-gradient(90deg, transparent, #000 24px); }
+.classic-board[data-start="true"][data-end="false"] { mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+/* 「排课表 →」：本学期一直显示，其他学期鼠标移上去才出现（触屏一直显示） */
+@media (hover: hover) {
+  [data-column]:not([data-current]) .column-link { opacity: 0; transition: opacity 150ms; }
+  [data-column]:hover .column-link, [data-column]:focus-within .column-link { opacity: 1; }
+}
+
+/* 课程卡：类别色描边 + 淡底色区分归类 */
+.course-card {
+  border-color: color-mix(in srgb, var(--cat) 32%, var(--line));
+  background: color-mix(in srgb, var(--cat) 7%, var(--surface));
+  transition: border-color 120ms, background-color 120ms, box-shadow 120ms, opacity 120ms;
+  -webkit-touch-callout: none; user-select: none; cursor: pointer;
+}
+.course-card:hover { border-color: color-mix(in srgb, var(--cat) 60%, var(--line)); }
+.course-card.is-offer { background: var(--surface); }
+.course-card.is-offer:hover { background: color-mix(in srgb, var(--cat) 7%, var(--surface)); }
+@media (prefers-color-scheme: dark) {
+  .course-card { background: color-mix(in srgb, var(--cat) 10%, var(--surface)); border-color: color-mix(in srgb, var(--cat) 38%, var(--line)); }
+}
+/* 重修前的那一次：外观和普通卡片一样，只是不能点、不能拖 */
+.course-card.is-attempt { cursor: default; }
+/* 卡片信息之间用「·」隔开。每项左边留 13px、点画在这段空白里，整行再往左挪 13px 并裁掉——
+   于是每一行开头那项的点正好被裁掉，换行、隐藏学分后都不会出现行首的点。成绩靠右，不加点。 */
+.card-meta-row { margin-left: -13px; row-gap: 0; }
+.card-meta-row > span { position: relative; padding-left: 13px; white-space: nowrap; }
+.card-meta-row > span::before { content: "·"; position: absolute; left: 0; width: 13px; text-align: center; color: var(--ink-2); }
+.card-meta-row > [data-meta="score"]::before { content: none; }
+/* 显示偏好：名称一定显示，学分 / 成绩可以关掉 */
+.hide-credits [data-meta="credits"], .hide-score [data-meta="score"] { display: none; }
+.hide-credits .card-meta:not(:has([data-meta="extra"], [data-meta="score"])),
+.hide-credits.hide-score .card-meta:not(:has([data-meta="extra"])) { display: none; }
+/* 编辑模式：只有这时卡片才能拖；学期列显示可放置的虚线边 */
+[data-editing="true"] .course-card[data-drag] { cursor: grab; }
+/* 不在编辑模式时，课程库里还没安排的课也能直接拖到学期列（本学期及以后） */
+#library .course-card[data-drag][data-term=""] { cursor: grab; }
+.is-dragging.is-quick-drag [data-column][data-past] .drop-area { background: transparent; }
+.is-quick-drag [data-column][data-past] { opacity: .45; }
+[data-editing="true"] [data-column] .drop-area { outline: 1px dashed var(--line); outline-offset: 4px; }
+[data-editing="false"] .when-editing, [data-editing="true"] .when-viewing { display: none !important; }
+/* 编辑模式：学期列里每张卡右上角的叉叉，点了移出（自选课直接删除，方案课回课程库）。
+   看得见的圆是 20px，热区用伪元素扩到 36px，手机上也好点 */
+.card-remove {
+  position: absolute; top: -7px; right: -7px; z-index: 2;
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+  transition: color 120ms, background-color 120ms, border-color 120ms, transform 120ms;
+  animation: pop-in 160ms cubic-bezier(.2, .8, .2, 1);
+}
+.card-remove::after { content: ""; position: absolute; inset: -8px; }
+@media (hover: hover) { .card-remove:hover { color: #fff; background: var(--danger); border-color: var(--danger); } }
+.card-remove:active { transform: scale(.9); }
+.card-remove:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.is-dragging .card-remove { visibility: hidden; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .card-remove { animation: none; } }
+[data-editing="true"] #course-dialog [data-show="score"] { display: none !important; } /* 编辑时成绩在修读记录里改，不重复显示 */
+/* 编辑时工具栏变成淡蓝底的编辑栏，一眼看出现在能改 */
+.toolbar { transition: background-color 150ms; }
+[data-editing="true"] .toolbar { background: color-mix(in srgb, var(--blue) 9%, transparent); }
+
+/* 拖拽：浮起的副本跟着指针；原卡片变淡；可以放的区域显示提示 */
+.classic-ghost {
+  position: fixed; z-index: 60; margin: 0; pointer-events: none; cursor: grabbing;
+  box-shadow: 0 12px 32px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .08); border-color: var(--ink-2);
+  will-change: transform;
+}
+.classic-ghost.is-landing { box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.classic-ghost.is-vanishing { transition: opacity 160ms, transform 160ms; opacity: 0; }
+.is-drag-source { opacity: .35; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
+/* 放在 layer 里，让 Tailwind 的 lg:sticky 等工具类能覆盖它（课程库要吸顶） */
+@layer components { [data-dropzone] { position: relative; transition: background-color 150ms; } }
+.is-dragging [data-column][data-accept="true"] .drop-area { background: color-mix(in srgb, var(--ink) 2%, transparent); }
+[data-dropzone].is-target .drop-area, #library.is-target { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+[data-dropzone].is-target::after {
+  content: attr(data-drop-label); position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 5;
+  padding: 4px 12px; border-radius: 9999px; background: var(--blue); color: var(--surface);
+  font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none; animation: fade-in 120ms;
+}
+#library.is-target::after { position: sticky; display: block; width: max-content; margin: 16px auto 0; translate: none; }
+
+/* 课程库：每类一节，节与节之间一条细线；标题行点开 / 收起，内容高度过渡。
+   搜索时（#library[data-searching]）有匹配的节自动展开，没匹配的整节隐藏。 */
+.lib-section { border-top: 1px solid var(--line); }
+.lib-section:last-of-type { border-bottom: 1px solid var(--line); }
+.lib-head { cursor: pointer; border-radius: var(--radius-sm); transition: color 150ms; }
+.lib-head:hover .lib-caret { color: var(--ink); }
+.lib-caret { transition: transform 200ms cubic-bezier(.2, .8, .2, 1), color 150ms; }
+.lib-section[data-expanded] .lib-caret { transform: rotate(180deg); }
+.lib-count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; text-align: center;
+  font-size: 11px; line-height: 18px; font-weight: 600; color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+}
+.lib-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1); }
+.lib-body > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 220ms; }
+.lib-section[data-expanded] .lib-body { grid-template-rows: 1fr; }
+.lib-section[data-expanded] .lib-body > div { visibility: visible; }
+/* 课程卡在展开的内容里有 1px 描边，overflow 裁切时给它留出余量 */
+.lib-body > div { padding-inline: 1px; margin-inline: -1px; }
+/* 已经安排的课：不要描边和底色，一行一门，名字和卡片里的字对齐；比待安排的课弱一级 */
+.lib-placed { display: grid; }
+/* 右边留 23px（加 1px 描边 = 24px）：学期文字和上面「还差 / 已排够」那一列右对齐（箭头占 16px + 间距 8px） */
+.course-card.is-placed { border-color: transparent; background: transparent; color: var(--ink-2); padding-block: 5px; padding-right: 23px; }
+.course-card.is-placed:hover { background: var(--fill); border-color: transparent; color: var(--ink); }
+
+/* 课程库：宽屏是左侧栏；窄屏变成底部抽屉，收起时露出一条把手（和学期课表一样） */
+.library-caret { transition: transform 200ms; }
+#library[data-open="true"] .library-caret { transform: rotate(180deg); }
+@media (max-width: 1023px) {
+  #library {
+    position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh; display: flex; flex-direction: column;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / .12); transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #library[data-open="false"] { transform: translateY(calc(100% - 56px - env(safe-area-inset-bottom))); }
+  #library .library-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
+  #library .library-body > :first-child { background: var(--surface); position: sticky; top: 0; }
+}
+@media (max-width: 639px) { .classic-board { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }

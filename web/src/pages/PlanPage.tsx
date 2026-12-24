@@ -8,7 +8,7 @@ import { COUNT_TO_INTERDISCIPLINARY, itemsOf, placeCourse, recordCourse, removeC
 import { computeProgress } from "../domain/progress";
 import { buildTimeline } from "../domain/timeline";
 import { MoveError, type CategoryCode, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
-import { publishedOfferings, semesterOf, useOfferings } from "../app/offerings";
+import { publishedOfferings, semesterOf, upcomingTerm, useOfferings } from "../app/offerings";
 import { readHistory, writeHistory, type HistoryEntry } from "../app/history";
 import { useStore } from "../app/store";
 import { installDrag, type DragHandlers } from "../ui/drag";
@@ -48,10 +48,11 @@ export function PlanPage() {
 
   const place = useCallback((s: PlanState, p: Placement) => placeCourse(s, calendar!, p.course, p.term, p.interdisciplinary), [calendar]);
 
-  // 开课表：本学期这份，和另一个季节那份（下学期没发布时是往年同季的）
+  // 开课表：两个季节各一份，先看的排前面。下学期的发布了就先看下学期的，没发布就先看本学期的（另一份是往年同季的）
   const semesters = useMemo(() => {
     if (!calendar) return [];
-    const found = [calendar.currentTerm, calendar.currentTerm < 8 ? calendar.currentTerm + 1 : calendar.currentTerm - 1]
+    const now = calendar.currentTerm, first = upcomingTerm(calendar);
+    const found = [first, first > now || now === 8 ? first - 1 : now + 1]
       .flatMap((t) => semesterOf(calendar, t)[0] ?? []);
     return found.filter((s, i) => found.findIndex((o) => o.id === s.id) === i);
     // eslint-disable-next-line react-hooks/exhaustive-deps

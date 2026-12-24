@@ -17,6 +17,7 @@ ICONS = """
 search x plus check triangle-alert chevron-left chevron-right
 chevron-down chevron-up arrow-right lock undo-2 wand-sparkles graduation-cap
 refresh-cw info message-square-heart
+pencil trash-2
 """.split()
 
 OUT = Path(__file__).resolve().parents[1] / "public" / "static" / "icons.svg"

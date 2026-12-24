@@ -58,6 +58,12 @@ export function semesterOf(calendar: Calendar, term: Term): [Semester | null, bo
   return [semester, semester !== null && semester.id !== wanted];
 }
 
+/** 选课时该看哪个学期：下学期的开课表发布了就是下学期，没发布就是本学期 */
+export function upcomingTerm(calendar: Calendar): Term {
+  const next = calendar.currentTerm + 1;
+  return next <= 8 && offeringStore.entries().has(semesterId(calendar, next)) ? next : calendar.currentTerm;
+}
+
 /** 本学期到大四下已经发布了开课表的学期：{学期序号: Semester}（排课提醒「开课表里没有找到」用） */
 export function publishedOfferings(calendar: Calendar): Record<number, Semester> {
   const found: Record<number, Semester> = {};

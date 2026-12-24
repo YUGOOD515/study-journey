@@ -14,6 +14,7 @@ import {
 import { MoveError, type Course, type PlanState } from "../domain/types";
 import { offeringStore, useOfferings } from "../app/offerings";
 import { navigate, useLocation } from "../app/router";
+import { poolName } from "../app/look";
 import { useStore } from "../app/store";
 import { Badge, buttonClass, Icon } from "../ui/ui";
 import { semesterId } from "../domain/calendar";
@@ -264,7 +265,7 @@ export function TimetablePage() {
                             {canEdit && !isLocked(r.item) && (
                               <div class="mt-2 flex items-center gap-2">
                                 <button type="button" class={`${buttonClass("danger", "sm")} -ml-2`} onClick={() => removeFromTerm(c.code)}>移出本学期</button>
-                                <span>{c.inProgram ? "回到四年规划的选课区" : "自选课程会从规划里删掉"}</span>
+                                <span>{c.inProgram ? `回到四年规划的${poolName()}` : "自选课程会从规划里删掉"}</span>
                               </div>
                             )}
                           </div>
