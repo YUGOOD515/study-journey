@@ -9,7 +9,7 @@ import { COUNT_TO_INTERDISCIPLINARY, chooseSections, clearSections, isLocked, it
 import { computeProgress } from "../domain/progress";
 import { DAY_NAMES, type Section } from "../domain/offerings";
 import { buildTimeline } from "../domain/timeline";
-import { autoArrange, bestOption, build, defaultChoices, fits, inClass, sectionsAt, semesterFor } from "../domain/timetable";
+import { autoArrange, bestOption, build, defaultChoices, fits, inClass, sectionsAt, semesterFor, settledChoices } from "../domain/timetable";
 import { MoveError, type CategoryCode, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
 import { offeringStore, publishedOfferings, semesterOf, upcomingTerm, useOfferings } from "../app/offerings";
 import { readHistory, undoEntry, writeHistory, type HistoryEntry } from "../app/history";
@@ -176,8 +176,10 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
   }
 
   /** 把课表上现在选的班（包括还没存过的本班默认）写进规划。skip：这门课还不在这学期，不算 */
-  const settleSections = (skip?: string) => (s: PlanState) =>
-    chooseSections(clearSections(s, viewTerm!), viewTerm!, Object.fromEntries([...table!.chosen].flatMap(([c, sec]) => (c === skip ? [] : [[c, sec.seq]]))));
+  const settleSections = (skip?: string) => (s: PlanState) => {
+    const picks = table && settledChoices(table, skip);
+    return picks ? chooseSections(clearSections(s, viewTerm!), viewTerm!, picks) : s;
+  };
 
   /** 换一个班；null = 不选了 */
   function chooseSection(code: string, seq: string | null) {
@@ -238,7 +240,7 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
       setPop(many ? at : null);
       setSlot(null);
       setToast(section ? `${name}已排到${when ? `${when} 节` : stage(viewTerm)}，${section.teacherLabel}${many ? "。这个时间还有别的老师" : ""}`
-        : `${name}已排到${stage(viewTerm)}${sections.length ? "，还没选时间" : "，开课表里没有这门课"}`);
+        : `${name}已排到${stage(viewTerm)}${sections.length ? "，还没选时间" : table.semester ? "，开课表里没有这门课" : ""}`);
     }).finally(() => setPreview((now) => (now === p ? null : now)));
   }
   /** 本班里第一个不撞时间的 */

@@ -68,7 +68,8 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
   const { term } = table;
   const movable = listed.filter((r) => r.sections.length && !isLocked(r.item));
   const unplaced = listed.filter((r) => r.sections.length && !r.chosen);
-  const groups: [string, CourseRow[]][] = [
+  // 开课表还没到，说不准哪门没开课，先不分组
+  const groups: [string, CourseRow[]][] = !table.semester ? [["", listed]] : [
     [TODO, unplaced], ["已选班", listed.filter((r) => r.chosen)], ["课表里没有", listed.filter((r) => !r.sections.length)],
   ];
   const link = (t: Term | null) => (e: MouseEvent) => {
@@ -76,7 +77,7 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
     e.preventDefault();
     onGo(t);
   };
-  const note = !ready ? "正在下载开课表…" : !table.semester ? `还没有${table.label}和往年同季的开课表，暂时排不了时间。`
+  const note = !ready ? "正在下载开课表…" : !table.semester ? `没拿到 ${table.label}的开课表，暂时排不了时间。可以刷新再试。`
     : table.isReference ? `${table.label}的开课表还没发布，先按${table.semester.label}的试排。` : null;
 
   return (
@@ -110,11 +111,11 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
           <div class="tt-list">
             {groups.map(([name, rows]) => rows.length > 0 && (
               <section key={name} class="tt-group">
-                <h3 class={name === TODO ? "is-todo" : undefined}>{name}</h3>
+                {name && <h3 class={name === TODO ? "is-todo" : undefined}>{name}</h3>}
                 <ul>
                   {rows.map((r) => (
                     <li key={r.item.course.code}>
-                      <CourseLine row={r} on={pick === r.item.course.code} slot={dragging === r.item.course.code} canEdit={canEdit}
+                      <CourseLine row={r} known={Boolean(table.semester)} on={pick === r.item.course.code} slot={dragging === r.item.course.code} canEdit={canEdit}
                         onPick={() => { setPop(null); setSlot(null); setPick(pick === r.item.course.code ? null : r.item.course.code); }}
                         onUntimed={() => setPop(UNTIMED)} onRemove={() => onRemove(r)} />
                     </li>
@@ -149,13 +150,17 @@ function Weeks({ table, setWeek }: { table: Timetable; setWeek(week: number | nu
 }
 
 /** 一门课一行，和四年规划里的课块一个样；时间和老师看右边的课表，点开这一行也会写出来 */
-function CourseLine({ row, on, slot, canEdit, onPick, onUntimed, onRemove }: {
-  row: CourseRow; on: boolean; slot: boolean; canEdit: boolean; onPick(): void; onUntimed(): void; onRemove(): void;
+function CourseLine({ row, known, on, slot, canEdit, onPick, onUntimed, onRemove }: {
+  row: CourseRow;
+  /** 这学期的开课表拿到了没有 */
+  known: boolean;
+  on: boolean; slot: boolean; canEdit: boolean; onPick(): void; onUntimed(): void; onRemove(): void;
 }) {
   const { course } = row.item, { chosen, sections, conflicts } = row;
   const times = chosen?.meetings.map((m) => m.short).join("、");
-  const missing = !sections.length && !isPlanOnly(course) && course.category !== "practice_education";
-  const status = missing ? "这学期的开课表里没有" : !sections.length ? "不用选班"
+  const noClass = isPlanOnly(course) || course.category === "practice_education";
+  const missing = known && !sections.length && !noClass;
+  const status = missing ? "这学期的开课表里没有" : !known && !noClass ? "还没有上课时间" : !sections.length ? "不用选班"
     : !chosen ? !canEdit ? "没有选班记录" : `${sections.length} 个班可选${row.mine.length ? "，有本班" : ""}，点虚线框选时间`
     : conflicts.length ? `和${conflicts.join("、")}撞时间` : `${times ? `${times}，` : ""}${chosen.teacherLabel}`;
   const untimed = sections.filter((s) => !s.meetings.length).length;

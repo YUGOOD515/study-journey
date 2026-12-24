@@ -414,6 +414,13 @@ export function bestOption(options: readonly SectionOption[]): SectionOption | n
   return options.reduce<SectionOption | null>((best, o) => (best && cost(best) <= cost(o) ? best : o), null);
 }
 
+/** 课表上现在选的班（包括还没存过的本班默认），改动前先存下来。skip：不算这门课。
+ *  开课表没拿到时课表上一个班也认不出来，返回 null：照着存会把以前选的班清掉 */
+export function settledChoices(table: Timetable, skip?: string): Record<string, string> | null {
+  if (!table.semester) return null;
+  return Object.fromEntries([...table.chosen].flatMap(([code, s]) => (code === skip ? [] : [[code, s.seq]])));
+}
+
 /** 从没排过的学期，每门课先选上开课数据中第一个本班教学班。 */
 export function defaultChoices(items: PlanItem[], semester: Semester | null, myClass: string | null): Record<string, string> {
   const picks = new Map<string, string>();

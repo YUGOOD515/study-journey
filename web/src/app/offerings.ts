@@ -82,6 +82,7 @@ export function useOfferings(calendar: Calendar | null, terms: Term[]): { ready:
   useEffect(() => {
     if (!calendar) return;
     let alive = true;
+    setReady(false);
     ensureOfferings(calendar, terms).finally(() => {
       if (alive) {
         setReady(true);

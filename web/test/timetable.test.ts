@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Meeting, OfferingStore, Section, Semester, courseFromOffering, memoryLoader } from "../src/domain/offerings";
 import {
-  Block, assignLanes, autoArrange, bestOption, build, defaultChoices, findConflicts, fits, inClass, overlap, sectionsAt, shiftClass,
+  Block, assignLanes, autoArrange, bestOption, build, defaultChoices, findConflicts, fits, inClass, overlap, sectionsAt, settledChoices, shiftClass,
   wishMisses, NO_WISHES,
 } from "../src/domain/timetable";
 import type { CategoryCode, Course, PlanItem, Status } from "../src/domain/types";
@@ -196,6 +196,13 @@ describe("学期课表和挑班", () => {
     const busy = section("9", 3, [6, 7]);
     expect(fits(film.find(s => s.seq === "1")!, [busy])).toBe(false);
     expect(sectionsAt(film, 3, 6, [busy])).toEqual([]);
+  });
+
+  it("改动前存下现在选的班；开课表没拿到时不存，免得清掉以前选的", () => {
+    expect(settledChoices(tableFor(both))).toEqual(both);
+    expect(settledChoices(tableFor(both), b)).toEqual({ [a]: "1" });
+    expect(settledChoices(tableFor({}))).toEqual({});
+    expect(settledChoices(tableFor(both, null))).toBeNull();
   });
 
   it("课拖到某个时间后先选不冲突的班，其次本班，再次没关闭的", () => {
