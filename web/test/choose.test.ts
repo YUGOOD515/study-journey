@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { buildChoices, choiceGroups, CROSS_MODULE, filterChoices, groupForCategory, modulesOf, OTHER_GROUP, REQUIRED_GROUP } from "../src/domain/choose";
+import { buildChoices, choiceGroups, CROSS_MODULE, filterChoices, filterPlaced, groupForCategory, modulesOf, OTHER_GROUP, REQUIRED_GROUP } from "../src/domain/choose";
 import { Semester } from "../src/domain/offerings";
 import { itemsOf, moveCourse, placeCourse, restoreSnapshot, snapshotCourse } from "../src/domain/plan";
 import { computeProgress } from "../src/domain/progress";
@@ -93,4 +93,26 @@ it("点学分概览：先翻到学分不够的选修，选修够了但必修没�
   expect(groupForCategory(full, "professional_education")).toBe(REQUIRED_GROUP);
   const short = groups.map(g => ({ ...g, missing: g.type === "interdisciplinary" ? 3 : 0 }));
   expect(groupForCategory(short, "major_platform")).toBe("major_platform|interdisciplinary");
+});
+
+it("已经排好的课也列在自己那一组，按学期排；搜索时不分组", () => {
+  const { groups, items } = look(state);
+  const required = groups[0]!, quality = groups.find(g => g.name === "素质选修")!;
+  expect(required.missing).toBe(0);
+  expect(required.placed.length).toBeGreaterThan(40);
+  expect(required.placed.map(i => i.term)).toEqual(required.placed.map(i => i.term!).sort((a, b) => a - b));
+  expect(quality.missing).toBe(0);
+  expect(filterPlaced(groups, quality, "", "")).toHaveLength(1);
+  expect(groups.reduce((n, g) => n + g.placed.length, 0)).toBe(items.filter(i => i.term !== null).length);
+  const some = required.placed[0]!;
+  expect(filterPlaced(groups, quality, "", some.course.code.toLowerCase())).toEqual([some]);
+});
+
+it("必修没通过、还没排重修时不算够，排到以后学期重修就够了", () => {
+  const code = look(state).groups[0]!.placed.find(i => i.status === "已修读")!.course.code;
+  const failed: PlanState = { ...state, records: { ...state.records, [code]: { ...state.records[code]!, status: "未通过", score: 40 } } };
+  const { groups } = look(failed), [required] = groups;
+  expect(required!.missing).toBe(1);
+  expect(required!.placed[0]!.course.code).toBe(code);
+  expect(look(placeCourse(failed, cal, required!.placed[0]!.course, 6)).groups[0]!.missing).toBe(0);
 });

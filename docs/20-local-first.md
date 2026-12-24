@@ -125,6 +125,11 @@ cd web && npm run build && node <wrangler.js> deploy   # 配置 web/wrangler.jso
 
 - 分享版：确认 `data/feedback.jsonl` 在重新发布后是否保留；考虑让 `server.mjs` 直接复用 `survey.ts` 的校验（或把问卷转发到正式站的 `/feedback`），免得两份规则不一致。
 
+## 选课区里已经排好的课
+
+- 每一组除了能加选的，也列出已经排好的课，写明学期和已修 / 在修 / 计划（`choose.ts` 的 `placed`、`filterPlaced`）；点开这一组时已经修满的，排好的放最前面。搜索也能搜到排好的课。
+- 必修没通过、还没排重修时算「没排」，不显示「已够」。
+
 ## 按偏好排课
 
 - 学期课表右上角「开始自动排课」打开 `ArrangeDialog`，填好偏好点确认才保存并排课，取消不保存。偏好有：不要早八（第 1 节）、不要晚课（第 10 节起）、想空出的日子、每门课想上哪位老师。存在 `PlanState.wishes`，八个学期共用，重新导入时保留。

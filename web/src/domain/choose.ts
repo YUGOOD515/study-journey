@@ -17,9 +17,11 @@ export interface ChoiceGroup {
   name: string;
   category: CategoryCode | null;
   type: RequirementType;
-  /** 必修：没排的门数；其余：还差的学分 */
+  /** 必修：没排的门数，没通过、还没排重修的也算；其余：还差的学分 */
   missing: number;
   pending: PlanItem[];
+  /** 已经排了学期的课：没通过的在前，其余按学期 */
+  placed: PlanItem[];
   /** 板块 → 已经排了多少学分（学校各板块互相打通，只展示） */
   modules: Map<string, number>;
 }
@@ -41,16 +43,21 @@ export function moduleOf(course: Course): string | null {
   return name?.startsWith("劳动教育") ? "劳动教育" : name;
 }
 
+const failed = (i: PlanItem) => i.status === "未通过";
+const byTerm = (a: PlanItem, b: PlanItem) => Number(failed(b)) - Number(failed(a)) || a.term! - b.term!;
+
 export function choiceGroups(progress: Progress, items: PlanItem[]): ChoiceGroup[] {
   const required: ChoiceGroup = {
-    id: REQUIRED_GROUP, name: "必修", category: null, type: "required", missing: 0, pending: [], modules: new Map(),
+    id: REQUIRED_GROUP, name: "必修", category: null, type: "required", missing: 0, pending: [], placed: [], modules: new Map(),
   };
   const groups: ChoiceGroup[] = [required];
   for (const category of progress.categories) {
     for (const b of category.buckets) {
       const pending = b.items.filter(i => i.term === null);
+      const placed = b.items.filter(i => i.term !== null).sort(byTerm);
       if (b.type === "required") {
         required.pending.push(...pending);
+        required.placed.push(...placed);
         continue;
       }
       const modules = new Map<string, number>();
@@ -59,16 +66,17 @@ export function choiceGroups(progress: Progress, items: PlanItem[]): ChoiceGroup
         if (name && creditKind(item)) modules.set(name, (modules.get(name) ?? 0) + item.course.credits);
       }
       groups.push({
-        id: `${b.category}|${b.type}`, category: b.category, type: b.type, pending, modules,
+        id: `${b.category}|${b.type}`, category: b.category, type: b.type, pending, placed, modules,
         name: b.type === "interdisciplinary" ? "经法管融通" : `${category.name.replace(/(教育|平台)$/, "")}选修`,
         missing: Math.max(b.required - bucketLayers(b).reduce((s, n) => s + n, 0), 0),
       });
     }
   }
-  required.missing = required.pending.length;
+  required.placed.sort(byTerm);
+  required.missing = required.pending.length + required.placed.filter(failed).length;
   const counted = new Set(progress.categories.flatMap(c => c.buckets.flatMap(b => b.items.map(i => i.course.code))));
   const rest = items.filter(i => i.term === null && !counted.has(i.course.code));
-  if (rest.length) groups.push({ id: OTHER_GROUP, name: "其他", category: null, type: "elective", missing: 0, pending: rest, modules: new Map() });
+  if (rest.length) groups.push({ id: OTHER_GROUP, name: "其他", category: null, type: "elective", missing: 0, pending: rest, placed: [], modules: new Map() });
   return groups;
 }
 
@@ -111,6 +119,13 @@ export function filterChoices(choices: Choice[], group: string, module: string, 
     .sort((a, b) => secondary(a) - secondary(b));
 }
 
+/** 已经排好的课里要列出来的：平时只列这一组的，搜索时不分组。 */
+export function filterPlaced(groups: ChoiceGroup[], group: ChoiceGroup, module: string, query: string): PlanItem[] {
+  const q = query.trim().toLowerCase();
+  if (q) return groups.flatMap(g => g.placed).filter(i => i.course.name.toLowerCase().includes(q) || i.course.code.toLowerCase().includes(q));
+  return module ? group.placed.filter(i => moduleOf(i.course) === module) : group.placed;
+}
+
 /** 这一组有哪些板块可以翻（少于两个就不用分）。 */
 export function modulesOf(choices: Choice[], group: ChoiceGroup): string[] {
   if (group.category !== "general_education") return [];
@@ -125,6 +140,7 @@ export function modulesOf(choices: Choice[], group: ChoiceGroup): string[] {
 export function groupForCategory(groups: ChoiceGroup[], category: CategoryCode): string {
   const own = groups.filter(g => g.category === category);
   const short = own.find(g => g.missing > 1e-9);
-  const required = groups.find(g => g.id === REQUIRED_GROUP)?.pending.some(i => i.course.category === category);
+  const all = groups.find(g => g.id === REQUIRED_GROUP);
+  const required = all && [...all.pending, ...all.placed.filter(failed)].some(i => i.course.category === category);
   return short?.id ?? (required ? REQUIRED_GROUP : own[0]?.id ?? REQUIRED_GROUP);
 }

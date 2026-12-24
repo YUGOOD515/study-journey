@@ -137,18 +137,21 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
 .dock-search { flex: none; width: 208px; height: 32px; margin-left: auto; padding: 0 12px; border-radius: 7px; background: var(--raised); }
 .dock-search:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
 .pool {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); grid-auto-rows: 52px; gap: 8px; align-content: start;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 8px; align-content: start;
   margin-right: -14px; padding: 1px 8px 16px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
 }
 .pool::-webkit-scrollbar { width: 6px; }
 .pool::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--axis); }
 .pick-card {
-  display: grid; grid-template: 18px 16px / minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; min-width: 0;
+  display: grid; grid-template: 18px 16px / minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; min-width: 0; height: 52px;
   padding: 0 12px; border-radius: 8px; background: var(--raised); font-size: var(--fs); line-height: 18px; text-align: left; transition: box-shadow 140ms;
 }
 .pick-meta { grid-column: 1 / -1; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; text-overflow: ellipsis; }
 .pool-note { grid-column: 1 / -1; font-size: 12px; line-height: 18px; color: var(--ink-2); }
-.pool-note span { display: block; }
+.pool-note:empty { display: none; }
+.pick-card ~ .pool-title { margin-top: 12px; }
+.pool-title { grid-column: 1 / -1; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.pick-card.is-placed { background: var(--chip); cursor: pointer; }
 
 /* 拖起来的副本：跟着指针，速度快时略微倾斜；松手后收进落点 */
 .drag-ghost { position: fixed; top: 0; left: 0; z-index: 99; pointer-events: none; will-change: transform; transition: opacity 160ms; }
@@ -213,7 +216,8 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
   .dock-search { flex: 1; min-width: 160px; height: 36px; font-size: 16px; }
   .dock-modules { order: 3; flex-basis: 100%; margin: 0 calc(var(--x) * -1); padding: 0 var(--x); }
   .dock-modules button { height: 34px; }
-  .pool { grid-auto-rows: 56px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .pick-card { height: 56px; }
+  .pool { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .term-grid button { height: 44px; font-size: 14px; }
 }
 /* 手机：小工具管的是下面的课，放到学分条下面；一屏只有一个学年，年级标签就是标题 */

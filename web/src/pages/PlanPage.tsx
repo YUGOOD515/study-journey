@@ -398,8 +398,8 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
       {(!table || canArrange) && <Picker groups={view.groups} choices={choices} state={picker} setState={setPicker} size={size} setSize={setSize}
         when={when} onClearWhen={() => setSlot(null)}
         clashes={table ? (c) => c.sections.length > 0 && c.sections.every((s) => !fits(s, chosenBut(c.course.code))) : null}
-        semesters={table ? [] : semesters} season={Math.min(season, Math.max(semesters.length - 1, 0))} setSeason={setSeason}
-        dragging={dragging?.code ?? null} first={picked} onOpen={openChoice}
+        semesters={table ? [] : semesters} season={Math.min(season, Math.max(semesters.length - 1, 0))} setSeason={setSeason} offered={semester !== null}
+        dragging={dragging?.code ?? null} first={picked} onOpen={openChoice} onOpenItem={openItem}
         note={`开课数据来自学校公开发布的开课表；培养方案来自你自己的教务系统，导入于 ${new Date(state.importedAt).toLocaleDateString("zh-CN")}。`} />}
       <div class="toast" role="status" data-on={toast ? "" : undefined}>
         <span>{toast}</span><button type="button" tabIndex={toast ? 0 : -1} onClick={() => void undo()}>撤销</button>
