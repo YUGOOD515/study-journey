@@ -141,7 +141,6 @@ dialog[open]::backdrop { background: rgb(0 0 0 / .32); animation: fade-in 160ms;
 .fb-nudge { bottom: 24px; animation: rise-in 200ms cubic-bezier(.2, .8, .2, 1); }
 @media (max-width: 1023px) { .fb-nudge { bottom: calc(72px + env(safe-area-inset-bottom)); } }
 body:has(.dock:not(.is-min)) .fb-nudge { bottom: calc(clamp(176px, 100vh - 567px, 300px) + 16px); }
-body:has(.plan.is-term > .dock:not(.is-min)) .fb-nudge { bottom: calc(clamp(176px, 100vh - 500px, 320px) + 16px); }
 
 /* ---------- 新旧界面 ---------- */
 /* 改版提示框：上面是新版的截图，下面三条升级点并排（手机上竖排） */

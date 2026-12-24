@@ -23,6 +23,7 @@ export function findSlot(table: Timetable, id: string): Block | null {
   return null;
 }
 export const UNTIMED = "untimed";
+const TODO = "还没选班";
 
 const NARROW = "(max-width: 1159px)";
 function useNarrow(): boolean {
@@ -67,6 +68,9 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
   const { term } = table;
   const movable = listed.filter((r) => r.sections.length && !isLocked(r.item));
   const unplaced = listed.filter((r) => r.sections.length && !r.chosen);
+  const groups: [string, CourseRow[]][] = [
+    [TODO, unplaced], ["已选班", listed.filter((r) => r.chosen)], ["课表里没有", listed.filter((r) => !r.sections.length)],
+  ];
   const link = (t: Term | null) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -101,18 +105,25 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
       </div>
       <div class="tt-body">
         <div class="tt-side">
-          <p class="tt-sum"><b class="num">{listed.length} 门课，{formatCredits(listed.reduce((n, r) => n + r.item.course.credits, 0))} 学分</b></p>
+          <h2 class="tt-sum num"><b>{listed.length} 门课</b><b>{formatCredits(listed.reduce((n, r) => n + r.item.course.credits, 0))} 学分</b></h2>
           {note && <p class="tt-note" role="status">{note}</p>}
-          <ul class="tt-list" aria-label="这学期的课">
-            {listed.map((r) => (
-              <li key={r.item.course.code}>
-                <CourseLine row={r} on={pick === r.item.course.code} slot={dragging === r.item.course.code} canEdit={canEdit}
-                  onPick={() => { setPop(null); setSlot(null); setPick(pick === r.item.course.code ? null : r.item.course.code); }}
-                  onUntimed={() => setPop(UNTIMED)} onRemove={() => onRemove(r)} />
-              </li>
+          <div class="tt-list">
+            {groups.map(([name, rows]) => rows.length > 0 && (
+              <section key={name} class="tt-group">
+                <h3 class={name === TODO ? "is-todo" : undefined}>{name}</h3>
+                <ul>
+                  {rows.map((r) => (
+                    <li key={r.item.course.code}>
+                      <CourseLine row={r} on={pick === r.item.course.code} slot={dragging === r.item.course.code} canEdit={canEdit}
+                        onPick={() => { setPop(null); setSlot(null); setPick(pick === r.item.course.code ? null : r.item.course.code); }}
+                        onUntimed={() => setPop(UNTIMED)} onRemove={() => onRemove(r)} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-            {!listed.length && <li class="tt-empty">{canEdit ? "还没排课。从下面的选课区拖一门进来。" : "这学期没有课。"}</li>}
-          </ul>
+            {!listed.length && <p class="tt-empty">{canEdit ? "还没排课。从下面的选课区拖一门进来。" : "这学期没有课。"}</p>}
+          </div>
         </div>
         <Grid table={table} canEdit={canEdit} slot={slot} setSlot={setSlot} setPick={setPick} pop={pop} setPop={setPop} onChoose={onChoose} />
       </div>
@@ -137,28 +148,34 @@ function Weeks({ table, setWeek }: { table: Timetable; setWeek(week: number | nu
   );
 }
 
+/** 一门课一行，和四年规划里的课块一个样；时间和老师看右边的课表，点开这一行也会写出来 */
 function CourseLine({ row, on, slot, canEdit, onPick, onUntimed, onRemove }: {
   row: CourseRow; on: boolean; slot: boolean; canEdit: boolean; onPick(): void; onUntimed(): void; onRemove(): void;
 }) {
   const { course } = row.item, { chosen, sections, conflicts } = row;
   const times = chosen?.meetings.map((m) => m.short).join("、");
-  const status = !sections.length ? (isPlanOnly(course) || course.category === "practice_education" ? "不用选班" : "开课表里没有")
-    : !chosen ? !canEdit ? "没有选班记录" : `${sections.length} 个班可选${row.mine.length ? "，有本班" : ""}`
+  const missing = !sections.length && !isPlanOnly(course) && course.category !== "practice_education";
+  const status = missing ? "这学期的开课表里没有" : !sections.length ? "不用选班"
+    : !chosen ? !canEdit ? "没有选班记录" : `${sections.length} 个班可选${row.mine.length ? "，有本班" : ""}，点虚线框选时间`
     : conflicts.length ? `和${conflicts.join("、")}撞时间` : `${times ? `${times}，` : ""}${chosen.teacherLabel}`;
   const untimed = sections.filter((s) => !s.meetings.length).length;
   return (
     <div class={`tt-course${on ? " is-on" : ""}`}>
       <button type="button" class={`tt-line${slot ? " is-slot" : ""}`} data-drag={canEdit ? "" : undefined} data-code={course.code} data-flip={course.code}
-        aria-pressed={on} title={course.name} onClick={onPick}>
+        aria-expanded={on} title={`${course.name}，${status}`} onClick={onPick}>
         <CourseName name={course.name} />
+        {(missing || conflicts.length > 0) && <Icon name="triangle-alert" size={14} class="row-warn" />}
         <span class="row-num num">{formatCredits(course.credits)}</span>
-        <span class={`tt-status${conflicts.length ? " is-warn" : canEdit && sections.length && !chosen ? " is-todo" : ""}`} title={status}>{status}</span>
       </button>
-      {on && canEdit && (
+      {on && (
         <div class="tt-more">
-          {sections.length > untimed && <span>点或拖到虚线框选时间</span>}
-          {untimed > 0 && <button type="button" onClick={onUntimed}>{untimed} 个不排时间的班</button>}
-          {!isLocked(row.item) && <button type="button" class="tt-out" onClick={onRemove}>移出</button>}
+          <p class={conflicts.length ? "is-warn" : undefined}>{status}</p>
+          {canEdit && (untimed > 0 || !isLocked(row.item)) && (
+            <div>
+              {untimed > 0 && <button type="button" onClick={onUntimed}>{untimed} 个不排时间的班</button>}
+              {!isLocked(row.item) && <button type="button" onClick={onRemove}>移出这学期</button>}
+            </div>
+          )}
         </div>
       )}
     </div>
