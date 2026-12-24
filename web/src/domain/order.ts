@@ -1,5 +1,5 @@
 // 课程排序：先按大类（培养方案的 categoryOrder），再按课程性质，再按课程号。
-// 移植自 src/study_journey/models/timeline.py 的 sort_key / NATURE_ORDER。四年规划和学期课表都用它。
+// 四年规划和学期课表都用它。
 import type { CategoryCode, PlanItem } from "./types";
 
 export const NATURE_ORDER: Record<string, number> = { 必修: 0, 选修: 1, 经法管融通: 2, 跨专业: 3 };

@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { COUNT_TO_INTERDISCIPLINARY, itemsOf, setInterdisciplinary } from "../src/domain/plan";
 import { bucketLayers, computeProgress, creditKind } from "../src/domain/progress";
-import { buildLibrary } from "../src/domain/timeline";
+import { choiceGroups } from "../src/domain/choose";
 import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
 import type expectedPlan from "./golden/plan-expected.json";
 
@@ -130,7 +130,5 @@ it("通选按板块累计三层学分，跨专业只累计通识选修总分", (
     { ...modules[1], earned: 0, inProgress: 0, planned: 0 },
   ]);
   expect(bucketOf(progress, "general_education", "required")).not.toHaveProperty("modules");
-  const group = buildLibrary(progress, withModules).find(s => s.category === "general_education")?.groups.find(g => g.name === "选修");
-  expect(group?.modules).toBe(elective.modules);
-  expect(group?.missing).toBe(0);
+  expect(choiceGroups(progress, items).find(g => g.name === "通识选修")?.missing).toBe(0);
 });

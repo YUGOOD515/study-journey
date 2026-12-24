@@ -4,8 +4,8 @@ Usage:
     npm i --no-save lucide-static
     uv run python scripts/build_icons.py node_modules/lucide-static/icons
 
-Only the icons listed in ICONS go into the sprite. Templates use them via
-components/ui.html: {{ icon('search') }}. Stroke width is set in CSS (.icon).
+Only the icons listed in ICONS go into the sprite. The site uses them via
+web/src/ui/ui.tsx: <Icon name="search" />. Stroke width is set in CSS (.icon).
 """
 from __future__ import annotations
 
@@ -14,11 +14,10 @@ import sys
 from pathlib import Path
 
 ICONS = """
-search x plus check circle-check circle-dashed triangle-alert circle-minus
-chevron-left chevron-right chevron-down chevron-up calendar-range arrow-right
-lock undo-2 trash-2 wand-sparkles eraser users user-round map-pin clock layers
-graduation-cap rotate-ccw refresh-cw info locate-fixed calendar-plus list-checks
-pencil history sliders-horizontal grip-vertical message-square-heart
+search x plus check triangle-alert chevron-left chevron-right
+chevron-down chevron-up arrow-right lock undo-2 wand-sparkles graduation-cap
+refresh-cw info message-square-heart
+pencil trash-2
 """.split()
 
 OUT = Path(__file__).resolve().parents[1] / "public" / "static" / "icons.svg"

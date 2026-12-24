@@ -2,6 +2,7 @@
 // 从学旅打开的教务标签 → 交回原来的学旅标签并关掉自己；自己打开的教务页面 → 新开学旅导入页。
 // 用假的 window / document 跑真正的书签源码；浏览器里的跨标签行为（opener 能否跨过统一身份认证保留、关标签后回到哪）只能真机验证。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BOOKMARK_VERSION } from "../src/import/bookmarklet";
 import raw from "../src/import/bookmarklet.src.js?raw";
 
 const ORIGIN = "https://study.example";
@@ -149,7 +150,7 @@ describe("书签读完以后", () => {
     env.run(okPage);
     await vi.advanceTimersByTimeAsync(2000);
     expect(study.sent.map((m) => m.data.type)).toEqual(["sj-hello", "sj-start", "sj-jwxt"]);
-    expect(study.sent[2]!.data.bv).toBe(2);
+    expect(study.sent[2]!.data.bv).toBe(BOOKMARK_VERSION);
     expect(study.sent.every((m) => m.origin === ORIGIN)).toBe(true);
     expect(env.window.close).toHaveBeenCalledTimes(1);
   });
@@ -178,4 +179,16 @@ describe("书签读完以后", () => {
     expect(env.window.close).not.toHaveBeenCalled();
     expect(env.tip()).toContain("请到学旅窗口确认导入");
   });
+});
+
+it.each([
+  ["2026-2027-2", ["2024-2025-1", "2025-2026-2", "2026-2027-1", "2027-2028-1"]], // 默认显示下学期：本学期在「之前」里读到
+  ["2026-2027-1", ["2024-2025-1", "2025-2026-2", "2026-2027-2"]], // 还没切过去：多读后面一个学期，再往后的不读
+])("课表页默认显示 %s 时，另外读入学以来的每个学期和后面一个学期", (current, expected) => {
+  const options = ["2027-2028-1", "2026-2027-2", "2026-2027-1", "2025-2026-2", "2024-2025-1", "2023-2024-1", ""].map((value) => ({ value }));
+  const timetable = { querySelector: () => ({ value: current }), querySelectorAll: () => options };
+  const { sjOtherSemesters } = new Function(`${source}\nreturn { sjOtherSemesters };`)() as {
+    sjOtherSemesters(doc: unknown, year: number): string[];
+  };
+  expect(sjOtherSemesters(timetable, 2024)).toEqual(expected);
 });

@@ -28,8 +28,8 @@
     {
       "semester": "2025-2026-2",
       "file": "2025-2026-2.json",
-      "version": "6c04460232bd",
-      "updated": "2026-10-23",
+      "version": "12abb530aff1",
+      "updated": "2026-12-24",
       "courses": 1810,
       "sections": 3273
     },
@@ -40,6 +40,14 @@
       "updated": "2026-10-23",
       "courses": 1787,
       "sections": 3389
+    },
+    {
+      "semester": "2026-2027-2",
+      "file": "2026-2027-2.json",
+      "version": "322842837329",
+      "updated": "2026-12-24",
+      "courses": 1268,
+      "sections": 3321
     }
   ]
 }

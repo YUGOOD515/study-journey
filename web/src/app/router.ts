@@ -1,4 +1,4 @@
-// 极简路由：用 History API，路径只有 /（四年规划）、/timetable（学期课表）、/import（导入）。
+// 极简路由：用 History API，路径只有 /（四年规划，?term=6 是那个学期的课表）、/import（导入）。
 import { useEffect, useState } from "preact/hooks";
 
 export function navigate(to: string, replace = false): void {

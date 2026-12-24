@@ -1,5 +1,4 @@
 // 学期与日历：入学年份 + 今天 → 现在是第几学期；学期序号 ↔ 学校学期编号、显示名。
-// 移植自 src/study_journey/models/plan.py（Calendar、calendar_for、stage）和 models/timeline.py（stage_range）。
 import type { Calendar, Term } from "./types";
 
 export const TERMS: readonly Term[] = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -57,7 +56,7 @@ export function allowedTerms(offeredTerm: string | null): Term[] {
   return [...TERMS];
 }
 
-/** 2024 级起用 2024 版培养方案的模块划分（开课数据里的「所属模块」按版本区分）。 */
-export function moduleVersion(enrollmentYear: number): "2024" | "2022" {
-  return enrollmentYear >= 2024 ? "2024" : "2022";
+/** 按入学年份选培养方案版本的模块划分（开课数据里的「所属模块」按版本区分）。 */
+export function moduleVersion(enrollmentYear: number): "2026" | "2024" | "2022" {
+  return enrollmentYear >= 2026 ? "2026" : enrollmentYear >= 2024 ? "2024" : "2022";
 }

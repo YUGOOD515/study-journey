@@ -1,0 +1,177 @@
+/* 学期课表：左边课程列表，右边一周的格子，底部是四年规划的选课区。整屏正好放下，格子的高度跟着窗口走。
+   灰块是已经选好的课，蓝色虚线是能选的时间，金色是撞时间。 */
+.plan.is-term {
+  --under: var(--dock);
+  --p: clamp(25px, (100vh - 173px - var(--under)) / 12, 48px); /* 一节课的高度。173 = 顶栏、工具栏和上下留白 */
+  padding-top: 12px;
+}
+.plan.is-term:has(.dock.is-min) { --under: 60px; }
+.tt-bar { display: flex; align-items: center; gap: 4px 20px; min-height: 40px; }
+.tt-bar .tool { height: 32px; font-size: 13px; color: var(--ink-2); }
+.tt-back { margin-left: -8px; }
+.tt-terms { display: flex; flex: 1; min-width: 0; gap: 20px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.tt-terms a { position: relative; flex: none; line-height: 40px; color: var(--ink-2); transition: color 140ms; }
+.tt-terms a:hover { color: var(--ink); }
+.tt-terms a[aria-current] { font-size: 20px; font-weight: 700; color: var(--ink); }
+.tt-tools { display: flex; flex: none; align-items: center; gap: 4px; }
+.tt-tools > button:last-child:not(.tool) { margin-left: 8px; }
+.tt-weeks { display: flex; align-items: center; color: var(--ink-2); font-size: 13px; }
+.tt-weeks button { display: grid; place-items: center; width: 28px; height: 32px; border-radius: 6px; cursor: pointer; }
+.tt-weeks button:hover, .tt-weeks select:hover { background: var(--fill); color: var(--ink); }
+.tt-weeks button:disabled { opacity: .35; pointer-events: none; }
+.tt-weeks select { height: 32px; padding: 0 2px; border-radius: 6px; background: transparent; cursor: pointer; }
+
+.tt-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); column-gap: 32px; margin-top: 16px; scroll-margin-top: 8px; }
+.tt-side { display: flex; flex-direction: column; height: calc(var(--p) * 12 + 40px); min-width: 0; }
+.tt-sum { display: flex; flex: none; justify-content: space-between; height: 28px; line-height: 20px; }
+.tt-note { flex: none; margin-bottom: 12px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+
+/* 课程：一门一行的浅色块，和四年规划里以后学期的课一样；按选没选班分组，组间留白 */
+.tt-list { flex: 1; min-height: 0; padding-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(to top, transparent, #000 12px); }
+.tt-group + .tt-group { margin-top: clamp(4px, var(--p) * .4, 16px); }
+.tt-group h3 { height: 24px; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--ink-2); }
+.tt-group h3.is-todo { color: var(--blue); }
+.tt-group ul { display: flex; flex-direction: column; gap: 4px; }
+.tt-course { border-radius: 6px; background: var(--chip); transition: background-color 140ms; }
+.tt-course.is-on { background: var(--blue-tint); }
+.tt-line {
+  display: flex; align-items: center; gap: 6px; width: 100%; height: clamp(24px, var(--p) * .86, 32px); padding: 0 10px; border-radius: 6px;
+  font-size: var(--fs); line-height: 18px; text-align: left; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+.tt-line:not([data-drag]) { cursor: pointer; }
+.tt-line.is-slot { background: color-mix(in srgb, var(--blue) 16%, var(--bg)); }
+.tt-more { padding: 2px 10px 8px; font-size: 12px; line-height: 18px; animation: fade-in 160ms; }
+.tt-more > p { color: var(--ink-2); }
+.tt-more dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+.tt-more dt { color: var(--ink-2); }
+.tt-more > p.is-warn { color: var(--gold); }
+.tt-sport { display: flex; align-items: center; gap: 10px; margin-top: 6px; color: var(--ink-2); }
+.tt-sport select { height: 28px; padding-inline: 6px; font-size: 12px; }
+.tt-more > div { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
+.tt-more button { line-height: 24px; color: var(--blue); cursor: pointer; }
+.tt-more button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.tt-empty { font-size: 12px; line-height: 20px; color: var(--ink-2); }
+
+/* 格子：不画满表格线，上午、下午、晚上各一块浅底 */
+.tt-grid { display: grid; column-gap: 4px; align-content: start; }
+.tt-day { height: 28px; font-size: 12px; line-height: 20px; text-align: center; color: var(--ink-2); }
+.tt-col { position: relative; height: calc(var(--p) * 12 + 12px); }
+.tt-periods span { position: absolute; right: 8px; height: var(--p); font-size: 12px; line-height: var(--p); color: var(--ink-2); }
+.tt-part { position: absolute; inset-inline: 0; border-radius: 6px; background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--p) - 1px), var(--line) calc(var(--p) - 1px) var(--p)) 0 0 / 100% 100%, color-mix(in srgb, var(--fill) 55%, var(--bg)); }
+.tt-cell { position: absolute; inset-inline: 0; height: var(--p); border-radius: 6px; cursor: pointer; transition: background-color 120ms; }
+.tt-cell.is-on { background: color-mix(in srgb, var(--blue) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--blue); }
+.tt-block, .tt-ghost {
+  position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 4px 8px; overflow: hidden; border-radius: 6px; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer;
+  transition: background-color 140ms, opacity 160ms, left 200ms var(--ease), width 200ms var(--ease);
+}
+:is(.tt-block, .tt-ghost) > * { display: block; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tt-block { container-type: size; background: var(--axis); background: color-mix(in srgb, var(--ink) 11%, var(--bg)); box-shadow: 0 0 0 1px var(--bg); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.tt-block[data-drag] { cursor: grab; }
+.tt-block > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.tt-block > span { color: var(--ink-2); }
+.tt-block > .tt-room { display: none; }
+/* 高度按去掉内边距的算：放得下三行就写教室，不够四行时课名只留一行；并排变窄时先保课名 */
+@container (min-height: 64px) { .tt-block > .tt-room { display: block; } }
+@container (min-height: 48px) and (max-height: 63.9px) and (min-width: 110px) { .tt-block > .tt-room { display: block; } .tt-block > b { -webkit-line-clamp: 1; } }
+@container (max-height: 47.9px) { .tt-block > b { -webkit-line-clamp: 1; } }
+.tt-block.is-warn { box-shadow: inset 0 0 0 1.5px var(--gold); }
+/* 挑时间时别的课退到后面：换浅色，不用透明，免得格线从字上穿过去 */
+.tt-block.is-dim { background: var(--fill); color: var(--gap); }
+.tt-block.is-dim > span { color: var(--gap); }
+.tt-ghost { z-index: 2; border: 1.5px dashed var(--blue); padding: 3px 7px; background: var(--blue-tint); color: var(--blue); animation: fade-in 160ms; }
+.tt-ghost.is-warn { border-color: var(--gold); background: var(--bg); color: var(--gold); }
+.tt-ghost.is-chosen { border-style: solid; }
+/* 这个时间没有要接着上的体育项目：还能选，退到后面 */
+.tt-ghost.is-other:not(.is-over, .is-open) { border-color: var(--axis); background: var(--bg); color: var(--ink-2); }
+.tt-ghost.is-over, .tt-ghost.is-open { background: var(--blue); color: var(--bg); }
+.tt-ghost.is-warn:is(.is-over, .is-open) { background: var(--gold); }
+/* 拖到某个时间上：跟着指针的卡片隐去，课名直接显示在这一格里 */
+.tt-ghost > .tt-ghost-name { display: none; }
+.tt-ghost.is-over > .tt-ghost-name { display: block; }
+.drag-ghost.is-snapped { opacity: 0; transition-duration: 90ms; }
+@media (hover: hover) {
+  .tt-course:not(.is-on) .tt-line:not(.is-slot):hover { background: var(--hover); }
+  .tt-cell:hover { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+  .tt-block:hover { background: color-mix(in srgb, var(--ink) 17%, var(--bg)); }
+  .tt-ghost:not(.is-warn, .is-open, .is-over):hover { background: color-mix(in srgb, var(--blue) 18%, var(--bg)); }
+}
+.drag-ghost > .tt-block { position: static; width: 100% !important; height: 100% !important; opacity: 1; }
+.drag-ghost > .tt-ghost { position: static; width: 100% !important; height: 100% !important; }
+.dock-when { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 7px; background: var(--blue); color: var(--bg); font-weight: 700; cursor: pointer; }
+
+/* 挑班 */
+.tt-pop {
+  position: fixed; z-index: 50; display: flex; flex-direction: column; width: 320px; max-height: min(440px, calc(100dvh - 16px)); overflow: hidden; border-radius: 12px; background: var(--surface); outline: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 18px 44px -12px rgb(0 0 0 / .36); animation: panel-in 160ms var(--ease);
+}
+.tt-pop-head { position: relative; flex: none; padding: 14px 48px 10px 16px; }
+.tt-pop-head h2 { font-size: 14px; line-height: 20px; font-weight: 700; }
+.tt-pop-head p { font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.tt-pop-head button { position: absolute; top: 10px; right: 8px; }
+.tt-pop-search { flex: none; height: 32px; margin: 0 16px 6px; padding: 0 10px; border-radius: 7px; background: var(--fill); font-size: 13px; }
+.tt-pop-search:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+.tt-pop ul { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+.tt-opt { border-radius: 8px; }
+.tt-opt h3 { padding: 6px 8px 2px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.tt-opt-head { display: flex; align-items: center; gap: 8px; padding-right: 8px; border-radius: 8px; }
+.tt-opt-head:hover { background: var(--fill); }
+.tt-opt-name { flex: 1; min-width: 0; padding: 7px 0 7px 8px; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; }
+.tt-opt-name .sub { display: block; }
+.tt-opt dl { padding: 4px 8px 10px; font-size: 12px; line-height: 18px; white-space: pre-line; overflow-wrap: anywhere; animation: fade-in 160ms; }
+.tt-opt dl > div { display: flex; gap: 12px; }
+.tt-opt dt { flex: none; width: 3em; color: var(--ink-2); }
+
+/* 开始自动排课 */
+.arrange { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 48px)); overflow: hidden; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 18px 44px -12px rgb(0 0 0 / .36); }
+.arrange[open], .arrange form { display: flex; flex-direction: column; min-height: 0; }
+.arrange form { flex: 1; }
+.arrange header { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 16px 16px 8px 24px; }
+.arrange h2 { font-size: 18px; line-height: 28px; font-weight: 700; }
+.arrange-body { display: flex; flex: 1; flex-direction: column; gap: 24px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 24px 24px; font-size: 14px; line-height: 20px; }
+.arrange legend { font-weight: 700; }
+.arrange-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.arrange ul { margin-top: 6px; }
+.arrange li { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+.arrange li > span:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arrange li select { flex: none; width: 128px; height: 32px; padding-inline: 8px; }
+.arrange li .arrange-sport { width: 104px; margin-right: -8px; }
+.arrange-only { flex: none; max-width: 60%; overflow: hidden; font-size: 12px; color: var(--ink-2); white-space: nowrap; text-overflow: ellipsis; }
+.arrange-redo { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.arrange-redo input { width: 16px; height: 16px; accent-color: var(--blue); }
+.arrange footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px 16px; border-top: 1px solid var(--line); }
+.arrange footer p { font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.arrange footer button { flex: none; }
+
+@media (max-width: 1159px) {
+  .plan.is-term { --p: clamp(46px, (100vh - 330px) / 12, 64px); }
+  .tt-bar { flex-wrap: wrap; }
+  .tt-terms { order: 2; flex-basis: 100%; }
+  .tt-tools { margin-left: auto; }
+  .tt-body { display: block; }
+  .tt-side { height: auto; margin-bottom: 16px; }
+  .tt-sum { display: none; }
+  /* 手机、平板：课程排成一行，左右滑 */
+  .tt-list { display: flex; flex: none; gap: 8px; align-items: flex-start; margin: 0 calc(var(--x) * -1); padding: 0 var(--x); overflow-x: auto; mask-image: none; }
+  .tt-group, .tt-group ul { display: contents; }
+  .tt-group h3 { flex: none; height: 36px; line-height: 36px; }
+  .tt-group + .tt-group h3 { margin-left: 12px; }
+  .tt-group li { flex: none; max-width: 240px; }
+  .tt-line { height: 36px; }
+  .tt-pop { inset: auto 0 0 0; width: auto; max-height: 72dvh; padding-bottom: env(safe-area-inset-bottom); border-radius: 14px 14px 0 0; animation: sheet-in 220ms cubic-bezier(.2, .8, .2, 1); }
+  .tt-opt-head > button:last-child { height: 36px; padding: 0 14px; }
+}
+@media (max-width: 719px) {
+  /* 第一行：返回和工具；第二行：学期和自动排课 */
+  .tt-bar { gap: 0 4px; }
+  .tt-tools { display: contents; }
+  .tt-back { margin-right: auto; }
+  .tt-bar .tool { padding: 0 6px; }
+  .tt-undo > span, .tt-weeks button { display: none; }
+  .tt-terms { flex-basis: 60%; gap: 16px; }
+  .tt-tools > button:last-child:not(.tool) { order: 3; }
+  .tt-grid { column-gap: 2px; }
+  .tt-block, .tt-ghost { padding: 4px; }
+  .tt-block > b { -webkit-line-clamp: 3; }
+  .tt-ghost > * { white-space: normal; }
+  .tt-ghost.is-warn > span { display: none; } /* 格子太窄写不下「撞时间」，金色已经说明 */
+}

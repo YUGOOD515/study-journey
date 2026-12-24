@@ -4,18 +4,27 @@
 //   1. 第一次导入后申请持久存储（navigator.storage.persist）；
 //   2. 提供「下载备份」，换浏览器 / 换电脑时用备份文件恢复。
 import type { PlanState } from "../domain/types";
+import { repairState, type RepairedState } from "./repair";
 
 const DB_NAME = "study-journey";
 const STORE = "kv";
 const KEY = "plan";
 export const BACKUP_KIND = "study-journey-backup";
 
+/** 浏览器没能写入（空间不足、被禁用），和 fn 自己抛的错误区分开 */
+export class StorageError extends Error {
+  constructor(cause: unknown) {
+    super("没能写入浏览器存储", { cause });
+    this.name = "StorageError";
+  }
+}
+
 function open(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = factory.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => reject(new StorageError(req.error));
   });
 }
 
@@ -34,9 +43,43 @@ async function run<T>(mode: IDBTransactionMode, body: (store: IDBObjectStore) =>
   }
 }
 
+/** 存储里的原始内容，可能是坏的；没有数据时是 undefined。 */
+export function loadRaw(factory?: IDBFactory): Promise<unknown> {
+  return run<unknown>("readonly", (s) => s.get(KEY), factory);
+}
+
 export async function loadState(factory?: IDBFactory): Promise<PlanState | null> {
-  const value = await run<unknown>("readonly", (s) => s.get(KEY), factory);
-  return isPlanState(value) ? value : null;
+  return repairState(await loadRaw(factory))?.state ?? null;
+}
+
+/** 在一个事务里读出最新数据、改好、写回：几个标签页同时改也不会互相覆盖。
+ *  数据已经被清除时返回 null，什么都不写；fn 抛错时也不写，把错误原样抛出。 */
+export async function updateState(fn: (state: PlanState) => PlanState, factory?: IDBFactory): Promise<PlanState | null> {
+  const db = await open(factory);
+  try {
+    return await new Promise<PlanState | null>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      let next: PlanState | null = null;
+      let failure: { error: unknown } | null = null;
+      const req = store.get(KEY);
+      req.onsuccess = () => {
+        try {
+          const current = repairState(req.result)?.state;
+          if (!current) return;
+          next = fn(current);
+          store.put(next, KEY);
+        } catch (error) {
+          failure = { error };
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve(next);
+      tx.onabort = () => reject(failure ? failure.error : new StorageError(tx.error));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function saveState(state: PlanState, factory?: IDBFactory): Promise<void> {
@@ -58,17 +101,25 @@ export async function requestPersistence(): Promise<boolean> {
 }
 
 // ---------- 备份文件：一个 JSON，换浏览器 / 换电脑时恢复 ----------
-export function backupJson(state: PlanState): string {
+/** state 可以是坏掉的原始数据：出错页面也要能把它存下来。 */
+export function backupJson(state: unknown): string {
   return JSON.stringify({ kind: BACKUP_KIND, savedAt: new Date().toISOString(), state }, null, 1);
 }
 
-export function backupFileName(state: PlanState, now = new Date()): string {
-  const d = now.toISOString().slice(0, 10);
-  return `学旅备份-${state.profile.enrollmentYear}级-${d}.json`;
+export function backupFileName(state: unknown, now = new Date()): string {
+  const year = (state as Partial<PlanState> | null)?.profile?.enrollmentYear;
+  return `学旅备份-${year ? `${year}级-` : ""}${now.toISOString().slice(0, 10)}.json`;
 }
 
-/** 解析备份文件；不是学旅的备份或格式不对时抛出带中文说明的错误。 */
-export function parseBackup(text: string): PlanState {
+export function downloadBackup(state: unknown): void {
+  const blob = new Blob([backupJson(state)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: backupFileName(state) });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** 解析备份文件；不是学旅的备份或格式不对时抛出带中文说明的错误。个别课程坏了就跳过，写在 dropped 里。 */
+export function parseBackup(text: string): RepairedState {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -78,24 +129,7 @@ export function parseBackup(text: string): PlanState {
   if (!raw || typeof raw !== "object" || (raw as { kind?: unknown }).kind !== BACKUP_KIND) {
     throw new Error("这不是学旅的备份文件。");
   }
-  const state = (raw as { state?: unknown }).state;
-  if (!isPlanState(state)) throw new Error("备份文件不完整，没法恢复。");
-  return state;
-}
-
-/** 结构检查：只看关键字段，防止坏数据让页面崩掉。 */
-export function isPlanState(value: unknown): value is PlanState {
-  if (!value || typeof value !== "object") return false;
-  const v = value as Record<string, unknown>;
-  const program = v.program as Record<string, unknown> | undefined;
-  return (
-    v.schema === 1 &&
-    typeof v.profile === "object" && v.profile !== null &&
-    typeof program === "object" && program !== null &&
-    typeof program.courses === "object" && Array.isArray(program.requirements) && Array.isArray(program.categoryOrder) &&
-    typeof v.records === "object" && v.records !== null &&
-    typeof v.custom === "object" && v.custom !== null &&
-    Array.isArray(v.removed) &&
-    typeof v.sections === "object" && v.sections !== null
-  );
+  const repaired = repairState((raw as { state?: unknown }).state);
+  if (!repaired) throw new Error("备份文件不完整，没法恢复。");
+  return repaired;
 }

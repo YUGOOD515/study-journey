@@ -47,7 +47,8 @@ it("从乱序学期文件生成稳定索引，课程字段取最新学期，模�
           modules: {}, semesters: [later.semester] },
         B0900190: { name: "操作系统（新版）", credits: 3, category: null, attribute: "补修",
           modules: { "2022": "旧方案", "2024": "新模块", default: "新版通用模块" },
-          semesters: [earlier.semester, later.semester, latest.semester] },
+          semesters: [earlier.semester, later.semester, latest.semester],
+          past_credits: { [earlier.semester]: 4 } },
       },
     });
     expect(first).toBe(JSON.stringify(result) + "\n");

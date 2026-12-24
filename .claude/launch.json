@@ -2,24 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "demo",
-      "runtimeExecutable": "uv",
-      "runtimeArgs": [
-        "run",
-        "flask",
-        "--app",
-        "study_journey",
-        "--debug",
-        "run",
-        "--port",
-        "5050"
-      ],
-      "env": {
-        "STUDY_JOURNEY_MODE": "demo"
-      },
-      "port": 5050
-    },
-    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
@@ -36,6 +18,21 @@
       ],
       "port": 5173,
       "url": "http://127.0.0.1:5173"
+    },
+    {
+      "name": "web-worker",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/18364/AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/bin/wrangler.js",
+        "dev",
+        "--config",
+        "web/wrangler.jsonc",
+        "--ip",
+        "127.0.0.1",
+        "--port",
+        "8787"
+      ],
+      "port": 8787
     }
   ]
 }

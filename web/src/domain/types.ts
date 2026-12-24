@@ -95,6 +95,8 @@ export interface PlanItem {
   score: number | null;
   /** 这门课在 term 之前没通过的几次，按学期升序；没有就是 undefined 或空数组 */
   failed?: FailedAttempt[];
+  /** 按课表算已修、还没读到成绩（界面写「成绩待确认」） */
+  scorePending?: boolean;
 }
 
 /** 存储里每门课的学期、状态、成绩（覆盖培养方案的默认安排）。 */
@@ -104,6 +106,8 @@ export interface ItemRecord {
   score: number | null;
   /** 之前没通过的几次（教务导入写入；移动课程时保留）。旧数据没有这一项。 */
   failed?: FailedAttempt[];
+  /** 按课表算已修、还没读到成绩。旧数据没有这一项。 */
+  scorePending?: boolean;
 }
 
 export interface Profile {
@@ -111,6 +115,20 @@ export interface Profile {
   major: string;
   /** 行政班，如「数金2401班」；学期课表优先选本班的教学班 */
   className: string | null;
+}
+
+/** 自动排课的偏好，八个学期共用。 */
+export interface ArrangeWishes {
+  /** 不要早八（第 1 节开始的课） */
+  noEarly: boolean;
+  /** 不要晚课（第 10 节及以后） */
+  noEvening: boolean;
+  /** 想空出来的星期，1–7 */
+  freeDays: number[];
+  /** 想上哪位老师的班：{ 课程号: 老师姓名 } */
+  teachers: Record<string, string>;
+  /** 体育专项上哪个项目，如「男篮」。空字符串 = 不限；没有这一项 = 跟着另一个学期选的班走 */
+  sport?: string;
 }
 
 /** 存在 IndexedDB 里的全部个人数据（一位同学一份）。 */
@@ -128,6 +146,10 @@ export interface PlanState {
   removed: string[];
   /** 每学期选定的教学班：{ '5': { 课程号: 课序号 } }。某学期的键存在 = 设置过（区分「没选」和「选完又清空」） */
   sections: Record<string, Record<string, string>>;
+  /** 排课偏好。没设置过或旧数据没有这一项。 */
+  wishes?: ArrangeWishes;
+  /** 教务里最近一次体育专项上的是哪个班（导入时记下），用来认出上的是什么项目 */
+  sportClass?: { term: Term; code: string; seq: string };
   /** 最近一次导入的时间（ISO 字符串） */
   importedAt: string;
   /** 最近一次导入之前的整份数据（撤销导入用；第一次导入时为 null） */

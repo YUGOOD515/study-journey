@@ -27,11 +27,19 @@ function fetchFile(name: string): Promise<void> {
   return p;
 }
 
+const ensureManifest = () => fetchFile("manifest.json").catch(() => {
+  files["manifest.json"] = '{"schema_version": 1, "semesters": []}';
+});
+
+/** 学旅有哪些学期（'2026-2027-1'）的开课表 */
+export async function publishedSemesters(): Promise<ReadonlySet<string>> {
+  await ensureManifest();
+  return new Set(offeringStore.entries().keys());
+}
+
 /** 确保这些学期（学期序号）要用的开课数据都已下载。拿不到的（没网、没发布）跳过，不报错。 */
 export async function ensureOfferings(calendar: Calendar, terms: Iterable<Term>): Promise<void> {
-  await fetchFile("manifest.json").catch(() => {
-    files["manifest.json"] = '{"schema_version": 1, "semesters": []}';
-  });
+  await ensureManifest();
   const wanted = new Set<string>();
   for (const t of terms) {
     const ref = offeringStore.referenceId(semesterId(calendar, t));
@@ -48,6 +56,12 @@ export function semesterOf(calendar: Calendar, term: Term): [Semester | null, bo
   const wanted = semesterId(calendar, term);
   const semester = offeringStore.referenceFor(wanted);
   return [semester, semester !== null && semester.id !== wanted];
+}
+
+/** 选课时该看哪个学期：下学期的开课表发布了就是下学期，没发布就是本学期 */
+export function upcomingTerm(calendar: Calendar): Term {
+  const next = calendar.currentTerm + 1;
+  return next <= 8 && offeringStore.entries().has(semesterId(calendar, next)) ? next : calendar.currentTerm;
 }
 
 /** 本学期到大四下已经发布了开课表的学期：{学期序号: Semester}（排课提醒「开课表里没有找到」用） */
@@ -68,6 +82,7 @@ export function useOfferings(calendar: Calendar | null, terms: Term[]): { ready:
   useEffect(() => {
     if (!calendar) return;
     let alive = true;
+    setReady(false);
     ensureOfferings(calendar, terms).finally(() => {
       if (alive) {
         setReady(true);

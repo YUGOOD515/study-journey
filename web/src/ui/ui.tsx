@@ -1,4 +1,4 @@
-// 通用界面组件（沿用 Flask 版 templates/components/ui.html）：图标、三级按钮、徽标。
+// 通用界面组件：图标、三级按钮、徽标。
 // 按钮只有三级，一个区域里最多一个 primary；图标总和文字一起出现。
 import type { ComponentChildren } from "preact";
 

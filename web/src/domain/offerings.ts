@@ -73,6 +73,11 @@ export class Meeting {
   get short(): string {
     return `周${DAY_NAMES[this.day - 1]} ${compress(this.periods)}`;
   }
+
+  /** 哪几周、在哪上 */
+  get where(): string {
+    return `${this.weeksLabel}，${this.location ?? "地点待定"}`;
+  }
 }
 
 export class Section {
@@ -95,11 +100,6 @@ export class Section {
 
   get teacherLabel(): string {
     return this.teachers.join("、") || this.platform || "教师待定";
-  }
-
-  get optionLabel(): string {
-    const times = this.meetings.map(m => m.short).join("、") || "线上 / 时间待定";
-    return `${this.seq} · ${this.teacherLabel} · ${times}`;
   }
 
   static fromJson(raw: unknown): Section {
@@ -127,11 +127,20 @@ export class OfferedCourse {
     readonly category: string | null = null,
     readonly attribute: string | null = null,
     readonly modules: readonly (readonly [string, string])[] = [],
+    /** 学分和现在不一样的那些学期：{ '2024-2025-1': 2 }（只有课程索引里有） */
+    readonly pastCredits: Readonly<Record<string, number>> = {},
   ) {}
 
   module(version: string): string | null {
     const modules = new Map(this.modules);
-    return modules.get(version) || (modules.get("default") ?? null);
+    // 2026-2027-2 起的目录才有 2026 版这一列，之前的学期按 2024 版看
+    const name = modules.get(version) || (version === "2026" && modules.get("2024")) || (modules.get("default") ?? null);
+    // 「四史」「五史」是同一个板块的两种叫法，统一成「五史」
+    return name && name.replace("“四史”", "“五史”");
+  }
+
+  creditsIn(semester?: string): number {
+    return (semester !== undefined && this.pastCredits[semester]) || this.credits;
   }
 }
 
@@ -143,6 +152,7 @@ function readCourses(raw: unknown): ReadonlyMap<string, OfferedCourse> {
     courses.set(code, new OfferedCourse(
       code, str(c.name ?? code), num(c.credits ?? 0), num(c.hours ?? 0), nullable(c.department),
       nullable(c.category), nullable(c.attribute), Object.keys(modules).sort().map(k => [k, str(modules[k])]),
+      Object.fromEntries(Object.entries(record(c.past_credits ?? {})).map(([k, v]) => [k, num(v)])),
     ));
   }
   return courses;
@@ -166,6 +176,29 @@ export class CourseIndex {
   get(code: string): OfferedCourse | null { return this.courses.get(code) ?? null; }
 
   get size(): number { return this.courses.size; }
+
+  private names?: Map<string, OfferedCourse[]>;
+
+  /** 按课程名找（忽略空格、全半角括号差别）；AI 补录时同学给的内容常常没有课程号。 */
+  byName(name: string): OfferedCourse[] {
+    if (!this.names) {
+      this.names = new Map();
+      for (const course of this.courses.values()) {
+        const key = courseNameKey(course.name);
+        this.names.set(key, [...(this.names.get(key) ?? []), course]);
+      }
+    }
+    return this.names.get(courseNameKey(name)) ?? [];
+  }
+}
+
+const NUMERALS: Record<string, string> = { I: "1", II: "2", III: "3", IV: "4", 一: "1", 二: "2", 三: "3", 四: "4" };
+
+/** 课程名比较用：去空白、括号和连接符，结尾的「一 / Ⅰ / (1)」统一成数字，英文字母小写。
+ *  「微积分（一）」「微积分Ⅰ」「微积分 1」都算同一个名字。 */
+export function courseNameKey(name: string): string {
+  return name.normalize("NFKC").replace(/[\s()[\]（）【】·•\-—–_]/g, "")
+    .replace(/(III|II|IV|I|一|二|三|四)$/, (m) => NUMERALS[m]!).toLowerCase();
 }
 
 export class Semester {
@@ -268,8 +301,11 @@ export class OfferingStore {
 }
 
 /** 按培养方案版本，把开课表里的课程归入相应的自选课类别。 */
-export function courseFromOffering(offered: OfferedCourse, moduleVersion: string): Course {
-  const module = offered.module(moduleVersion);
+export function courseFromOffering(offered: OfferedCourse, moduleVersion: string, semesterId?: string): Course {
+  // 以前在通识目录里、现在只作为某个专业的专业课开（分类是空的，属性是选修 / 必修）：旧的所属模块不算数
+  const majorOnly = offered.category === null && offered.attribute !== null && offered.attribute !== "通选";
+  const listed = offered.module(moduleVersion);
+  const module = majorOnly && !listed?.includes("经法管融通") ? null : listed;
   let category: CategoryCode = "general_education";
   let nature: Nature = "选修";
   if (module?.includes("经法管融通")) {
@@ -281,14 +317,24 @@ export function courseFromOffering(offered: OfferedCourse, moduleVersion: string
     nature = "跨专业";
   }
   return {
-    code: offered.code, name: offered.name, category, nature, credits: offered.credits || 0,
+    code: offered.code, name: offered.name, category, nature, credits: offered.creditsIn(semesterId) || 0,
     offeredTerm: null, subcategory: module, prerequisiteCode: null, creditCountTo: null, inProgram: false,
   };
 }
 
-export function courseFinder(index: CourseIndex, moduleVersion: string): (code: string) => Course | null {
-  return code => {
+/** 按课程号查课；给了学期（'2024-2025-1'）就用那个学期的学分，少数课的学分后来改过。 */
+export function courseFinder(index: CourseIndex, moduleVersion: string): (code: string, semesterId?: string) => Course | null {
+  return (code, semesterId) => {
     const offered = index.get(code);
-    return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion) : null;
+    return offered && offered.credits > 0 ? courseFromOffering(offered, moduleVersion, semesterId) : null;
+  };
+}
+
+/** 按课程名在开课库里找，只有唯一一门（学分大于 0）时才算找到。 */
+export function courseNameFinder(index: CourseIndex, moduleVersion: string): (name: string) => Course | null {
+  return name => {
+    const found = index.byName(name).filter(c => c.credits > 0);
+    const codes = new Set(found.map(c => c.code));
+    return codes.size === 1 ? courseFromOffering(found[0]!, moduleVersion) : null;
   };
 }

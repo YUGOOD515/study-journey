@@ -1,24 +1,6 @@
 import { formatCredits } from "./format";
 import type { CategoryCode, Nature, Program, Requirement, RequirementModule, RequirementType } from "./types";
 
-export interface JwxtProgramGroup {
-  no: string;
-  name: string;
-  required: number;
-  earned: number;
-}
-
-export interface JwxtProgramCourse {
-  code: string;
-  name: string;
-  group: string | null;
-  done: string;
-  nature?: string;
-  attr?: string;
-  credits: string;
-  term: string;
-}
-
 export type ProgramIssueCode =
   | "no-groups" | "too-few-courses" | "unknown-group" | "course-without-group"
   | "duplicate-course" | "required-credits-mismatch"
@@ -58,7 +40,8 @@ export function num(value: unknown): number | null {
   return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : null;
 }
 
-export const COURSE_CODE = /^[A-Z]\d{6,8}$/;
+/** 一到三个字母加数字：B0200193 是本校的课，LG1880040、MD18800010 是外校开的通识课，WL020020 是网络课程。 */
+export const COURSE_CODE = /^[A-Z]{1,3}\d{6,8}$/;
 
 /** 培养方案原文里没有课程号、只写了名称和学分的选修课（如素质教育选修的「课外素质教育」6 学分）在学旅里的课程号。
  *  不像教务课程号，所以导入时不会和成绩、课表里的课对上，也不在开课表里。 */
@@ -100,7 +83,7 @@ export interface PlanSummary {
   total: number | null;
   parts: { category: CategoryCode; name: string; required: number | null; elective: number | null }[];
   modules: { category: CategoryCode; module: RequirementModule }[];
-  /** 选修下面没有课程号、只有名称和学分的一行（不是「≥2」那种板块），当成一门课放进课程库 */
+  /** 选修下面没有课程号、只有名称和学分的一行（不是「≥2」那种板块），当成一门课放进选课区 */
   courses: { category: CategoryCode; name: string; credits: number }[];
 }
 
@@ -291,7 +274,7 @@ export function buildProgram(
         merged.set(key, { category, type, name: natureOf[type], credits: finalCredits, ...(modules.length ? { modules } : {}) });
       }
     }
-    // 原文里只写了名称和学分的选修课（课外素质教育）：放进课程库，待安排，同学自己拖到学期里
+    // 原文里只写了名称和学分的选修课（课外素质教育）：先不排学期，放在选课区里，同学自己拖
     for (const extra of plan.courses) {
       if (!merged.has(`${extra.category}|elective`)) continue;
       const code = PLAN_ONLY_PREFIX + extra.name;
