@@ -12,22 +12,9 @@
 学分口径：`docs/16-credit-rule-finalization-and-frontend-plan.md`（开头的 2026-11-30 更新是现行规则），依据是 `docs/15-经法管融通学分规则-需求对齐问卷.md`。
 四年规划页的样稿在 `docs/design/`，定稿是 `2026-12-24-timeline.html`。
 
-## 旧 TypeScript 多用户版的文档
-
-描述的是 `app/`、`d1/` 里那套已经不在线上的代码，只作参考：
-
-| 文档 | 内容 |
-|---|---|
-| `docs/01-project-overview.md` | 项目目标、业务概念 |
-| `docs/02-run-and-development.md` | 安装、启动、调试 |
-| `docs/03-architecture.md`、`04-backend-design.md`、`05-frontend-design.md` | 架构、后端、前端 |
-| `docs/06-database-design.md`、`07-data-import-and-raw-tables.md` | 数据库、学校 Excel 导入 raw 表 |
-| `docs/08-api-reference.md`、`10-api-redesign.md` | 接口 |
-| `docs/18-cloudflare-deployment.md`、`19-demo-mode.md` | 部署与账号体系、示例模式 |
-
 ## 归档文档
 
-`docs/archive/` 下是阶段性的计划、分析和状态快照，内容可能已过时，只作历史参考：
+`docs/archive/` 下是旧 TypeScript 多用户版时期的计划、分析和状态快照（那套代码已在 2026-12-24 删除），只作历史参考：
 
 | 文档 | 内容 |
 |---|---|

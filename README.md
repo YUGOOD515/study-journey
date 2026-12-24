@@ -79,13 +79,15 @@ python scripts/export_feedback.py --key <导出密钥> --sharecode <分享码>
 ├─ scripts/                 # 维护脚本：import_offerings、export_feedback、build_icons
 ├─ src_data/                # 学校发布的开课 Excel
 ├─ tests/                   # 维护脚本的测试：uv run pytest
-├─ docs/                    # 文档，从 docs/20-local-first.md 看起
-└─ app/、d1/、migrations/、fetch/ …   # 2026-11 以前的 TypeScript 多用户版，已不在线上
+├─ fetch/                   # 单独使用的教务抓取脚本：课程余量、课表、培养方案
+└─ docs/                    # 文档，从 docs/20-local-first.md 看起
 ```
 
 网站的设计、导入规则和注意事项见 [docs/20-local-first.md](docs/20-local-first.md)，其他文档见 [文档索引](docs/00-document-index.md)。
 
 ## 旧版本
 
-- **Flask 版**（2026-10 至 11 月）：2026-12-24 删除，最后一次包含它的提交是 `886268b`。
-- **TypeScript 多用户版**（更早）：代码还在 `app/`、`d1/`，说明见 [docs/18](docs/18-cloudflare-deployment.md) 和 [docs/02](docs/02-run-and-development.md)。
+两个旧版都在 2026-12-24 删除，需要时从 Git 历史里找：
+
+- **Flask 版**（2026-10 至 11 月）：最后一次包含它的提交是 `886268b`。
+- **TypeScript 多用户版**（更早，`app/`、`d1/`、`migrations/` 和 docs 01–08、10、18、19）：最后一次包含它的提交是 `fe4da89`。

@@ -16,9 +16,7 @@ web/publish/site/
 # 个人数据：导出的问卷、本地数据库、培养方案（含成绩）、个人课表
 instance/
 db/*.sqlite*
-.d1-data/
 fetch/outputs/
-seeds/v2_001_insert_data.sql
 src_data/培养方案*.xlsx
 src_data/*有课表课程*
 
