@@ -39,7 +39,7 @@ export function Layout({ looks, children }: { looks: LookControl; children: Comp
           <div class="mx-auto flex max-w-(--page) flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6 text-xs text-ink-2 lg:px-12">
             <p>你的数据只保存在这个浏览器里，学旅的服务器拿不到。换浏览器或换电脑前，记得下载备份。用了一阵之后，欢迎<button type="button" class="font-medium text-blue underline underline-offset-4" onClick={openFeedback}>填 1 分钟问卷</button>。</p>
             <div class="flex items-center gap-4">
-              {looks.switchable && <button type="button" class="font-medium text-blue underline-offset-4 hover:underline sm:hidden" onClick={looks.toggle}>{switchLabel}</button>}
+              <button type="button" class="font-medium text-blue underline-offset-4 hover:underline sm:hidden" onClick={looks.toggle}>{switchLabel}</button>
               <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={() => downloadBackup(state)}>下载备份</button>
               <button type="button" class="font-medium text-blue underline-offset-4 hover:underline" onClick={clearAll}>清除我的数据</button>
             </div>
@@ -71,7 +71,7 @@ export function Layout({ looks, children }: { looks: LookControl; children: Comp
                 </a>
               </>
             )}
-            {state && looks.switchable && <button type="button" class={`${buttonClass("secondary")} max-sm:hidden`} onClick={looks.toggle}>{switchLabel}</button>}
+            {state && <button type="button" class={`${buttonClass("secondary")} max-sm:hidden`} onClick={looks.toggle}>{switchLabel}</button>}
             <FeedbackEntry />
           </div>
         </div>

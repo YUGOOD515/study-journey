@@ -17,8 +17,7 @@ it("第一次来的同学直接用新版，不弹提示", () => {
 
 it("选过以后按选的来，不再弹", () => {
   localStorage.setItem("sj-look", "classic");
-  localStorage.setItem("sj-look-switch", "1");
-  expect(readChoice()).toEqual({ look: "classic", switchable: true });
+  expect(readChoice()).toBe("classic");
   expect(resolveLook(readChoice(), true)).toEqual({ look: "classic", ask: false });
   localStorage.setItem("sj-look", "new");
   expect(resolveLook(readChoice(), true)).toEqual({ look: "new", ask: false });
@@ -26,7 +25,7 @@ it("选过以后按选的来，不再弹", () => {
 
 it("存的值不认识、或读不了存储时，当作没选过", () => {
   localStorage.setItem("sj-look", "v3");
-  expect(readChoice().look).toBeNull();
+  expect(readChoice()).toBeNull();
   vi.stubGlobal("localStorage", { getItem: () => { throw new Error("禁用"); } });
-  expect(readChoice()).toEqual({ look: null, switchable: false });
+  expect(readChoice()).toBeNull();
 });

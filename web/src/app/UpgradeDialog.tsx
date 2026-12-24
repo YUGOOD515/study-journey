@@ -1,5 +1,5 @@
 // 改版提示框：以前用过学旅的同学第一次打开时出现一次。
-// 点「开始使用新版本」换到新版；叉掉（或按 Esc）继续用旧版，之后用页面顶部的按钮切换。点窗外不算关掉，免得误选。
+// 点「开始使用新版本」换到新版；叉掉（或按 Esc）继续用旧版。不管选哪个，之后都能用页面顶部的按钮切换。点窗外不算关掉，免得误选。
 import { useEffect, useRef } from "preact/hooks";
 import { buttonClass, Icon, iconButtonClass } from "../ui/ui";
 import previewDark from "./upgrade-dark.webp";
@@ -28,7 +28,7 @@ export function UpgradeDialog({ onAccept, onDecline }: { onAccept(): void; onDec
           {POINTS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
         </ul>
         <div class="upgrade-foot">
-          <p>你的规划和成绩都在，不用重新导入。关掉这个窗口会继续用旧版，之后可以在页面顶部切换。</p>
+          <p>你的规划和成绩都在，不用重新导入。关掉这个窗口会继续用旧版。新旧两版随时可以在页面顶部切换。</p>
           <button type="button" class={buttonClass("primary")} autofocus onClick={onAccept}>开始使用新版本</button>
         </div>
       </div>
