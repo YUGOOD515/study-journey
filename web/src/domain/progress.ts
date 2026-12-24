@@ -64,8 +64,8 @@ function add(bucket: Bucket | undefined, item: PlanItem): void {
   const { credits, subcategory } = item.course;
   bucket[kind] += credits;
   if (subcategory === null) return;
-  const name = subcategory.replace(/\s/g, "");
-  const module = bucket.modules?.find(m => m.name.replace(/\s/g, "") === name);
+  const key = (name: string) => name.replace(/\s/g, "").replace("四史", "五史"); // 两种叫法是同一个板块
+  const module = bucket.modules?.find(m => key(m.name) === key(subcategory));
   if (module) module[kind] += credits;
 }
 

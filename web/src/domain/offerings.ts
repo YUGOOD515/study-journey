@@ -133,8 +133,9 @@ export class OfferedCourse {
 
   module(version: string): string | null {
     const modules = new Map(this.modules);
-    const name = modules.get(version) || (modules.get("default") ?? null);
-    // 2024-2025-1 的目录用的是改名前的叫法，培养方案原文写「五史」
+    // 2026-2027-2 起的目录才有 2026 版这一列，之前的学期按 2024 版看
+    const name = modules.get(version) || (version === "2026" && modules.get("2024")) || (modules.get("default") ?? null);
+    // 「四史」「五史」是同一个板块的两种叫法，统一成「五史」
     return name && name.replace("“四史”", "“五史”");
   }
 

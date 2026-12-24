@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CourseIndex, Meeting, OfferedCourse, OfferingStore, Section, Semester, compress, courseFinder, courseFromOffering, memoryLoader, semesterLabel,
 } from "../src/domain/offerings";
+import { moduleVersion } from "../src/domain/calendar";
 import { semesterFor } from "../src/domain/timetable";
 
 describe("学期和上课时间", () => {
@@ -183,4 +184,12 @@ it("以前在通识目录、现在只当专业课开的课算跨专业；只在�
     .toMatchObject({ nature: "选修", subcategory: "家国情怀" });
   expect(courseFromOffering(new OfferedCourse("C", "旧名板块", 2, 0, null, "通识教育课程", "通选", [["default", "读懂中国与“四史”教育"]]), "2024").subcategory)
     .toBe("读懂中国与“五史”教育");
+});
+
+it("2026 级看 2026 版板块；以前的目录没有这一列时按 2024 版看", () => {
+  const both = new OfferedCourse("A", "新目录", 2, 0, null, "通识教育课程", "通选", [["2024", "交叉融通与全面发展"], ["2026", "劳动教育与劳动体验"]]);
+  const old = new OfferedCourse("B", "旧目录", 2, 0, null, "通识教育课程", "通选", [["2024", "科学思维与人文精神"]]);
+  expect(both.module(moduleVersion(2026))).toBe("劳动教育与劳动体验");
+  expect(both.module(moduleVersion(2025))).toBe("交叉融通与全面发展");
+  expect(old.module(moduleVersion(2026))).toBe("科学思维与人文精神");
 });

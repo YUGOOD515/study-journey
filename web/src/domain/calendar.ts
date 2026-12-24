@@ -56,7 +56,7 @@ export function allowedTerms(offeredTerm: string | null): Term[] {
   return [...TERMS];
 }
 
-/** 2024 级起用 2024 版培养方案的模块划分（开课数据里的「所属模块」按版本区分）。 */
-export function moduleVersion(enrollmentYear: number): "2024" | "2022" {
-  return enrollmentYear >= 2024 ? "2024" : "2022";
+/** 按入学年份选培养方案版本的模块划分（开课数据里的「所属模块」按版本区分）。 */
+export function moduleVersion(enrollmentYear: number): "2026" | "2024" | "2022" {
+  return enrollmentYear >= 2026 ? "2026" : enrollmentYear >= 2024 ? "2024" : "2022";
 }
