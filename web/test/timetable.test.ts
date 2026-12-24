@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { termLabel } from "../src/domain/calendar";
 import { Meeting, OfferingStore, Section, Semester, courseFromOffering, memoryLoader } from "../src/domain/offerings";
 import {
-  Block, assignLanes, autoArrange, build, defaultChoices, findConflicts, findCourses, inClass, overlap, shiftClass,
-  timetableCandidates, wishMisses, NO_WISHES,
+  Block, assignLanes, autoArrange, bestOption, build, defaultChoices, findConflicts, fits, inClass, overlap, sectionsAt, shiftClass,
+  wishMisses, NO_WISHES,
 } from "../src/domain/timetable";
-import type { Finder } from "../src/domain/timetable";
 import type { CategoryCode, Course, PlanItem, Status } from "../src/domain/types";
 
 // 浏览器项目没有 Node 类型；仅为测试用到的同步读取签名声明类型。
@@ -134,13 +132,8 @@ const both = { ...choices, [b]: "1" };
 const tableFor = (selected: Record<string, string>, semester: Semester | null = sem,
   week: number | null = null, pick: string | null = null) =>
   build(5, "2026 秋", items, semester, false, selected, myClass, [], week, pick);
-const labelOf = (t: number) => termLabel({ enrollmentYear: 2024, currentTerm: 5 }, t);
-function finderGroups(finder: Finder) {
-  return finder.groups.map(([kind, courses]) => [kind, courses.map(c =>
-    ({ code: c.course.code, sections: c.sections.map(s => s.seq), note: c.note }))]);
-}
 
-describe("学期课表和挑班找课", () => {
+describe("学期课表和挑班", () => {
   it("默认选上第一个本班教学班，清空后保留空选择", () => {
     expect(choices).toEqual({ [a]: "1" });
     expect([...tableFor(choices).blocks.values()].flat()).toHaveLength(1);
@@ -195,55 +188,25 @@ describe("学期课表和挑班找课", () => {
     expect(late[0]?.groups).toHaveLength(1);
   });
 
-  it("按空闲时间或课程名找到通识选修，排除与已选课冲突的班", () => {
-    const candidates = timetableCandidates(items, 5, sem, new Set([a, b]), labelOf, "2024");
-    const chosen = tableFor(both).chosen;
-    const slot = findCourses(sem, candidates, chosen, 3, 6);
-    expect(slot.title).toBe("周三第 6 节能上的课");
-    expect(finderGroups(slot)).toEqual([["通识选修", [{ code: movie, note: null, sections: ["1"] }]]]);
-    expect(findCourses(sem, candidates, chosen, 2, 3).total).toBe(0);
-    expect(finderGroups(findCourses(sem, candidates, chosen, null, null, " 电影 "))).toEqual(finderGroups(slot));
-    expect(findCourses(sem, candidates, chosen).total).toBe(0);
-    expect(findCourses(null, candidates, chosen, 3, 6).total).toBe(0);
+  it("某个时间能上的班：那一节有课，而且不和已选的班撞", () => {
+    const chosen = [...tableFor(both).chosen.values()];
+    const film = sem.sections.get(movie)!;
+    expect(sectionsAt(film, 3, 6, chosen).map(s => s.seq)).toEqual(["1"]);
+    expect(sectionsAt(film, 3, 1, chosen)).toEqual([]);
+    const busy = section("9", 3, [6, 7]);
+    expect(fits(film.find(s => s.seq === "1")!, [busy])).toBe(false);
+    expect(sectionsAt(film, 3, 6, [busy])).toEqual([]);
   });
 
-  it("找课面板选中的自选课可直接用于构建课表，移出后课块随之消失", () => {
-    const candidates = timetableCandidates(items, 5, sem, new Set([a, b]), labelOf, "2024");
-    const found = findCourses(sem, candidates, tableFor(both).chosen, 3, 6);
-    const film = found.groups[0]![1][0]!;
-    const added: PlanItem = { course: film.course, status: "计划修读", term: 5, score: null };
-    const selected = { ...both, [movie]: film.sections[0]!.seq };
-    const table = build(5, "2026 秋", [...items, added], sem, false, selected, myClass, []);
-    expect(table.chosen.get(movie)?.seq).toBe("1");
-    expect(table.blocks.get(3)?.map(block => block.name)).toEqual(["电影赏析"]);
-    expect(tableFor(selected).chosen.has(movie)).toBe(false);
-  });
-
-  it("候选课排除已锁定、实践课和缺少规划记录的方案课，保留原学期备注", () => {
-    const codes = ["计划", "待排", "已修", "在修", "未通过", "本学期", "实践", "方案内", "自选"];
-    const semester = Semester.fromJson({ ...offerings, courses: Object.fromEntries(codes.map(code => [code, {}])) });
-    const record = (code: string, term: number | null, status: Status, category: CategoryCode = "major_platform"): PlanItem =>
-      ({ course: { ...items[0]!.course, code, category }, term, status, score: null });
-    const plan = [
-      record("计划", 7, "计划修读"), record("待排", null, "未修读"), record("已修", 3, "已修读"),
-      record("在修", 4, "正在修读"), record("未通过", 4, "未通过"), record("本学期", 5, "计划修读"),
-      record("实践", 7, "计划修读", "practice_education"),
-    ];
-    const candidates = timetableCandidates(plan, 5, semester, new Set(["方案内"]), labelOf, "2024");
-    expect([...candidates].map(([code, [, note]]) => [code, note])).toEqual([
-      ["计划", "原计划在2027 秋"], ["待排", "待安排"], ["自选", null],
-    ]);
-  });
-
-  it("搜索忽略大小写，前缀排序仍区分大小写，并支持按课程号搜索", () => {
-    const semester = Semester.fromJson({
-      ...offerings, courses: { A: { name: "AI应用" }, B: { name: "ai应用" }, AI3: { name: "机器学习" } },
-      sections: ["A", "B", "B", "AI3"].map((code, i) => ({ code, seq: String(i), meetings: [meeting(4, [2])] })),
-    });
-    const candidates = timetableCandidates([], 5, semester, new Set(), labelOf, "2024");
-    const found = findCourses(semester, candidates, new Map(), null, null, "AI");
-    expect(found.groups[0]?.[1].map(c => c.course.code)).toEqual(["A", "B", "AI3"]);
-    expect(findCourses(semester, candidates, new Map(), null, null, "ai3").total).toBe(1);
+  it("课拖到某个时间后先选不冲突的班，其次本班，再次没关闭的", () => {
+    const option = (seq: string, conflicts: string[], mine: boolean, closed = false) =>
+      ({ section: Object.assign(section(seq, 1, [1, 2]), { closed }), chosen: false, mine, conflicts }) as unknown as Parameters<typeof bestOption>[0][number];
+    const best = (...options: ReturnType<typeof option>[]) => bestOption(options)?.section.seq;
+    expect(best(option("1", ["课乙"], true), option("2", [], false))).toBe("2");
+    expect(best(option("1", [], false), option("2", [], true))).toBe("2");
+    expect(best(option("1", [], false, true), option("2", [], false))).toBe("2");
+    expect(best(option("1", [], false), option("2", [], false))).toBe("1");
+    expect(bestOption([])).toBeNull();
   });
 });
 
@@ -302,7 +265,6 @@ const realStore = new OfferingStore([memoryLoader({
 const realSemester = realStore.get(realId)!;
 const goldenChoices = defaultChoices(goldenItems.filter(i => i.term === 5), realSemester, goldenClass);
 const table = build(5, "2026 秋", goldenItems, realSemester, false, goldenChoices, goldenClass, categoryOrder);
-const realCandidates = timetableCandidates(goldenItems, 5, realSemester, new Set(Object.keys(programCourses)), labelOf, "2024");
 
 describe("与 Python 生成的真实学期对照", () => {
   it("五个学期的参考来源", () => {
@@ -345,15 +307,5 @@ describe("与 Python 生成的真实学期对照", () => {
   it("保留已选教学班，自动排入其余课程", () => {
     const picks = autoArrange(new Map(table.unplaced.map(r => [r.item.course.code, r.sections])), table.chosen, goldenClass);
     expect(Object.fromEntries([...picks].map(([code, s]) => [code, s.seq]))).toEqual(expected.autoArrange);
-  });
-
-  it("周三第六节可选课程的分组、顺序、班次和备注", () => {
-    const found = findCourses(realSemester, realCandidates, table.chosen, 3, 6);
-    expect({ day: found.day, period: found.period, groups: finderGroups(found) }).toEqual(expected.finderSlot);
-  });
-
-  it("按金融搜索的分组、顺序、班次和备注", () => {
-    const found = findCourses(realSemester, realCandidates, table.chosen, null, null, "金融");
-    expect({ q: found.q, groups: finderGroups(found) }).toEqual(expected.finderSearch);
   });
 });

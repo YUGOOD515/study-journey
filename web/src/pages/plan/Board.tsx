@@ -5,7 +5,6 @@ import { allowedTerms } from "../../domain/calendar";
 import { formatCredits } from "../../domain/format";
 import type { Card, TermColumn } from "../../domain/timeline";
 import type { PlanItem } from "../../domain/types";
-import { onLinkClick } from "../../app/router";
 import { Roll } from "../../ui/motion";
 import { Icon } from "../../ui/ui";
 
@@ -17,7 +16,7 @@ export function CourseName({ name }: { name: string }) {
   return <span class="course-name"><span>{name.slice(0, name.length - tail.length)}</span>{tail && <i>{tail}</i>}</span>;
 }
 
-export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpen }: {
+export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpen, onTerm, saved }: {
   columns: TermColumn[];
   /** 正在拖的课程号：它的位置留空，由浮起的副本代替 */
   dragging: string | null;
@@ -27,6 +26,10 @@ export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpe
   lit: ((item: PlanItem) => boolean) | null;
   showScore: boolean;
   onOpen(item: PlanItem, anchor: HTMLElement): void;
+  /** 打开这个学期的课表 */
+  onTerm(term: number): void;
+  /** 过去的学期存过选的班，课表才有得看 */
+  saved(term: number): boolean;
 }) {
   const board = useRef<HTMLDivElement>(null);
   const current = columns.findIndex((c) => c.isCurrent);
@@ -72,13 +75,26 @@ export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpe
           return (
             <div key={name} class="year">
               <h2>{name}</h2>
-              {cols.map((col) => (
-                <section key={col.term} class={`col ${col.isPast ? "is-past" : col.isCurrent ? "is-now" : "is-next"}`}
-                  data-zone data-term={col.term} aria-label={`${col.stage}，${formatCredits(col.credits)} 学分`}>
-                  <h3 class="col-head" title={col.label}>
+              {cols.map((col) => {
+                const opens = !col.isPast || saved(col.term);
+                const open = (e: MouseEvent) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onTerm(col.term);
+                };
+                const head = (
+                  <>
                     <b>{col.isCurrent ? "本学期" : col.term % 2 ? "上学期" : "下学期"}</b>
                     {dragging && suggested.length < 8 && suggested.includes(col.term) && <span class="col-hint">建议</span>}
                     <span class="col-sum"><Roll value={col.credits} />{showScore && " 学分"}</span>
+                  </>
+                );
+                return (
+                <section key={col.term} class={`col ${col.isPast ? "is-past" : col.isCurrent ? "is-now" : "is-next"}${opens ? " can-open" : ""}${columns[current + 1] === col ? " is-soon" : ""}`}
+                  data-zone data-term={col.term} aria-label={`${col.stage}，${formatCredits(col.credits)} 学分`}
+                  onClick={(e) => { if (opens && !(e.target as Element).closest("button, a, .row")) open(e); }}>
+                  <h3 title={col.label}>
+                    {opens ? <a href={`/?term=${col.term}`} class="col-head" onClick={open} aria-label={`${col.stage}，排课表`}>{head}</a> : <span class="col-head">{head}</span>}
                   </h3>
                   <div class="col-list">
                     {col.cards.map((c) => (
@@ -86,10 +102,11 @@ export function Board({ columns, dragging, dragCourseTerm, lit, showScore, onOpe
                         slot={dragging === c.item.course.code && !c.attempt} lit={lit?.(c.item) ?? false} onOpen={onOpen} />
                     ))}
                     {!col.cards.length && <p class="col-empty">还没排课</p>}
-                    {!col.isPast && <a href={`/timetable?term=${col.term}`} class="col-link" onClick={onLinkClick}>排课表</a>}
+                    {!col.isPast && <a href={`/?term=${col.term}`} class="col-link" onClick={open}>排课表</a>}
                   </div>
                 </section>
-              ))}
+                );
+              })}
             </div>
           );
         })}

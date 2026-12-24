@@ -2,8 +2,8 @@
    宽屏（≥1160px）一屏放下学分、八个学期和选课区；再窄就一屏一两个学年，左右翻。 */
 .plan {
   --x: 24px; --gy: 40px; --gi: 20px; --fs: 14px; /* --gy 学年之间，--gi 同一学年两个学期之间 */
-  --dock: clamp(176px, 100vh - 662px, 300px);
-  --row: clamp(22px, (100vh - 330px - var(--dock)) / 12.5, 32px);
+  --dock: clamp(176px, 100vh - 567px, 300px);
+  --row: clamp(22px, (100vh - 288px - var(--dock)) / 12.5, 32px);
   font-size: var(--fs); line-height: 20px; padding-top: 20px; padding-bottom: calc(var(--dock) + 12px);
 }
 main:has(> .plan) { padding-bottom: 0; }
@@ -62,7 +62,8 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
 .year:has(.is-now:last-child) + .year .col:nth-of-type(1)::before { left: calc(var(--gi) / 2 - var(--gy)); }
 .col::after { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--gi) / -2); border-radius: 0 0 10px 10px; transition: background-color 180ms; }
 .col.is-now::after, .is-dragging .col.is-over::after { background: var(--blue-tint); }
-.col-head { display: flex; align-items: baseline; gap: 6px; height: 28px; font-weight: 400; white-space: nowrap; }
+.col-head { position: relative; display: flex; align-items: baseline; gap: 6px; height: 28px; font-weight: 400; white-space: nowrap; }
+.col.can-open { cursor: pointer; }
 .col-head b, .col-sum { font-weight: 700; }
 .col-sum { margin-left: auto; }
 .col-hint { font-size: 12px; color: var(--blue); }
@@ -96,7 +97,8 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
 .col .row.is-slot::before, .pick-card.is-slot { background: color-mix(in srgb, var(--blue) 16%, var(--bg)); }
 .is-slot > * { visibility: hidden; }
 @media (hover: hover) {
-  .col:not(.is-now) .col-link { opacity: 0; }
+  .col:not(.is-now, .is-soon) .col-link { opacity: 0; }
+  body:not(.is-dragging) .col.can-open:not(.is-now):hover::after { background: color-mix(in srgb, var(--fill) 60%, transparent); }
   .col:hover .col-link, .col:focus-within .col-link { opacity: 1; }
   .col-link:hover { text-decoration: underline; text-underline-offset: 4px; }
   body:not(.is-dragging) .row:not(.is-attempt):hover::before { background: var(--hover); }
@@ -112,7 +114,7 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
   transition: height 280ms cubic-bezier(.32, .72, 0, 1), background-color 160ms;
 }
 .dock.is-min { height: calc(52px + env(safe-area-inset-bottom)); }
-.dock.is-tall { height: calc(100vh - 224px); }
+.dock.is-tall { height: calc(100vh - 182px); }
 .is-dragging .dock.is-over { background: color-mix(in srgb, var(--blue) 12%, var(--bg)); }
 .dock-inner { display: flex; flex-direction: column; height: 100%; max-width: 1600px; margin: 0 auto; padding: 4px var(--x) 0; }
 .dock-head { display: flex; flex: none; gap: 20px; align-items: center; }
@@ -195,7 +197,7 @@ body:has(.plan) { width: 100vw; overflow-x: clip; }
   .timeline { margin-top: 36px; }
   .year-tabs { display: none; }
   /* 选课区收起以后，空出来的高度给课程行 */
-  .plan:has(.dock.is-min) { --row: clamp(22px, (100vh - 382px) / 12.5, 34px); padding-bottom: 60px; }
+  .plan:has(.dock.is-min) { --row: clamp(22px, (100vh - 340px) / 12.5, 34px); padding-bottom: 60px; }
   .row { transition: opacity 180ms, height 280ms cubic-bezier(.32, .72, 0, 1); }
   .board { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
 }

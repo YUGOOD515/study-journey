@@ -19,10 +19,12 @@ export interface PanelTarget {
 
 const GAP = 12;
 
-export function CoursePanel({ target, calendar, moduleVersion, onClose, onPlace, onRecord, onDelete, onCreditTo }: {
+export function CoursePanel({ target, calendar, offeredIn, moduleVersion, onClose, onPlace, onRecord, onDelete, onCreditTo }: {
   target: PanelTarget | null;
   calendar: Calendar;
   moduleVersion: string;
+  /** 没排学期的课，看哪个学期的开课情况 */
+  offeredIn: Term;
   onClose(): void;
   /** null = 移出，回到选课区 */
   onPlace(term: Term | null): void;
@@ -135,7 +137,7 @@ export function CoursePanel({ target, calendar, moduleVersion, onClose, onPlace,
               </div>
             </fieldset>
           )}
-          <Sections calendar={calendar} term={term ?? calendar.currentTerm} course={course} moduleVersion={moduleVersion} />
+          <Sections calendar={calendar} term={term ?? offeredIn} course={course} moduleVersion={moduleVersion} />
         </div>
       )}
     </dialog>

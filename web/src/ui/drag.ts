@@ -3,12 +3,15 @@
 // 副本的落点是页面里这门课的新位置，所以松手后先由页面渲染，副本再用弹簧收进去。
 //   <x data-zone data-term="5">  学期列；data-term="0" 是选课区
 //   <x data-drag data-code="…">  可拖的课
+//   <x data-slot="…">  课表上的一个上课时间，比学期列更细的落点
+//   <x data-land data-code="…">  同一门课在页面上不止一处时，副本收进这一处
 export type DragTarget = number | null | undefined; // 学期 / 选课区 / 不在任何可以放的地方
 
 export interface DragHandlers {
   start(code: string): void;
   over(target: DragTarget): void;
-  drop(commit: boolean): void;
+  /** slot：松手时指着课表上哪个上课时间 */
+  drop(commit: boolean, slot: string | null): void;
   /** 副本收进落点以后 */
   landed(code: string): void;
 }
@@ -19,7 +22,7 @@ const TURN_EDGE = 36;
 interface Drag {
   code: string; el: HTMLElement; pointer: number; touch: boolean; on: boolean;
   x0: number; y0: number; x: number; y: number; t: number; vx: number; vy: number; tilt: number;
-  rect: DOMRect; gx: number; gy: number; zone: HTMLElement | null; turnAt: number;
+  rect: DOMRect; gx: number; gy: number; zone: HTMLElement | null; slot: HTMLElement | null; turnAt: number;
   target: EventTarget | null; timer?: number; frame?: number; ghost?: HTMLElement;
 }
 
@@ -34,7 +37,10 @@ export function installDrag(handlers: () => DragHandlers): () => void {
   let finishLanding: (() => void) | null = null;
   let suppressClick = false;
 
-  const cardOf = (code: string) => document.querySelector<HTMLElement>(`[data-drag][data-code="${CSS.escape(code)}"]`);
+  const cardOf = (code: string) => {
+    const at = `[data-code="${CSS.escape(code)}"]`;
+    return document.querySelector<HTMLElement>(`[data-land]${at}`) ?? document.querySelector<HTMLElement>(`[data-drag]${at}`);
+  };
 
   /** 选课区盖在页面上，先看它；其余按横坐标找学期列，列下面的空白也算这一列 */
   function zoneAt(x: number, y: number): HTMLElement | null {
@@ -97,6 +103,13 @@ export function installDrag(handlers: () => DragHandlers): () => void {
       zone?.classList.add("is-over");
       d.zone = zone;
     }
+    const slot = zone?.dataset.term === "0" ? null : document.elementFromPoint(d.x, d.y)?.closest<HTMLElement>("[data-slot]") ?? null;
+    if (slot !== d.slot) {
+      d.slot?.classList.remove("is-over");
+      slot?.classList.add("is-over");
+      d.slot = slot;
+      d.ghost.classList.toggle("is-snapped", Boolean(slot));
+    }
     turnPage(d, now);
     if (d.y < 48) scrollBy(0, -(48 - d.y) / 5);
     d.frame = requestAnimationFrame(loop);
@@ -134,7 +147,7 @@ export function installDrag(handlers: () => DragHandlers): () => void {
         const copy = el.cloneNode(true) as HTMLElement;
         copy.classList.remove("is-slot");
         ghost.replaceChildren(copy);
-        ghost.classList.remove("is-up");
+        ghost.classList.remove("is-up", "is-snapped");
       }
       const dt = Math.min(0.032, Math.max(0, (t - last) / 1000)) / 4;
       last = t;
@@ -165,7 +178,8 @@ export function installDrag(handlers: () => DragHandlers): () => void {
     setTimeout(() => (suppressClick = false), 0);
     document.body.classList.remove("is-dragging");
     d.zone?.classList.remove("is-over");
-    handlers().drop(commit);
+    d.slot?.classList.remove("is-over");
+    handlers().drop(commit, d.slot?.dataset.slot ?? null);
     land(d);
   }
 
@@ -176,7 +190,7 @@ export function installDrag(handlers: () => DragHandlers): () => void {
     const d: Drag = {
       code: el.dataset.code ?? "", el, pointer: e.pointerId, touch, on: false, target: e.target,
       x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0, tilt: 0,
-      rect: el.getBoundingClientRect(), gx: 0, gy: 0, zone: null, turnAt: 0,
+      rect: el.getBoundingClientRect(), gx: 0, gy: 0, zone: null, slot: null, turnAt: 0,
     };
     drag = d;
     if (touch) d.timer = window.setTimeout(() => drag === d && !d.on && start(d), LONG_PRESS);

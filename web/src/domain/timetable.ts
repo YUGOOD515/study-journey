@@ -1,8 +1,8 @@
-// 学期课表、挑教学班和找课。所有选择都由调用方传入。
+// 学期课表和挑教学班。所有选择都由调用方传入。
 import { compareItems } from "./order";
-import { DAY_NAMES, Meeting, Section, courseFromOffering, compress } from "./offerings";
+import { DAY_NAMES, Meeting, Section, compress } from "./offerings";
 import type { OfferingStore, Semester } from "./offerings";
-import type { ArrangeWishes, CategoryCode, Course, PlanItem } from "./types";
+import type { ArrangeWishes, CategoryCode, PlanItem } from "./types";
 
 export const PERIODS: readonly number[] = Array.from({ length: 12 }, (_, i) => i + 1);
 export const PERIOD_GROUPS: readonly (readonly [string, number, number])[] = [
@@ -394,57 +394,24 @@ export function build(
     conflicts.filter(c => week === null || c.weeks.includes(week)), week, maxWeek, names, panel, chosen);
 }
 
-export const FINDER_KINDS: readonly string[] = ["培养方案", "通识选修", "经法管融通", "素质教育", "其他专业课"];
-
-export function finderKind(course: Course): string {
-  if (course.inProgram) return "培养方案";
-  if (course.nature === "经法管融通") return "经法管融通";
-  if (course.category === "quality_education") return "素质教育";
-  if (course.nature === "选修" && course.category === "general_education") return "通识选修";
-  return "其他专业课";
+/** 和这些已选的班都不撞时间 */
+export function fits(section: Section, chosen: Iterable<Section>): boolean {
+  for (const other of chosen) {
+    if (section.meetings.some(a => other.meetings.some(b => overlap(a, b).length))) return false;
+  }
+  return true;
 }
 
-export class FinderCourse {
-  constructor(readonly course: Course, readonly sections: readonly Section[], readonly note: string | null = null) {}
-  get kind(): string { return finderKind(this.course); }
+/** 某一天某一节能上的班：那一节有课，而且和已选的班不撞 */
+export function sectionsAt(sections: readonly Section[], day: number, period: number, chosen: Iterable<Section>): Section[] {
+  const others = [...chosen];
+  return sections.filter(s => s.meetings.some(m => m.day === day && m.periods.includes(period)) && fits(s, others));
 }
 
-export class Finder {
-  constructor(
-    readonly day: number | null, readonly period: number | null, readonly q: string,
-    readonly groups: [string, FinderCourse[]][],
-  ) {}
-
-  get title(): string {
-    return this.day === null ? "加课" : `周${DAY_NAMES[this.day - 1]}第 ${this.period ?? "None"} 节能上的课`;
-  }
-
-  get total(): number { return this.groups.reduce((n, [, courses]) => n + courses.length, 0); }
-}
-
-/** 只列出与已选课程不冲突的教学班，可再按节次和关键词筛选。 */
-export function findCourses(
-  semester: Semester | null, candidates: Map<string, [Course, string | null]>, chosen: Map<string, Section>,
-  day: number | null = null, period: number | null = null, q = "",
-): Finder {
-  q = q.trim();
-  const groups = new Map<string, FinderCourse[]>(FINDER_KINDS.map(k => [k, []]));
-  if (semester && (day !== null || q)) {
-    const occupied = [...chosen.values()].flatMap(s => s.meetings);
-    for (const [code, [course, note]] of candidates) {
-      if (q && !course.name.toLowerCase().includes(q.toLowerCase()) && !code.includes(q.toUpperCase())) continue;
-      const fitting = (semester.sections.get(code) ?? []).filter(s =>
-        s.meetings.length &&
-        (day === null || s.meetings.some(m => m.day === day && period !== null && m.periods.includes(period))) &&
-        !s.meetings.some(a => occupied.some(b => overlap(a, b).length)));
-      if (fitting.length) groups.get(finderKind(course))!.push(new FinderCourse(course, fitting, note));
-    }
-  }
-  for (const courses of groups.values()) {
-    courses.sort((a, b) => Number(!a.course.name.startsWith(q)) - Number(!b.course.name.startsWith(q)) ||
-      b.sections.length - a.sections.length || compareText(a.course.name, b.course.name));
-  }
-  return new Finder(day, period, q, [...groups].filter(([, courses]) => courses.length > 0));
+/** 课拖到某个时间后先选哪个班：不冲突 > 本班 > 没关闭 > 不限性别 */
+export function bestOption(options: readonly SectionOption[]): SectionOption | null {
+  const cost = (o: SectionOption) => Number(o.conflicts.length > 0) * 8 + Number(!o.mine) * 4 + Number(o.section.closed) * 2 + Number(!!o.section.gender);
+  return options.reduce<SectionOption | null>((best, o) => (best && cost(best) <= cost(o) ? best : o), null);
 }
 
 /** 从没排过的学期，每门课先选上开课数据中第一个本班教学班。 */
@@ -455,25 +422,6 @@ export function defaultChoices(items: PlanItem[], semester: Semester | null, myC
     if (first) picks.set(course.code, first.seq);
   }
   return Object.fromEntries(picks);
-}
-
-export function timetableCandidates(
-  items: PlanItem[], term: number, semester: Semester, programCodes: ReadonlySet<string>,
-  termLabelOf: (term: number) => string, moduleVersion: string,
-): Map<string, [Course, string | null]> {
-  const byCode = new Map(items.map(item => [item.course.code, item]));
-  const result = new Map<string, [Course, string | null]>();
-  for (const [code, offered] of semester.courses) {
-    const item = byCode.get(code);
-    if (item) {
-      const locked = item.status !== "未修读" && item.status !== "计划修读";
-      if (locked || item.term === term || item.course.category === "practice_education") continue;
-      result.set(code, [item.course, item.term ? `原计划在${termLabelOf(item.term)}` : "待安排"]);
-    } else if (!programCodes.has(code)) {
-      result.set(code, [courseFromOffering(offered, moduleVersion), null]);
-    }
-  }
-  return result;
 }
 
 export function semesterFor(

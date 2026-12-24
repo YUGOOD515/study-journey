@@ -3,6 +3,7 @@ import {
   addCourse, checkAdd, checkMove, checkRecord, chooseSections, clearSections, defaultTerm, isLocked,
   itemsOf, movedTo, moveCourse, recordCourse, removeCourse, restoreSnapshot, sectionChoices, snapshotCourse,
 } from "../src/domain/plan";
+import { undoEntry, type HistoryEntry } from "../src/app/history";
 import { MoveError } from "../src/domain/types";
 import type { Course, PlanItem, PlanState, Status } from "../src/domain/types";
 
@@ -170,6 +171,16 @@ it("撤销只还原那一门课：重修前的记录回来，别的课后来的�
   expect(undone.records[custom.code]?.term).toBe(7);
   // 撤销加课：这门课在存储里的痕迹全部去掉
   expect(change(undone, s => restoreSnapshot(s, custom.code, snapshotCourse(before, custom.code)))).toEqual(before);
+});
+
+it("一次撤销退回整个学期选的班，别的学期不动；从没存过的退回没存过", () => {
+  const before: PlanState = { ...state, sections: { "5": { A: "1", B: "2" }, "7": { C: "3" } } };
+  const entry = (term: number, old: Record<string, string> | null): HistoryEntry =>
+    ({ kind: "record", code: "", name: "课表", after: "已清空", before: snapshotCourse(before, ""), sections: { term, before: old } });
+  const cleared = change(before, s => clearSections(s, 5));
+  expect(change(cleared, s => undoEntry(s, entry(5, sectionChoices(before, 5))))).toEqual(before);
+  const arranged = change(before, s => chooseSections(s, 6, { D: "4" }));
+  expect(change(arranged, s => undoEntry(s, entry(6, sectionChoices(before, 6))))).toEqual(before);
 });
 
 describe("导入后学期往前走，还没重新导入", () => {

@@ -6,14 +6,12 @@ import { buttonClass } from "../../ui/ui";
 
 const MISS_TEXT: Record<WishMiss, string> = { teacher: "不是想要的老师", early: "有早八", evening: "有晚课", day: "占了想空出的日子" };
 
-export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange, onRestore }: {
+export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange }: {
   /** 可以重排的课（还没开始修、开课表里有班） */
   rows: readonly CourseRow[];
   wishes: ArrangeWishes | undefined;
   onChange(wishes: ArrangeWishes): void;
   onArrange(): void;
-  /** 刚排过才有：换回排之前选的班 */
-  onRestore: (() => void) | null;
 }) {
   const teachersOf = (row: CourseRow) => [...new Set(row.sections.flatMap((s) => s.teachers))].sort((a, b) => a.localeCompare(b, "zh"));
   const withChoice = rows.map((row) => ({ row, teachers: teachersOf(row) })).filter(({ row, teachers }) =>
@@ -35,7 +33,7 @@ export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange, onRes
   );
 
   return (
-    <div class="mt-3 border-y border-line py-3 text-sm" id="wish-panel">
+    <div class="text-sm">
       <fieldset>
         <legend class="font-medium">上课时间</legend>
         <div class="mt-2 flex flex-wrap gap-1.5">
@@ -73,9 +71,8 @@ export function WishPanel({ rows, wishes = NO_WISHES, onChange, onArrange, onRes
       )}
       <div class="mt-4 flex items-center gap-2">
         <button type="button" class={buttonClass("primary")} onClick={onArrange}>按偏好排课</button>
-        {onRestore && <button type="button" class={buttonClass("ghost")} onClick={onRestore}>换回之前的班</button>}
       </div>
-      <p class="mt-2 text-xs text-ink-2">会重新选班：先避开冲突，再看老师、时间，最后看本班</p>
+      <p class="mt-2 text-xs text-ink-2">会重新选班：先避开冲突，再看老师、时间，最后看本班。不满意可以撤销。</p>
       {missed.length > 0 && (
         <div class="mt-3 text-xs" aria-live="polite">
           <p class="font-medium">现在选的班里，有 {missed.length} 门没满足</p>

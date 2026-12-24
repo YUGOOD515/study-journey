@@ -30,8 +30,8 @@ function clientId(): string {
 /** 顶栏入口：普通的文字按钮，不和页面上的主要操作抢 */
 export function FeedbackEntry() {
   return (
-    <button type="button" class={`${buttonClass("ghost")} -mr-3`} onClick={openFeedback}>
-      <Icon name="message-square-heart" size={16} />反馈
+    <button type="button" class={`${buttonClass("ghost", "sm")} -mr-2.5`} onClick={openFeedback}>
+      反馈
     </button>
   );
 }

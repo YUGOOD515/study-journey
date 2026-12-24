@@ -4,12 +4,12 @@
 // 编辑状态和显示偏好同时挂在 <html> 上（data-editing、hide-credits / hide-score），样式表靠它们切换。
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { moduleVersion as moduleVersionOf, stage } from "../domain/calendar";
-import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, restoreSnapshot, setInterdisciplinary, snapshotCourse, type CourseSnapshot } from "../domain/plan";
+import { addCourse, itemsOf, moveCourse, recordCourse, removeCourse, setInterdisciplinary, snapshotCourse, type CourseSnapshot } from "../domain/plan";
 import { computeProgress } from "../domain/progress";
 import { buildTimeline } from "../domain/timeline";
 import { MoveError, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
 import { publishedOfferings, semesterOf, upcomingTerm, useOfferings } from "../app/offerings";
-import { readHistory, writeHistory, type HistoryEntry } from "../app/history";
+import { readHistory, undoEntry, writeHistory, type HistoryEntry } from "../app/history";
 import { useStore } from "../app/store";
 import { Board } from "./Board";
 import { CourseDialog, type DialogTarget } from "./CourseDialog";
@@ -118,7 +118,7 @@ export function ClassicPlanPage() {
     const next = history.slice(0, -1);
     setHistory(next);
     writeHistory(next);
-    await update((s) => restoreSnapshot(s, last.code, last.before));
+    await update((s) => undoEntry(s, last));
   }
 
   // 拖拽放下：拖回课程库 = 待安排
@@ -144,15 +144,6 @@ export function ClassicPlanPage() {
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-
-  // 点菜单外面关掉菜单
-  useEffect(() => {
-    const close = (e: MouseEvent) => document.querySelectorAll<HTMLDetailsElement>("details.menu[open]").forEach((m) => {
-      if (!m.contains(e.target as Node)) m.open = false;
-    });
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, []);
 
   if (!state || !calendar || !view) return null;
   const mv = moduleVersionOf(state.profile.enrollmentYear);

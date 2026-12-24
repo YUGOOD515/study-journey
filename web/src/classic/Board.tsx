@@ -110,7 +110,7 @@ export function Board({ columns, editing, setEditing, prefs, setPref, history, o
                   {col.isCurrent ? <span class="font-medium text-blue">· 本学期</span> : col.isPast ? <span>· 已完成</span> : null}
                 </span>
                 {!col.isPast && (
-                  <a href={`/timetable?term=${col.term}`} onClick={onLinkClick}
+                  <a href={`/?term=${col.term}`} onClick={onLinkClick}
                     class="column-link flex items-center gap-1 whitespace-nowrap font-medium text-blue underline-offset-4 hover:underline">
                     排课表<Icon name="arrow-right" size={12} />
                   </a>

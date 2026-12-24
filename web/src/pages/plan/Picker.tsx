@@ -6,6 +6,7 @@ import { CROSS_MODULE, filterChoices, modulesOf, OTHER_GROUP, REQUIRED_GROUP, ty
 import { formatCredits } from "../../domain/format";
 import type { Semester } from "../../domain/offerings";
 import type { CategoryCode } from "../../domain/types";
+import { Icon } from "../../ui/ui";
 import { CourseName } from "./Board";
 
 const LIMIT = 60;
@@ -15,7 +16,7 @@ export interface PickerState { group: string; module: string; query: string }
 /** 「2026 秋」→「2026 年秋季」 */
 const seasonName = (label: string) => label.replace(/^(\d+) (.)$/, "$1 年$2季");
 
-export function Picker({ groups, choices, state, setState, size, setSize, semesters, season, setSeason, dragging, first, note, onOpen }: {
+export function Picker({ groups, choices, state, setState, size, setSize, semesters, season, setSeason, dragging, first, note, when, onClearWhen, clashes, onOpen }: {
   groups: ChoiceGroup[];
   choices: Choice[];
   state: PickerState;
@@ -30,6 +31,11 @@ export function Picker({ groups, choices, state, setState, size, setSize, semest
   /** 点了哪一类学分：这一类的课排在最前 */
   first: CategoryCode | null;
   note: string;
+  /** 只看课表上这个时间能上的课，如「周三第 3 节」 */
+  when: string | null;
+  onClearWhen(): void;
+  /** 排某个学期的课表时：这门课的每个班都和已选的撞时间 */
+  clashes: ((c: Choice) => boolean) | null;
   onOpen(choice: Choice, anchor: HTMLElement): void;
 }) {
   const pool = useRef<HTMLDivElement>(null);
@@ -45,7 +51,7 @@ export function Picker({ groups, choices, state, setState, size, setSize, semest
 
   // 每一组各记各的滚动位置：拖课时临时翻到别的组，翻回来还在原处
   const scrolled = useRef(new Map<string, number>());
-  const page = `${group.id}/${module}/${query}/${season}`;
+  const page = `${group.id}/${module}/${query}/${season}/${when}`;
   useLayoutEffect(() => { pool.current?.scrollTo(0, scrolled.current.get(page) ?? 0); }, [page]);
   // 标签放不下时，选中的那个滚到看得见的地方
   useEffect(() => {
@@ -58,8 +64,8 @@ export function Picker({ groups, choices, state, setState, size, setSize, semest
     const cross = c.course.nature === CROSS_MODULE;
     const other = c.groups[0] !== group.id || (cross && module !== CROSS_MODULE);
     const kind = cross ? CROSS_MODULE : groups.find((g) => g.id === c.groups[0])?.name;
-    const own = other && kind ? `${kind}，` : "";
-    if (c.course.inProgram) {
+    const own = `${other && kind ? `${kind}，` : ""}${clashes?.(c) ? "撞时间，" : ""}`;
+    if (c.course.inProgram && !(clashes && c.sections.length)) { // 排课表时更想知道什么时候上
       const terms = allowedTerms(c.course.offeredTerm);
       return own + (terms.length < 8 ? `建议${stageRange(terms)}` : "学期不限");
     }
@@ -68,7 +74,7 @@ export function Picker({ groups, choices, state, setState, size, setSize, semest
     const time = s.meetings.length ? `${s.meetings.slice(0, 2).map((m) => m.short).join("、")} 节` : "线上或时间待定";
     return own + (c.sections.length > 1 ? `${c.sections.length} 个班，${time}等` : `${time}，${s.teacherLabel}`);
   };
-  const empty = query ? "没有找到，换个词试试。" : group.id === REQUIRED_GROUP ? "必修都排好了。"
+  const empty = when ? `${when}没有这一类的课，换一类看看。` : query ? "没有找到，换个词试试。" : group.id === REQUIRED_GROUP ? "必修都排好了。"
     : semesters.length ? "这一类没有别的课可选了。" : "开课表还没下载好，连上网后刷新一下。";
 
   return (
@@ -93,6 +99,7 @@ export function Picker({ groups, choices, state, setState, size, setSize, semest
         </div>
         <div class="dock-body" inert={size === "min"}>
           <div class="dock-tools">
+            {when && <button type="button" class="dock-when" onClick={onClearWhen} aria-label={`只看${when}能上的课，点一下取消`}>{when}<Icon name="x" size={12} /></button>}
             {semesters.length > 0 && (
               <label class="dock-season">
                 <span class="sr-only">看哪个学期的开课表</span>

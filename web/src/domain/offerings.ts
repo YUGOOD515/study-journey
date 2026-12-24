@@ -97,11 +97,6 @@ export class Section {
     return this.teachers.join("、") || this.platform || "教师待定";
   }
 
-  get optionLabel(): string {
-    const times = this.meetings.map(m => m.short).join("、") || "线上 / 时间待定";
-    return `${this.seq} · ${this.teacherLabel} · ${times}`;
-  }
-
   static fromJson(raw: unknown): Section {
     const s = record(raw);
     const meetings = array(s.meetings ?? []).map(value => {

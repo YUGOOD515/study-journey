@@ -51,11 +51,11 @@ describe("学期和上课时间", () => {
       closed: true, gender: "女", group: "网球", note: "新增", campus: "首义", attribute: "选修", remark: "补选",
       meetings: [{ weeks: [1], day: 2, periods: [3, 4] }],
     });
-    expect(section.optionLabel).toBe("补1 · 甲、乙 · 周二 3–4");
+    expect(section.teacherLabel).toBe("甲、乙");
     expect(section).toMatchObject({
       source: "adddrop", closed: true, gender: "女", group: "网球", note: "新增", campus: "首义", attribute: "选修", remark: "补选",
     });
-    expect(Section.fromJson({ code: "X", seq: "2", platform: "超星" }).optionLabel).toBe("2 · 超星 · 线上 / 时间待定");
+    expect(Section.fromJson({ code: "X", seq: "2", platform: "超星" }).teacherLabel).toBe("超星");
     expect(new Section("X", "3").teacherLabel).toBe("教师待定");
   });
 });
