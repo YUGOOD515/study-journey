@@ -1,3 +1,4 @@
+import { isSport, type SportClass } from "./sport";
 import { allowedTerms, calendarFor, semesterId, stage, termOfSemester, TERMS } from "./calendar";
 import { buildProgram, COURSE_CODE, isPlanOnly, isRow, JwxtImportError, num, rows, text } from "./program";
 import type { ProgramIssue } from "./program";
@@ -41,6 +42,8 @@ export interface ImportPlan {
   /** 下学期课表已经公布（里面有课）：那是哪个学期、课表里选定的教学班。
    *  那学期的开课表学旅还没有时 sections 是空的：课表页会借往年同季的开课表，课序号对过去会是别的班。 */
   upcoming?: { term: Term; sections: Record<string, string> };
+  /** 最近一次体育专项上的是哪个班：下学期要接着上同一个项目 */
+  sportClass?: SportClass;
 }
 
 export function scoreOf(value: unknown): [number | null, boolean] {
@@ -358,10 +361,22 @@ export function buildImportPlan(raw: unknown, options: {
   const sections = sectionsIn(current, currentRows ?? []);
   const upcoming = upcomingRows.length
     ? { term: upcomingTerm, sections: options.isPublished?.(semesterId(calendar, upcomingTerm)) ? sectionsIn(upcomingTerm, upcomingRows) : {} } : null;
+  // 课序号在每学期课表和成绩页里都有；还没评教时只有课表那份
+  const sportRows = [
+    ...(historyRows ?? []).flatMap(e => (Array.isArray(e.courses) ? rows(e.courses) : []).map(row => ({ row, term: termOfSemester(text(e.semester, 20), year) }))),
+    ...gradeRows.map(row => ({ row, term: termOfSemester(text(row.semester, 20), year) })),
+    ...sectionRows.map(row => ({ row, term: schoolTerm })),
+  ];
+  const sportCodes = new Set(records.filter(r => isSport(r.course.name)).map(r => r.course.code));
+  const sportClass = sportRows.flatMap(({ row, term }): SportClass[] => {
+    const code = text(row.code, 12), seq = text(row.seq, 10);
+    return term !== null && term <= current && seq && sportCodes.has(code) ? [{ term, code, seq }] : [];
+  }).sort((a, b) => b.term - a.term)[0];
   return {
     program, issues, calendar, term: current, student, records, sections, warnings, unresolved,
     ...(Object.keys(unresolvedSections).length ? { unresolvedSections } : {}),
     ...(upcoming ? { upcoming } : {}),
+    ...(sportClass ? { sportClass } : {}),
   };
 }
 
@@ -437,6 +452,7 @@ export function applyImport(
     schema: 1, profile: { ...plan.student }, program: plan.program, records, custom, sections, removed: [],
     interdisciplinary: [...(prev?.interdisciplinary ?? [])],
     ...(prev?.wishes ? { wishes: prev.wishes } : {}),
+    ...(plan.sportClass ?? prev?.sportClass ? { sportClass: plan.sportClass ?? prev!.sportClass! } : {}),
     importedAt: now.toISOString(), importBackup,
   };
 }

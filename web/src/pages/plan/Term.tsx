@@ -7,12 +7,13 @@ import { formatCredits } from "../../domain/format";
 import { DAY_NAMES } from "../../domain/offerings";
 import { isLocked } from "../../domain/plan";
 import { isPlanOnly } from "../../domain/program";
+import { isSport, sportsIn } from "../../domain/sport";
 import { PERIOD_GROUPS, PERIODS, type Block, type CourseRow, type Timetable } from "../../domain/timetable";
 import type { ArrangeWishes, Term } from "../../domain/types";
 import { buttonClass, Icon } from "../../ui/ui";
 import { CourseName } from "./Board";
 import { SectionPop } from "./SectionPop";
-import { WishPanel } from "./WishPanel";
+import { ArrangeDialog } from "./ArrangeDialog";
 
 /** 课表上点中的空格 */
 export interface Slot { day: number; period: number }
@@ -37,7 +38,7 @@ function useNarrow(): boolean {
 }
 
 export function TermView({ table, listed, terms, ready, canEdit, dragging, slot, setSlot, setWeek, pick, setPick, pop, setPop,
-  wishes, canUndo, onUndo, onGo, onChoose, onRemove, onAuto, onClear, onWishes }: {
+  wishes, sport, onSport, canUndo, onUndo, onGo, onChoose, onRemove, onAuto, onClear }: {
   table: Timetable;
   /** 列在左边的课。正在从选课区拖、还没放进来的那门不算 */
   listed: CourseRow[];
@@ -54,6 +55,9 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
   pop: string | null;
   setPop(id: string | null): void;
   wishes: ArrangeWishes | undefined;
+  /** 体育专项上什么项目；null = 不知道或不限 */
+  sport: string | null;
+  onSport(name: string): void;
   canUndo: boolean;
   onUndo(): void;
   /** null = 回到四年 */
@@ -61,11 +65,11 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
   onChoose(code: string, seq: string | null): void;
   onRemove(row: CourseRow): void;
   /** redo = 选好的也重新选 */
-  onAuto(redo: boolean): void;
+  onAuto(wishes: ArrangeWishes, redo: boolean): void;
   onClear(): void;
-  onWishes(wishes: ArrangeWishes): void;
 }) {
   const { term } = table;
+  const [asking, setAsking] = useState(false);
   const movable = listed.filter((r) => r.sections.length && !isLocked(r.item));
   const unplaced = listed.filter((r) => r.sections.length && !r.chosen);
   // 开课表还没到，说不准哪门没开课，先不分组
@@ -92,15 +96,9 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
         <div class="tt-tools">
           {canUndo && <button type="button" class="tool tt-undo" onClick={onUndo} title="撤销，Ctrl + Z" aria-label="撤销"><Icon name="undo-2" size={14} /><span>撤销</span></button>}
           {canEdit && table.chosen.size > 0 && <button type="button" class="tool" onClick={onClear}>清空选班</button>}
-          {canEdit && movable.length > 0 && (
-            <details class="menu relative">
-              <summary class="tool list-none">排课偏好</summary>
-              <div class="menu-panel tt-wishes"><WishPanel rows={movable} wishes={wishes} onChange={onWishes} onArrange={() => onAuto(true)} /></div>
-            </details>
-          )}
           <Weeks table={table} setWeek={setWeek} />
-          {canEdit && unplaced.length > 0 && (
-            <button type="button" class={buttonClass("primary")} onClick={() => onAuto(false)} title="给还没选班的课挑班：先避开冲突，再照顾你的偏好">自动排课</button>
+          {canEdit && movable.length > 0 && (
+            <button type="button" class={buttonClass(unplaced.length ? "primary" : "secondary")} aria-haspopup="dialog" onClick={() => { setPick(null); setPop(null); setAsking(true); }}>开始自动排课</button>
           )}
         </div>
       </div>
@@ -117,7 +115,8 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
                     <li key={r.item.course.code}>
                       <CourseLine row={r} known={Boolean(table.semester)} on={pick === r.item.course.code} slot={dragging === r.item.course.code} canEdit={canEdit}
                         onPick={() => { setPop(null); setSlot(null); setPick(pick === r.item.course.code ? null : r.item.course.code); }}
-                        onUntimed={() => setPop(UNTIMED)} onRemove={() => onRemove(r)} />
+                        sport={sport} onSport={onSport} clash={pick === r.item.course.code ? table.pick?.groups[0]?.conflicts ?? [] : []}
+                        onChoose={(seq) => onChoose(r.item.course.code, seq)} onUntimed={() => setPop(UNTIMED)} onRemove={() => onRemove(r)} />
                     </li>
                   ))}
                 </ul>
@@ -131,6 +130,8 @@ export function TermView({ table, listed, terms, ready, canEdit, dragging, slot,
       {pop && table.pick && !dragging && <SectionPop key={pop + table.pick.row.item.course.code} id={pop} pick={table.pick}
         groups={pop === UNTIMED ? table.pick.groups.filter((g) => !g.meetings.length) : findSlot(table, pop)?.groups ?? []}
         title={pop === UNTIMED ? "不排时间" : `${findSlot(table, pop)?.meeting.short ?? ""} 节`} onClose={() => setPop(null)} onChoose={onChoose} />}
+      {asking && <ArrangeDialog rows={movable} wishes={wishes} sport={sport} onClose={() => setAsking(false)}
+        onArrange={(w, redo) => { setAsking(false); onAuto(w, redo); }} />}
     </section>
   );
 }
@@ -150,20 +151,29 @@ function Weeks({ table, setWeek }: { table: Timetable; setWeek(week: number | nu
 }
 
 /** 一门课一行，和四年规划里的课块一个样；时间和老师看右边的课表，点开这一行也会写出来 */
-function CourseLine({ row, known, on, slot, canEdit, onPick, onUntimed, onRemove }: {
+function CourseLine({ row, known, on, slot, canEdit, sport, onSport, clash, onPick, onChoose, onUntimed, onRemove }: {
   row: CourseRow;
   /** 这学期的开课表拿到了没有 */
   known: boolean;
-  on: boolean; slot: boolean; canEdit: boolean; onPick(): void; onUntimed(): void; onRemove(): void;
+  on: boolean; slot: boolean; canEdit: boolean;
+  sport: string | null; onSport(name: string): void;
+  /** 只有一个班、还没选时：它和哪些已选的课撞时间 */
+  clash: readonly string[];
+  onPick(): void; onChoose(seq: string): void; onUntimed(): void; onRemove(): void;
 }) {
   const { course } = row.item, { chosen, sections, conflicts } = row;
   const times = chosen?.meetings.map((m) => m.short).join("、");
+  const sports = isSport(course.name) ? sportsIn(sections) : [];
+  const mySport = sport && sports.includes(sport) ? sport : null;
   const noClass = isPlanOnly(course) || course.category === "practice_education";
   const missing = known && !sections.length && !noClass;
   const status = missing ? "这学期的开课表里没有" : !known && !noClass ? "还没有上课时间" : !sections.length ? "不用选班"
-    : !chosen ? !canEdit ? "没有选班记录" : `${sections.length} 个班可选${row.mine.length ? "，有本班" : ""}，点虚线框选时间`
+    : !chosen ? !canEdit ? "没有选班记录" : `${mySport ? `${mySport}有 ${sections.filter((s) => s.group === mySport).length} 个班` : `${sections.length} 个班可选`}${row.mine.length ? "，有本班" : ""}，点虚线框选时间`
     : conflicts.length ? `和${conflicts.join("、")}撞时间` : `${times ? `${times}，` : ""}${chosen.teacherLabel}`;
-  const untimed = sections.filter((s) => !s.meetings.length).length;
+  const only = !chosen && canEdit && sections.length === 1 ? sections[0]! : null;
+  const shown = chosen ?? only; // 定下来的班，或者只有这一个班：老师、周次、地点直接写出来
+  const clashes = chosen ? conflicts : only ? clash : [];
+  const untimed = only ? 0 : sections.filter((s) => !s.meetings.length).length;
   return (
     <div class={`tt-course${on ? " is-on" : ""}`}>
       <button type="button" class={`tt-line${slot ? " is-slot" : ""}`} data-drag={canEdit ? "" : undefined} data-code={course.code} data-flip={course.code}
@@ -174,9 +184,24 @@ function CourseLine({ row, known, on, slot, canEdit, onPick, onUntimed, onRemove
       </button>
       {on && (
         <div class="tt-more">
-          <p class={conflicts.length ? "is-warn" : undefined}>{status}</p>
-          {canEdit && (untimed > 0 || !isLocked(row.item)) && (
+          {shown ? (
+            <dl class="num">
+              <dt>老师</dt><dd>{shown.teacherLabel}</dd>
+              <dt>上课</dt><dd>{shown.meetings.length ? shown.meetings.map((m) => <p key={m.label}>{m.short} 节，{m.where}</p>) : "线上课程或时间待定"}</dd>
+            </dl>
+          ) : <p>{status}</p>}
+          {canEdit && !chosen && sports.length > 1 && (
+            <label class="tt-sport">项目
+              <select class="fb-input" value={mySport ?? ""} onChange={(e) => onSport(e.currentTarget.value)}>
+                <option value="">不限</option>
+                {sports.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+          )}
+          {clashes.length > 0 && <p class="is-warn">和{clashes.join("、")}撞时间</p>}
+          {canEdit && (only || untimed > 0 || !isLocked(row.item)) && (
             <div>
+              {only && <button type="button" onClick={() => onChoose(only.seq)}>选这个班</button>}
               {untimed > 0 && <button type="button" onClick={onUntimed}>{untimed} 个不排时间的班</button>}
               {!isLocked(row.item) && <button type="button" onClick={onRemove}>移出这学期</button>}
             </div>
@@ -224,13 +249,17 @@ function Grid({ table, canEdit, slot, setSlot, setPick, pop, setPop, onChoose }:
             const box = { top: top(b.start), height: height(b), left: `${(b.lane / b.lanes) * 100}%`, width: `calc(${100 / b.lanes}% - 2px)` };
             if (b.ghost) {
               const id = slotId(d, b), opts = b.options, chosen = b.groups.some((g) => g.chosen);
-              const teacher = (opts.find((o) => o.chosen) ?? (opts.length === 1 ? opts[0] : null))?.section.teacherLabel;
+              // 选中的班，或者这个时间只有一个能选的（体育专项只数同项目的）：直接写老师、周次、地点
+              const same = opts.filter((o) => o.sameSport), mainly = same.length ? same : opts;
+              const sole = (opts.find((o) => o.chosen) ?? (mainly.length === 1 ? mainly[0] : null))?.section;
+              const teacher = sole?.teacherLabel, at = sole?.meetings.find((m) => m.day === d && m.periods.includes(b.start));
+              const sporty = Boolean(pick?.groups.some((g) => g.sameSport));
               const hint = chosen ? "已选" : b.conflict ? "撞时间" : b.groups.some((g) => g.mine) ? "本班" : "";
               return (
                 <button key={id} type="button" data-slot={id} data-land={chosen ? "" : undefined} data-code={b.code} style={box} aria-haspopup="dialog"
-                  class={`tt-ghost${b.conflict ? " is-warn" : ""}${chosen ? " is-chosen" : ""}${pop === id ? " is-open" : ""}`}
-                  title={`${b.groups.map((g) => g.label).join("；")}${b.conflict ? "，会和已选的课撞时间" : ""}`} onClick={() => (opts.length === 1 && !chosen ? onChoose(b.code, opts[0]!.section.seq) : setPop(pop === id ? null : id))}>
-                  <b class="tt-ghost-name">{b.name}</b><b>{teacher ?? `${opts.length} 个班`}</b>{hint && <span>{hint}</span>}
+                  class={`tt-ghost${b.conflict ? " is-warn" : ""}${chosen ? " is-chosen" : ""}${sporty && !same.length ? " is-other" : ""}${pop === id ? " is-open" : ""}`}
+                  title={`${b.groups.map((g) => g.label).join("；")}${teacher ? `，${teacher}` : ""}${at ? `，${at.where}` : ""}${b.conflict ? "，会和已选的课撞时间" : ""}`} onClick={() => (opts.length === 1 && !chosen ? onChoose(b.code, opts[0]!.section.seq) : setPop(pop === id ? null : id))}>
+                  <b class="tt-ghost-name">{b.name}</b><b>{teacher ?? (same.length ? `${same[0]!.section.group} ${same.length} 个班` : `${opts.length} 个班`)}</b>{hint && <span>{hint}</span>}{at && <span class="tt-where">{at.where}</span>}
                 </button>
               );
             }

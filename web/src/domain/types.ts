@@ -127,6 +127,8 @@ export interface ArrangeWishes {
   freeDays: number[];
   /** 想上哪位老师的班：{ 课程号: 老师姓名 } */
   teachers: Record<string, string>;
+  /** 体育专项上哪个项目，如「男篮」。空字符串 = 不限；没有这一项 = 跟着另一个学期选的班走 */
+  sport?: string;
 }
 
 /** 存在 IndexedDB 里的全部个人数据（一位同学一份）。 */
@@ -146,6 +148,8 @@ export interface PlanState {
   sections: Record<string, Record<string, string>>;
   /** 排课偏好。没设置过或旧数据没有这一项。 */
   wishes?: ArrangeWishes;
+  /** 教务里最近一次体育专项上的是哪个班（导入时记下），用来认出上的是什么项目 */
+  sportClass?: { term: Term; code: string; seq: string };
   /** 最近一次导入的时间（ISO 字符串） */
   importedAt: string;
   /** 最近一次导入之前的整份数据（撤销导入用；第一次导入时为 null） */

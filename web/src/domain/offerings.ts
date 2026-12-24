@@ -73,6 +73,11 @@ export class Meeting {
   get short(): string {
     return `周${DAY_NAMES[this.day - 1]} ${compress(this.periods)}`;
   }
+
+  /** 哪几周、在哪上 */
+  get where(): string {
+    return `${this.weeksLabel}，${this.location ?? "地点待定"}`;
+  }
 }
 
 export class Section {

@@ -8,9 +8,10 @@ import { buildChoices, choiceGroups, filterChoices, groupForCategory, groupsOf, 
 import { COUNT_TO_INTERDISCIPLINARY, chooseSections, clearSections, isLocked, itemsOf, placeCourse, recordCourse, removeCourse, sectionChoices, setInterdisciplinary, setWishes, snapshotCourse, type CourseSnapshot } from "../domain/plan";
 import { computeProgress } from "../domain/progress";
 import { DAY_NAMES, type Section } from "../domain/offerings";
+import { isSport, sportClass, sportOf } from "../domain/sport";
 import { buildTimeline } from "../domain/timeline";
-import { autoArrange, bestOption, build, defaultChoices, fits, inClass, sectionsAt, semesterFor, settledChoices } from "../domain/timetable";
-import { MoveError, type CategoryCode, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
+import { arrangeResult, autoArrange, bestOption, build, defaultChoices, fits, NO_WISHES, inClass, sectionsAt, semesterFor, settledChoices } from "../domain/timetable";
+import { MoveError, type ArrangeWishes, type CategoryCode, type Course, type PlanItem, type PlanState, type Status, type Term } from "../domain/types";
 import { offeringStore, publishedOfferings, semesterOf, upcomingTerm, useOfferings } from "../app/offerings";
 import { readHistory, undoEntry, writeHistory, type HistoryEntry } from "../app/history";
 import { navigate } from "../app/router";
@@ -55,7 +56,9 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [week, setWeek] = useState<number | null>(null);
   useEffect(() => { setPick(null); setPop(null); setSlot(null); setWeek(null); setTarget(null); }, [viewTerm]);
-  const terms = useMemo(() => (calendar ? TERMS.filter((t) => t >= calendar.currentTerm || t === viewTerm) : []), [calendar, viewTerm]);
+  // 体育专项要接着上同一个项目：另一个学期选的是哪个班，得查那个学期的开课表才知道是什么项目
+  const sportFrom = useMemo(() => (state && viewTerm && state.wishes?.sport === undefined ? sportClass(state, viewTerm) : null), [state, viewTerm]);
+  const terms = useMemo(() => (calendar ? TERMS.filter((t) => t >= calendar.currentTerm || t === viewTerm || t === sportFrom?.term) : []), [calendar, viewTerm, sportFrom?.term]);
   const { version, ready } = useOfferings(calendar, terms);
 
   const place = useCallback((s: PlanState, p: Placement) => placeCourse(s, calendar!, p.course, p.term, p.interdisciplinary), [calendar]);
@@ -89,6 +92,14 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, calendar, version, preview, semester, place]);
 
+  const sport = useMemo(() => {
+    if (!state || !calendar) return null;
+    const [offered, isReference] = sportFrom ? semesterOf(calendar, sportFrom.term) : [null, false];
+    // 已经上过的学期只认它自己的开课表，往年同季的课序号对不上
+    return sportOf(state, sportFrom, isReference && sportFrom!.term <= calendar.currentTerm ? null : offered);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, calendar, sportFrom, version]);
+
   // 打开的那个学期的课表。拖着一门课时，先按「排进这学期」标出它能上的时间
   const table = useMemo(() => {
     if (!state || !calendar || !view || !viewTerm) return null;
@@ -98,9 +109,9 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
     const items: PlanItem[] = guest
       ? [...view.items.filter((i) => i.course.code !== dragging.code), { course: dragging, term: viewTerm, status: "计划修读", score: null }] : view.items;
     const choices = sectionChoices(state, viewTerm) ?? defaultChoices(inTerm, offered, myClass);
-    return build(viewTerm, termLabel(calendar, viewTerm), items, offered, isReference, choices, myClass, state.program.categoryOrder, week, dragging?.code ?? pick);
+    return build(viewTerm, termLabel(calendar, viewTerm), items, offered, isReference, choices, myClass, state.program.categoryOrder, week, dragging?.code ?? pick, sport);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, calendar, view, viewTerm, week, pick, dragging, version]);
+  }, [state, calendar, view, viewTerm, week, pick, dragging, version, sport]);
   const listed = table && view ? table.rows.filter((r) => view.items.some((i) => i.term === viewTerm && i.course.code === r.item.course.code)) : [];
   const chosenBut = (code: string): Section[] => [...(table?.chosen ?? [])].flatMap(([c, s]) => (c === code ? [] : s));
   const canArrange = Boolean(calendar && viewTerm && viewTerm >= calendar.currentTerm);
@@ -194,12 +205,12 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
   }
 
   /** 一次改整个学期选的班 */
-  async function changeSections(after: string, fn: (s: PlanState) => Record<string, string>) {
+  async function changeSections(after: string, fn: (s: PlanState) => Record<string, string>, also: (s: PlanState) => PlanState = (s) => s) {
     if (!viewTerm) return;
     let before: Record<string, string> | null = null;
     await update((s) => {
       before = sectionChoices(s, viewTerm);
-      return chooseSections(clearSections(s, viewTerm), viewTerm, fn(s));
+      return also(chooseSections(clearSections(s, viewTerm), viewTerm, fn(s)));
     });
     remember([...latest.current, { kind: "record" as const, code: "", name: `${stage(viewTerm)}课表`, after,
       before: { record: null, custom: null, removed: false, sections: {} }, sections: { term: viewTerm, before } }].slice(-50));
@@ -207,15 +218,19 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
     setToast(`${stage(viewTerm)}${after}`);
   }
 
-  /** 自动排课。redo = 已经选好的也按偏好重选 */
-  function autoPick(redo: boolean) {
+  /** 按偏好自动排课，偏好一起存下。redo = 已经选好的也重选；默认只排还没选班的 */
+  function autoPick(wishes: ArrangeWishes, redo: boolean) {
     if (!table) return;
-    const free = listed.filter((r) => r.sections.length && (redo ? !isLocked(r.item) : !r.chosen));
+    const free = listed.filter((r) => r.sections.length && !isLocked(r.item) && (redo || !r.chosen));
     const fixed = new Map(listed.flatMap((r): [string, Section][] => (r.chosen && !free.includes(r) ? [[r.item.course.code, r.chosen]] : [])));
-    void changeSections(redo ? "已按偏好重排" : `已排好 ${free.length} 门`, (s) => {
-      const picks = autoArrange(new Map(free.map((r) => [r.item.course.code, r.sections])), fixed, table.myClass, s.wishes);
-      return Object.fromEntries([...fixed, ...picks].map(([c, sec]) => [c, sec.seq]));
-    });
+    const candidates = new Map(free.map((r) => [r.item.course.code, r.sections]));
+    const want = wishes.sport ?? sport;
+    const sports = new Map(free.flatMap((r): [string, string][] =>
+      (want && isSport(r.item.course.name) && r.sections.some((x) => x.group === want) ? [[r.item.course.code, want]] : [])));
+    const picks = autoArrange(candidates, fixed, table.myClass, wishes, sports);
+    const result = arrangeResult(picks, candidates, fixed, wishes, (code) => table.names.get(code) ?? code, sports);
+    void changeSections(`已排好 ${picks.size} 门${result && `，${result}`}`,
+      () => Object.fromEntries([...fixed, ...picks].map(([c, sec]) => [c, sec.seq])), (s) => setWishes(s, wishes));
   }
 
   /** 课放进打开的这个学期。at = 课表上的哪个时间；没指定时有合适的本班就选本班，没有就标出能上的时间让同学挑 */
@@ -375,9 +390,9 @@ export function PlanPage({ term: viewTerm }: { term: Term | null }) {
           <TermView table={table} listed={listed} ready={ready} canEdit={canArrange} dragging={dragging?.code ?? null}
             terms={TERMS.filter((t) => t >= calendar.currentTerm || t === viewTerm || t in state.sections)}
             slot={slot} setSlot={pickSlot} setWeek={setWeek} pick={pick} setPick={setPick} pop={pop} setPop={setPop}
-            wishes={state.wishes} canUndo={history.length > 0} onUndo={() => void undo()} onGo={goTerm} onChoose={chooseSection}
+            wishes={state.wishes} sport={sport} onSport={(name) => void update((s) => setWishes(s, { ...(s.wishes ?? NO_WISHES), sport: name }))} canUndo={history.length > 0} onUndo={() => void undo()} onGo={goTerm} onChoose={chooseSection}
             onRemove={(row) => { setPick(null); void commit({ course: row.item.course, term: null, interdisciplinary: undefined }, viewTerm); }}
-            onAuto={autoPick} onClear={() => void changeSections("选的班已清空", () => ({}))} onWishes={(w) => void update((s) => setWishes(s, w))} />
+            onAuto={autoPick} onClear={() => void changeSections("选的班已清空", () => ({}))} />
         </div>
       )}
       {(!table || canArrange) && <Picker groups={view.groups} choices={choices} state={picker} setState={setPicker} size={size} setSize={setSize}

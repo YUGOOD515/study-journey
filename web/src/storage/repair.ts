@@ -55,7 +55,12 @@ const isSections = (v: unknown) => isObj(v) && Object.values(v).every(isText);
 
 function isWishes(v: unknown): boolean {
   return isObj(v) && typeof v.noEarly === "boolean" && typeof v.noEvening === "boolean"
-    && Array.isArray(v.freeDays) && v.freeDays.every(isNum) && isSections(v.teachers);
+    && Array.isArray(v.freeDays) && v.freeDays.every(isNum) && isSections(v.teachers)
+    && (v.sport === undefined || isText(v.sport));
+}
+
+function isSportClass(v: unknown): boolean {
+  return isObj(v) && isNum(v.term) && isText(v.code) && isText(v.seq);
 }
 
 /** 检查并修好一份数据；骨架坏了（或根本不是学旅的数据）返回 null。 */
@@ -77,5 +82,6 @@ export function repairState(value: unknown): RepairedState | null {
     importBackup: value.importBackup && hasFrame(value.importBackup) ? value.importBackup : null,
   };
   if (state.wishes !== undefined && !isWishes(state.wishes)) delete state.wishes;
+  if (state.sportClass !== undefined && !isSportClass(state.sportClass)) delete state.sportClass;
   return { state, dropped: [...dropped.values()] };
 }

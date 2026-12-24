@@ -1,4 +1,4 @@
-// 挑班：点课表上的虚线框弹出，列出这个时间的每位老师。点「选」就定下来，点老师看教室、班级、周次。
+// 挑班：点课表上的虚线框弹出，列出这个时间的每位老师。每位写着哪几周、在哪上；点「选」就定下来，点老师看班级、课序号等。
 // 宽屏贴在虚线框旁边，窄屏从底部滑出。
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Pick, SectionGroup } from "../../domain/timetable";
@@ -14,8 +14,9 @@ export function SectionPop({ id, pick, groups, title, onClose, onChoose }: {
   const [open, setOpen] = useState<string | null>(null);
   const [teacher, setTeacher] = useState("");
   const { code, name } = pick.row.item.course;
-  const options = groups.flatMap((g) => g.options.map((option) => ({ option, group: g })));
-  const shown = options.filter(({ option }) => option.section.teachers.join(" ").includes(teacher.trim()));
+  const options = groups.flatMap((g) => g.options).sort((a, b) => Number(b.sameSport) - Number(a.sameSport));
+  const same = options.find((o) => o.sameSport)?.section.group; // 体育专项：同项目的排前面，别的项目另起一段
+  const shown = options.filter((option) => option.section.teachers.join(" ").includes(teacher.trim()));
 
   // 优先放在虚线框右边，放不下放左边，上下不超出窗口
   useLayoutEffect(() => {
@@ -60,7 +61,7 @@ export function SectionPop({ id, pick, groups, title, onClose, onChoose }: {
       </div>
       {options.length > 6 && <input type="search" class="tt-pop-search" placeholder="搜老师" aria-label="搜老师" value={teacher} onInput={(e) => setTeacher(e.currentTarget.value)} />}
       <ul>
-        {shown.map(({ option: { section: s, chosen, mine, conflicts }, group }) => {
+        {shown.map(({ section: s, chosen, mine, conflicts, sameSport }, i) => {
           const on = open === s.seq;
           const facts: [string, string][] = [
             ["上课", s.meetings.map((m) => `${m.label}${m.location ? `，${m.location}` : ""}`).join("\n") || "线上课程或时间待定"],
@@ -71,11 +72,13 @@ export function SectionPop({ id, pick, groups, title, onClose, onChoose }: {
           ];
           return (
             <li key={s.seq} class="tt-opt">
+              {same && (i === 0 || shown[i - 1]!.sameSport !== sameSport) && <h3>{sameSport ? same : "其他项目"}</h3>}
               <div class="tt-opt-head">
                 <button type="button" class="tt-opt-name" aria-expanded={on} onClick={() => setOpen(on ? null : s.seq)}>
                   <span class="flex items-center gap-1.5"><span class="truncate">{s.teacherLabel}</span>
                     {mine && <Badge tone="blue">本班</Badge>}{conflicts.length > 0 && <Badge tone="gold">撞时间</Badge>}{s.closed && <Badge>已关闭</Badge>}</span>
-                  <span class="sub num">{[groups.length > 1 && group.label, s.group, s.meetings[0]?.location, s.platform].filter(Boolean).join("，") || `课序号 ${s.seq}`}</span>
+                  {(s.meetings.length ? s.meetings.map((m) => (s.meetings.length > 1 ? `${m.short} 节，${m.where}` : m.where)) : [s.platform ?? "线上课程或时间待定"])
+                    .map((text, i) => <span key={text} class="sub num">{i === 0 && s.group && !sameSport ? `${s.group}，${text}` : text}</span>)}
                 </button>
                 {chosen ? <button type="button" class={buttonClass("ghost", "sm")} onClick={() => { onChoose(code, null); onClose(); }}>取消选择</button>
                   : <button type="button" class={buttonClass("secondary", "sm")} aria-label={`选${s.teacherLabel}的班`} onClick={() => { onChoose(code, s.seq); onClose(); }}>选</button>}

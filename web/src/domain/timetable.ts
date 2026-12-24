@@ -1,4 +1,5 @@
 // 学期课表和挑教学班。所有选择都由调用方传入。
+import { isSport } from "./sport";
 import { compareItems } from "./order";
 import { DAY_NAMES, Meeting, Section, compress } from "./offerings";
 import type { OfferingStore, Semester } from "./offerings";
@@ -129,16 +130,36 @@ export function wishCost(section: Section, wishes: ArrangeWishes, sections: read
   return wishMisses(section, wishes, sections).reduce((n, miss) => n + WISH_COST[miss], 0);
 }
 
+const MISS_TEXT: Record<WishMiss, string> = { teacher: "不是想要的老师", early: "有早八", evening: "有晚课", day: "占了想空出的日子" };
+
+/** 自动排完以后，告诉同学哪里没如愿；都满足时返回空字符串 */
+export function arrangeResult(
+  picks: ReadonlyMap<string, Section>, candidates: ReadonlyMap<string, readonly Section[]>, fixed: ReadonlyMap<string, Section>,
+  wishes: ArrangeWishes, nameOf: (code: string) => string, sports: ReadonlyMap<string, string> = new Map(),
+): string {
+  const all = new Map([...fixed, ...picks]);
+  const notes = [...picks].flatMap(([code, section]) => {
+    const others = [...all].flatMap(([c, s]) => (c === code ? [] : [s]));
+    const sport = sports.get(code);
+    const text = !fits(section, others) ? "撞时间" : sport && section.group !== sport ? `没排到${sport}` : wishMisses(section, wishes, candidates.get(code)!).map(m => MISS_TEXT[m]).join("、");
+    return text ? [`${nameOf(code)}${text}`] : [];
+  });
+  return notes.length > 2 ? `有 ${notes.length} 门没完全满足偏好` : notes.join("，");
+}
+
 /** 先定选择少的课程。每层先试增加代价最小的班，达到搜索上限后保留已有最优解。 */
 export function autoArrange(
   candidates: Map<string, readonly Section[]>, fixed: Map<string, Section>, myClass: string | null = null,
   wishes: ArrangeWishes = NO_WISHES,
+  /** 体育专项要接着上的项目：{ 课程号: 项目 }。代价 300：比点名老师要紧，但不为它撞时间 */
+  sports: ReadonlyMap<string, string> = new Map(),
 ): Map<string, Section> {
   const courses = [...candidates].map(([code, sections]) => {
     const hasMine = sections.some(s => inClass(s.classes, myClass));
     const ranked = sections.map(section => ({
       section,
-      cost: penalty(section, myClass, hasMine) + wishCost(section, wishes, sections),
+      cost: penalty(section, myClass, hasMine) + wishCost(section, wishes, sections) +
+        (sports.has(code) && section.group !== sports.get(code) ? 300 : 0),
     }));
     return { code, options: ranked.sort((a, b) => a.cost - b.cost).slice(0, 40) };
   }).sort((a, b) => a.options.length - b.options.length);
@@ -183,6 +204,8 @@ export class CourseRow {
 export class SectionOption {
   constructor(
     readonly section: Section, readonly conflicts: readonly string[], readonly mine: boolean, readonly chosen: boolean,
+    /** 体育专项里和另一个学期同项目的班 */
+    readonly sameSport = false,
   ) {}
 }
 
@@ -192,6 +215,7 @@ export class SectionGroup {
   get conflicts(): readonly string[] { return this.options[0]!.conflicts; }
   get chosen(): boolean { return this.options.some(o => o.chosen); }
   get mine(): boolean { return this.options.some(o => o.mine); }
+  get sameSport(): boolean { return this.options.some(o => o.sameSport); }
 
   get label(): string {
     return this.meetings.map(m => m.short + (m.weeks.length >= 16 ? "" : `（${m.weeksLabel}）`)).join("；") ||
@@ -288,7 +312,7 @@ function compareTime(a: Meeting, b: Meeting): number {
 }
 
 /** 周次、星期和节次完全相同的教学班分为一组，教室和教师不参与分组。 */
-export function groupSections(row: CourseRow, others: Map<string, Section>, names: Map<string, string>): SectionGroup[] {
+export function groupSections(row: CourseRow, others: Map<string, Section>, names: Map<string, string>, sport: string | null = null): SectionGroup[] {
   const groups = new Map<string, { meetings: Meeting[]; options: SectionOption[] }>();
   for (const section of row.sections) {
     const meetings = [...section.meetings].sort(compareTime);
@@ -300,14 +324,14 @@ export function groupSections(row: CourseRow, others: Map<string, Section>, name
       groups.set(key, group);
     }
     group.options.push(new SectionOption(section, clashes(section, others, names),
-      row.mine.includes(section.seq), row.chosen?.seq === section.seq));
+      row.mine.includes(section.seq), row.chosen?.seq === section.seq, sport !== null && section.group === sport));
   }
   return [...groups.values()].map(({ meetings, options }, i) => {
-    options.sort((a, b) => Number(b.mine) - Number(a.mine) ||
+    options.sort((a, b) => Number(b.sameSport) - Number(a.sameSport) || Number(b.mine) - Number(a.mine) ||
       Number(a.section.closed) - Number(b.section.closed) || compareText(a.section.seq, b.section.seq));
     return new SectionGroup(`g${i}`, meetings, options);
   }).sort((a, b) => Number(!!a.conflicts.length) - Number(!!b.conflicts.length) ||
-    Number(b.mine) - Number(a.mine) || Number(!a.meetings.length) - Number(!b.meetings.length) ||
+    Number(b.sameSport) - Number(a.sameSport) || Number(b.mine) - Number(a.mine) || Number(!a.meetings.length) - Number(!b.meetings.length) ||
     (a.meetings[0] && b.meetings[0] ? compareTime(a.meetings[0], b.meetings[0]) : 0));
 }
 
@@ -335,7 +359,7 @@ function ghostBlocks(pick: Pick, week: number | null): Block[] {
 export function build(
   term: number, label: string, items: PlanItem[], semester: Semester | null, isReference: boolean,
   choices: Record<string, string>, myClass: string | null, categoryOrder: readonly CategoryCode[],
-  week: number | null = null, pick: string | null = null,
+  week: number | null = null, pick: string | null = null, sport: string | null = null,
 ): Timetable {
   const inTerm = items.filter(i => i.term === term).sort((a, b) => compareItems(a, b, categoryOrder));
   const chosen = new Map<string, Section>();
@@ -368,7 +392,7 @@ export function build(
   const picked = rows.find(row => row.item.course.code === pick);
   const others = new Map(chosen);
   if (picked) others.delete(picked.item.course.code);
-  const panel = picked ? new Pick(picked, groupSections(picked, others, names)) : null;
+  const panel = picked ? new Pick(picked, groupSections(picked, others, names, isSport(picked.item.course.name) ? sport : null)) : null;
   const blocks = panel ? ghostBlocks(panel, week) : [];
   for (const [code, section] of others) {
     const course = inTerm.find(item => item.course.code === code)!.course;
@@ -408,9 +432,9 @@ export function sectionsAt(sections: readonly Section[], day: number, period: nu
   return sections.filter(s => s.meetings.some(m => m.day === day && m.periods.includes(period)) && fits(s, others));
 }
 
-/** 课拖到某个时间后先选哪个班：不冲突 > 本班 > 没关闭 > 不限性别 */
+/** 课拖到某个时间后先选哪个班：不冲突 > 同一个体育项目 > 本班 > 没关闭 > 不限性别 */
 export function bestOption(options: readonly SectionOption[]): SectionOption | null {
-  const cost = (o: SectionOption) => Number(o.conflicts.length > 0) * 8 + Number(!o.mine) * 4 + Number(o.section.closed) * 2 + Number(!!o.section.gender);
+  const cost = (o: SectionOption) => Number(o.conflicts.length > 0) * 16 + Number(!o.sameSport) * 8 + Number(!o.mine) * 4 + Number(o.section.closed) * 2 + Number(!!o.section.gender);
   return options.reduce<SectionOption | null>((best, o) => (best && cost(best) <= cost(o) ? best : o), null);
 }
 
